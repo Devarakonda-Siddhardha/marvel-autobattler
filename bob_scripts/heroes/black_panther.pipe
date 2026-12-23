@@ -1,0 +1,65 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Black Panther - Sleek Athletic Stylized Marvel Hero (1.86m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.86
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- SLEEK OBSIDIAN VIBRANIUM SUIT ---
+_torso_bp = join(
+    tube([(0, 0, 0.88*s), (0, 0, 1.08*s), (0, -0.01*s, 1.28*s), (0, 0, 1.44*s), (0, 0.01*s, 1.55*s)], [0.13*s, 0.12*s, 0.162*s, 0.14*s, 0.065*s]),
+    box(0.28*s, 0.19*s, 0.23*s, at=(0, -0.01*s, 1.31*s)) | bevel(all, 0.042*s),
+    box(0.22*s, 0.16*s, 0.13*s, at=(0, 0, 0.92*s)) | bevel(all, 0.03*s)
+)
+_arm_l = join(
+    tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s), (0.612*s, -0.032*s, 0.925*s)], [0.072*s, 0.058*s, 0.048*s, 0.044*s]),
+    icosphere(0.078*s, 2, at=(0.20*s, 0, 1.45*s)),
+    icosphere(0.050*s, 1, at=(0.59*s, -0.025*s, 0.95*s))
+)
+_leg_l = join(
+    tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.081*s)], [0.088*s, 0.072*s, 0.058*s]),
+    box(0.108*s, 0.215*s, 0.084*s, at=(0.097*s, -0.052*s, 0.042*s)) | bevel(all, 0.022*s)
+)
+
+suit_black = join(_torso_bp, _arm_l | mirror(x), _leg_l | mirror(x)) | remesh(0.030) | bind(p) | smooth(50) | mat("rubber", color=(0.07, 0.07, 0.10), metallic=0.38, roughness=0.32)
+
+# --- PANTHER HELMET WITH POINTED CAT EARS ---
+_head_bp = join(
+    icosphere(0.125*s, 2) | scale(0.92, 1.02, 1.10) | move(0, 0, 1.65*s),
+    cone(0.032*s, 0.004*s, 0.085*s, segs=6, at=(0.078*s, 0.01*s, 1.785*s), rot=(0, -18, 0)),
+    cone(0.032*s, 0.004*s, 0.085*s, segs=6, at=(-0.078*s, 0.01*s, 1.785*s), rot=(0, 18, 0))
+) | remesh(0.024)
+helmet_black = _head_bp | bind(p, "head") | smooth(45) | mat("rubber", color=(0.07, 0.07, 0.10), metallic=0.42, roughness=0.28)
+
+eyes_silver = (box(0.040*s, 0.022*s, 0.015*s, at=(0.042*s, -0.118*s, 1.67*s), rot=(0, 0, -12)) | mirror(x)) | bind(p, "head") | mat("neon", color=(0.88, 0.85, 1.0))
+
+# --- ICONIC SILVER VIBRANIUM CLAW NECKLACE ---
+_necklace = join(
+    torus(0.105*s, 0.014*s, at=(0, -0.01*s, 1.47*s), rot=(12, 0, 0)),
+    cone(0.016*s, 0.003*s, 0.06*s, segs=6, at=(0, -0.112*s, 1.44*s), rot=(170, 0, 0)),
+    cone(0.014*s, 0.003*s, 0.055*s, segs=6, at=(0.048*s, -0.102*s, 1.445*s), rot=(165, -18, 0)),
+    cone(0.014*s, 0.003*s, 0.055*s, segs=6, at=(-0.048*s, -0.102*s, 1.445*s), rot=(165, 18, 0)),
+    cone(0.013*s, 0.003*s, 0.048*s, segs=6, at=(0.085*s, -0.078*s, 1.455*s), rot=(160, -32, 0)),
+    cone(0.013*s, 0.003*s, 0.048*s, segs=6, at=(-0.085*s, -0.078*s, 1.455*s), rot=(160, 32, 0))
+)
+claw_necklace = _necklace | bind(p, "chest") | mat("chrome", color=(0.88, 0.90, 0.95), metallic=0.96, roughness=0.14)
+
+# --- GLOWING PURPLE KINETIC VIBRANIUM ENERGY SEAMS ---
+_kinetic_chest = join(
+    box(0.22*s, 0.025*s, 0.022*s, at=(0, -0.108*s, 1.33*s)),
+    box(0.16*s, 0.025*s, 0.020*s, at=(0, -0.105*s, 1.24*s)),
+    box(0.24*s, 0.175*s, 0.032*s, at=(0, -0.005*s, 1.02*s))
+)
+vibranium_glow = _kinetic_chest | bind(p, ["chest", "spine"]) | mat("neon", color=(0.68, 0.20, 1.0))
+
+# --- VIBRANIUM HAND CLAWS ---
+claws_l = join(
+    cone(0.010*s, 0.002*s, 0.11*s, segs=6, at=(0.61*s, -0.085*s, 0.89*s), rot=(115, -20, 0)),
+    cone(0.010*s, 0.002*s, 0.12*s, segs=6, at=(0.63*s, -0.090*s, 0.90*s), rot=(115, -20, 0))
+) | bind(p, "hand_l") | mat("chrome", color=(0.90, 0.92, 0.98), metallic=0.96, roughness=0.12)
+
+claws_r = join(
+    cone(0.010*s, 0.002*s, 0.11*s, segs=6, at=(-0.61*s, -0.085*s, 0.89*s), rot=(115, 20, 0)),
+    cone(0.010*s, 0.002*s, 0.12*s, segs=6, at=(-0.63*s, -0.090*s, 0.90*s), rot=(115, 20, 0))
+) | bind(p, "hand_r") | mat("chrome", color=(0.90, 0.92, 0.98), metallic=0.96, roughness=0.12)

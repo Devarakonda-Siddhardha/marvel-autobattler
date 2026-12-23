@@ -1,0 +1,81 @@
+clips(idle_loop=2.0, walk_loop=1.0, attack=0.8)
+
+# Venom — Bulky Glossy Black Symbiote (~2.2m tall), hulking hunched shoulders,
+# clawed arms, stark white jagged wrap-around eyes, wide fanged jaw & crimson tongue,
+# iconic white chest spider emblem & back tendrils.
+
+rig = skeleton("biped", 2.2, names="humanoid",
+    arm_l=(0.30, 0.0, 1.80),
+    forearm_l=(0.56, -0.02, 1.45),
+    hand_l=(0.74, -0.06, 1.15),
+    fingers_l=(0.80, -0.08, 1.04),
+    thigh_l=(0.14, 0.0, 1.16),
+    shin_l=(0.15, -0.01, 0.62),
+    foot_l=(0.15, 0.01, 0.10),
+    toes_l=(0.15, -0.18, 0.03)
+)
+
+p = cycle(rig, "idle", style=0.85) if clip == "idle_loop" else (
+    cycle(rig, "walk", style=1.0) if clip == "walk_loop" else
+    cycle(rig, "attack", style=1.25)
+)
+
+# 1. Bulky Glossy Black Symbiote Physique (massive shoulders, arms, clawed hands, hunched back)
+_arm_l = join(
+    tube([(0.30, 0.0, 1.80), (0.44, -0.01, 1.62), (0.56, -0.02, 1.45), (0.74, -0.06, 1.15)], [0.145, 0.13, 0.115, 0.10]),
+    sphere(0.105, at=(0.78, -0.07, 1.08))
+)
+_leg_l = join(
+    tube([(0.14, 0.0, 1.16), (0.15, -0.01, 0.62), (0.15, 0.01, 0.12)], [0.155, 0.125, 0.105]),
+    box(0.19, 0.34, 0.12, at=(0.15, -0.08, 0.06)) | bevel(all, 0.03)
+)
+_tendril_l = tube([(0.20, 0.18, 1.82), (0.34, 0.28, 2.02), (0.42, 0.24, 2.20)], [0.045, 0.032, 0.014])
+_torso = join(
+    tube([(0, 0, 1.05), (0, 0.02, 1.32), (0, 0.01, 1.62), (0, -0.03, 1.84)], [0.22, 0.23, 0.31, 0.24]),
+    sphere(0.24, at=(0.24, 0.03, 1.82)) | mirror(x),
+    sphere(0.18, at=(0, -0.04, 2.00)),
+    box(0.24, 0.26, 0.18, at=(0, -0.09, 1.92)) | bevel(all, 0.045)
+)
+_symbiote = join(_torso, _arm_l | mirror(x), _leg_l | mirror(x), _tendril_l | mirror(x)) | remesh(0.035)
+symbiote = _symbiote | bind(p) | smooth(55) | mat("rubber", color=(0.04, 0.04, 0.06), roughness=0.15, clearcoat=0.95)
+
+# 2. Stark White Jagged Symbiote Eyes (Iconic Sweeping Wrap-Around Patches)
+_eye_l = join(
+    box(0.095, 0.04, 0.050, rot=(-10, -24, -14), at=(0.078, -0.182, 2.03)),
+    box(0.085, 0.04, 0.040, rot=(-10, -48, -28), at=(0.130, -0.145, 2.07)),
+    box(0.065, 0.04, 0.030, rot=(-10, -14, 12), at=(0.052, -0.192, 1.99))
+)
+eyes = (_eye_l | mirror(x)) | bind(p, "head") | smooth(20) | mat("plastic", color=(0.98, 0.98, 1.0), emissive=(0.45, 0.47, 0.50), emission=0.8)
+
+# 3. Jagged White Fangs & Curling Crimson Symbiote Tongue
+_fangs = join(
+    cone(0.017, 0.002, 0.058, rot=(180, 0, 0), at=(0.055, -0.215, 1.91)),
+    cone(0.017, 0.002, 0.058, rot=(180, 0, 0), at=(-0.055, -0.215, 1.91)),
+    cone(0.015, 0.002, 0.050, rot=(180, 0, 0), at=(0.020, -0.222, 1.91)),
+    cone(0.015, 0.002, 0.050, rot=(180, 0, 0), at=(-0.020, -0.222, 1.91)),
+    cone(0.015, 0.002, 0.048, at=(0.042, -0.212, 1.85)),
+    cone(0.015, 0.002, 0.048, at=(-0.042, -0.212, 1.85))
+)
+fangs = _fangs | bind(p, "head") | mat("plastic", color=(0.95, 0.94, 0.90), roughness=0.25)
+
+_tongue = tube([(0, -0.19, 1.87), (0.02, -0.29, 1.82), (0.05, -0.34, 1.72), (0.02, -0.29, 1.64)], [0.036, 0.032, 0.024, 0.012])
+tongue = _tongue | bind(p, "head") | smooth(50) | mat("rubber", color=(0.78, 0.06, 0.14), roughness=0.18, clearcoat=0.8)
+
+# 4. Iconic Stark-White Chest Spider Emblem (Torso + 8 Sweeping Spider Legs!)
+_spider_leg_1 = tube([(0.05, -0.28, 1.66), (0.16, -0.29, 1.76), (0.28, -0.20, 1.82)], [0.018, 0.015, 0.010])
+_spider_leg_2 = tube([(0.05, -0.29, 1.61), (0.19, -0.28, 1.66), (0.31, -0.17, 1.69)], [0.018, 0.015, 0.010])
+_spider_leg_3 = tube([(0.05, -0.29, 1.56), (0.18, -0.27, 1.52), (0.28, -0.16, 1.44)], [0.018, 0.015, 0.010])
+_spider_leg_4 = tube([(0.04, -0.27, 1.50), (0.14, -0.25, 1.40), (0.22, -0.17, 1.28)], [0.018, 0.015, 0.010])
+_spider = join(
+    sphere(0.065, at=(0, -0.295, 1.63)),
+    sphere(0.088, at=(0, -0.275, 1.51)),
+    _spider_leg_1 | mirror(x),
+    _spider_leg_2 | mirror(x),
+    _spider_leg_3 | mirror(x),
+    _spider_leg_4 | mirror(x)
+)
+spider_emblem = _spider | bind(p, "chest") | smooth(30) | mat("plastic", color=(0.98, 0.98, 1.0), emissive=(0.25, 0.25, 0.28), emission=0.4)
+
+# White patches on backs of hands
+hand_patch_l = box(0.075, 0.075, 0.025, rot=(0, -45, 0), at=(0.82, -0.07, 1.12)) | bind(p, "hand_l") | mat("plastic", color=(0.96, 0.96, 1.0), roughness=0.3)
+hand_patch_r = box(0.075, 0.075, 0.025, rot=(0, 45, 0), at=(-0.82, -0.07, 1.12)) | bind(p, "hand_r") | mat("plastic", color=(0.96, 0.96, 1.0), roughness=0.3)

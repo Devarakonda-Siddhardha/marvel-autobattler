@@ -1,0 +1,80 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Iron Man - Stylized Marvel Hero (1.85m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.85
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- RED ARMOR BODY (torso, pelvis, neck, forearms, shins, boots) ---
+_torso_red = join(
+    tube([(0, 0, 0.88*s), (0, 0, 1.06*s), (0, -0.01*s, 1.24*s), (0, 0, 1.44*s), (0, 0.01*s, 1.56*s)], [0.14*s, 0.13*s, 0.175*s, 0.14*s, 0.068*s]),
+    box(0.32*s, 0.21*s, 0.24*s, at=(0, -0.02*s, 1.30*s)) | bevel(all, 0.04*s),
+    box(0.24*s, 0.18*s, 0.14*s, at=(0, 0, 0.92*s)) | bevel(all, 0.03*s)
+)
+
+_arm_lower_l = join(
+    tube([(0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s), (0.612*s, -0.032*s, 0.925*s)], [0.062*s, 0.052*s, 0.048*s]),
+    icosphere(0.055*s, 1, at=(0.59*s, -0.025*s, 0.95*s))
+)
+
+_leg_lower_l = join(
+    tube([(0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.081*s)], [0.078*s, 0.062*s]),
+    box(0.115*s, 0.22*s, 0.09*s, at=(0.097*s, -0.055*s, 0.045*s)) | bevel(all, 0.025*s)
+)
+
+_body_red_raw = join(
+    _torso_red,
+    _arm_lower_l,
+    _arm_lower_l | mirror(x),
+    _leg_lower_l,
+    _leg_lower_l | mirror(x)
+) | remesh(0.032)
+
+armor_red = _body_red_raw | bind(p) | smooth(45) | mat("red_metal", color=(0.78, 0.07, 0.07), metallic=0.86, roughness=0.22)
+
+# --- GOLD ARMOR ACCENTS (biceps, thighs, shoulder pauldrons, belt) ---
+_bicep_l = join(
+    tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s)], [0.078*s, 0.062*s]),
+    icosphere(0.095*s, 2, at=(0.22*s, 0, 1.44*s))
+)
+_thigh_l = tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s)], [0.095*s, 0.076*s])
+_gold_limbs_raw = join(
+    _bicep_l, _bicep_l | mirror(x),
+    _thigh_l, _thigh_l | mirror(x),
+    box(0.26*s, 0.19*s, 0.06*s, at=(0, -0.01*s, 1.03*s)) | bevel(all, 0.015*s)
+) | remesh(0.032)
+
+armor_gold = _gold_limbs_raw | bind(p) | smooth(45) | mat("gold", color=(0.95, 0.72, 0.14), metallic=0.92, roughness=0.18)
+
+# --- HELMET (scale at origin first, then move!) ---
+_helmet_shell = join(
+    icosphere(0.132*s, 2) | scale(0.92, 1.02, 1.12) | move(0, 0, 1.66*s),
+    box(0.10*s, 0.17*s, 0.05*s, at=(0, 0.01*s, 1.77*s)) | bevel(all, 0.018*s)
+) | remesh(0.025)
+helmet_red = _helmet_shell | bind(p, "head") | smooth(45) | mat("red_metal", color=(0.80, 0.08, 0.08), metallic=0.88, roughness=0.20)
+
+_faceplate = box(0.142*s, 0.065*s, 0.185*s, at=(0, -0.102*s, 1.65*s)) | bevel(all, 0.022*s)
+helmet_gold = _faceplate | bind(p, "head") | smooth(35) | mat("gold", color=(0.96, 0.74, 0.15), metallic=0.92, roughness=0.18)
+
+# --- GLOWING EYES ---
+_eyes = join(
+    box(0.042*s, 0.025*s, 0.018*s, at=(0.038*s, -0.134*s, 1.675*s), rot=(0, 0, -8)),
+    box(0.042*s, 0.025*s, 0.018*s, at=(-0.038*s, -0.134*s, 1.675*s), rot=(0, 0, 8))
+)
+eyes_glow = _eyes | bind(p, "head") | mat("neon", color=(0.2, 0.95, 1.0))
+
+# --- ARC REACTOR & BACK THRUSTERS ---
+reactor_frame = cyl(0.068*s, 0.03*s, at=(0, -0.125*s, 1.32*s), rot=(90, 0, 0)) | bind(p, "chest") | mat("chrome", color=(0.75, 0.8, 0.85), metallic=0.95, roughness=0.15)
+arc_reactor = cyl(0.048*s, 0.04*s, at=(0, -0.132*s, 1.32*s), rot=(90, 0, 0)) | bind(p, "chest") | mat("neon", color=(0.15, 0.92, 1.0))
+
+_thrusters = join(
+    box(0.22*s, 0.09*s, 0.24*s, at=(0, 0.12*s, 1.30*s)) | bevel(all, 0.02*s),
+    cyl(0.038*s, 0.07*s, at=(0.065*s, 0.14*s, 1.18*s)),
+    cyl(0.038*s, 0.07*s, at=(-0.065*s, 0.14*s, 1.18*s))
+)
+back_pack = _thrusters | bind(p, "chest") | mat("red_metal", color=(0.68, 0.06, 0.06), metallic=0.85, roughness=0.25)
+
+# --- PALM REPULSORS ---
+repulsor_l = icosphere(0.026*s, 1, at=(0.59*s, -0.055*s, 0.94*s)) | bind(p, "hand_l") | mat("neon", color=(0.2, 0.95, 1.0))
+repulsor_r = icosphere(0.026*s, 1, at=(-0.59*s, -0.055*s, 0.94*s)) | bind(p, "hand_r") | mat("neon", color=(0.2, 0.95, 1.0))

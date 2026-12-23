@@ -1,0 +1,57 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Hulk - Massive Stylized Marvel Hero (2.40m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 2.40
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- MASSIVE GAMMA-GREEN MUSCULAR PHYSIQUE ---
+_torso_hulk = join(
+    tube([(0, 0, 1.08*s), (0, -0.02*s, 1.28*s), (0, -0.01*s, 1.46*s), (0, 0.02*s, 1.56*s)], [0.20*s, 0.26*s, 0.23*s, 0.11*s]),
+    icosphere(0.24*s, 2) | scale(1.22, 0.92, 0.95) | move(0, -0.03*s, 1.33*s),
+    icosphere(0.15*s, 2) | scale(1.15, 0.95, 0.85) | move(0, 0.03*s, 1.48*s)
+)
+
+_arm_hulk_l = join(
+    tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s)], [0.135*s, 0.115*s, 0.11*s]),
+    icosphere(0.145*s, 2, at=(0.24*s, 0, 1.44*s)),
+    icosphere(0.105*s, 2, at=(0.60*s, -0.03*s, 0.94*s))
+)
+
+_leg_lower_l = join(
+    tube([(0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.081*s)], [0.118*s, 0.095*s]),
+    box(0.165*s, 0.27*s, 0.105*s, at=(0.097*s, -0.065*s, 0.052*s)) | bevel(all, 0.03*s)
+)
+
+_head_hulk = join(
+    icosphere(0.132*s, 2) | scale(1.02, 1.05, 1.08) | move(0, -0.015*s, 1.65*s),
+    box(0.17*s, 0.12*s, 0.09*s, at=(0, -0.06*s, 1.60*s)) | bevel(all, 0.03*s)
+)
+
+body_green = join(
+    _torso_hulk,
+    _arm_hulk_l, _arm_hulk_l | mirror(x),
+    _leg_lower_l, _leg_lower_l | mirror(x),
+    _head_hulk
+) | remesh(0.042) | bind(p) | smooth(55) | mat("skin", color=(0.20, 0.62, 0.18), roughness=0.48)
+
+# --- TATTERED PURPLE PANTS ---
+_pants_thigh_l = tube([(0.095*s, 0, 0.945*s), (0.096*s, -0.007*s, 0.53*s)], [0.142*s, 0.122*s])
+pants_purple = join(
+    box(0.38*s, 0.27*s, 0.22*s, at=(0, 0, 0.95*s)) | bevel(all, 0.045*s),
+    _pants_thigh_l, _pants_thigh_l | mirror(x)
+) | remesh(0.038) | bind(p) | smooth(40) | mat("fabric", color=(0.44, 0.14, 0.60), roughness=0.72)
+
+# --- DARK SHAGGY HAIR & FIERCE EYES (bound to head) ---
+_hair = join(
+    icosphere(0.135*s, 2) | scale(1.06, 1.08, 0.72) | move(0, 0.01*s, 1.725*s),
+    box(0.19*s, 0.07*s, 0.05*s, at=(0, -0.10*s, 1.715*s)) | bevel(all, 0.015*s)
+) | remesh(0.030)
+hair_dark = _hair | bind(p, "head") | smooth(35) | mat("rubber", color=(0.08, 0.10, 0.09), roughness=0.75)
+
+_eyes = join(
+    box(0.036*s, 0.025*s, 0.018*s, at=(0.045*s, -0.132*s, 1.675*s), rot=(0, 0, -10)),
+    box(0.036*s, 0.025*s, 0.018*s, at=(-0.045*s, -0.132*s, 1.675*s), rot=(0, 0, 10))
+)
+eyes_white = _eyes | bind(p, "head") | mat("neon", color=(0.82, 1.0, 0.72))

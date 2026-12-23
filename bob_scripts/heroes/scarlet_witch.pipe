@@ -1,0 +1,66 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Scarlet Witch - Stylized Marvel Hero (1.75m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.75
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- CRIMSON ARMORED CORSET & FLOWING COAT ---
+_torso_corset = join(
+    tube([(0, 0, 0.88*s), (0, 0, 1.08*s), (0, -0.01*s, 1.26*s), (0, 0, 1.43*s)], [0.135*s, 0.115*s, 0.145*s, 0.125*s]),
+    box(0.24*s, 0.17*s, 0.22*s, at=(0, -0.01*s, 1.28*s)) | bevel(all, 0.04*s)
+)
+_sleeve_l = tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s), (0.55*s, -0.016*s, 1.02*s)], [0.058*s, 0.048*s, 0.042*s])
+_coat_tails = join(
+    box(0.36*s, 0.04*s, 0.56*s, at=(0, 0.135*s, 0.72*s), rot=(12, 0, 0)) | bevel(all, 0.015*s),
+    box(0.04*s, 0.18*s, 0.50*s, at=(0.16*s, 0.04*s, 0.74*s), rot=(6, -10, 0)) | bevel(all, 0.014*s),
+    box(0.04*s, 0.18*s, 0.50*s, at=(-0.16*s, 0.04*s, 0.74*s), rot=(6, 10, 0)) | bevel(all, 0.014*s)
+)
+
+suit_crimson = join(_torso_corset, _sleeve_l | mirror(x), _coat_tails) | remesh(0.030) | bind(p) | smooth(50) | mat("red_fabric", color=(0.76, 0.06, 0.14), metallic=0.18, roughness=0.45)
+
+# --- DARK MAROON LEGGINGS & BOOTS ---
+_leg_l = join(
+    tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.081*s)], [0.082*s, 0.064*s, 0.052*s]),
+    box(0.102*s, 0.205*s, 0.082*s, at=(0.097*s, -0.05*s, 0.041*s)) | bevel(all, 0.022*s)
+)
+legs_maroon = (_leg_l | mirror(x)) | remesh(0.028) | bind(p) | smooth(45) | mat("leather", color=(0.24, 0.05, 0.09), roughness=0.48)
+
+# --- SKIN (neck, hands, face) ---
+neck_hands = join(
+    cyl(0.052*s, 0.16*s, segs=12, at=(0, 0.005*s, 1.50*s)),
+    icosphere(0.046*s, 1, at=(0.585*s, -0.025*s, 0.95*s)) | mirror(x)
+) | bind(p) | mat("skin", color=(0.90, 0.74, 0.64), roughness=0.52)
+
+head_skin = icosphere(0.116*s, 2) | scale(0.90, 0.96, 1.08) | move(0, 0, 1.65*s) | bind(p, "head") | smooth(50) | mat("skin", color=(0.90, 0.74, 0.64), roughness=0.52)
+
+# --- FLOWING AUBURN HAIR ---
+_hair = join(
+    icosphere(0.126*s, 2) | scale(1.00, 1.06, 0.96) | move(0, 0.018*s, 1.69*s),
+    box(0.24*s, 0.11*s, 0.36*s, at=(0, 0.085*s, 1.52*s), rot=(8, 0, 0)) | bevel(all, 0.04*s)
+) | remesh(0.028)
+hair_auburn = _hair | bind(p, "head") | smooth(50) | mat("plastic", color=(0.45, 0.16, 0.10), roughness=0.55)
+
+# --- ICONIC SCARLET CROWN / TIARA (M-shaped crimson headpiece) ---
+_tiara = join(
+    box(0.19*s, 0.025*s, 0.036*s, at=(0, -0.112*s, 1.725*s)),
+    # Tall M-shaped twin horns + center peak
+    box(0.035*s, 0.024*s, 0.13*s, at=(0.068*s, -0.118*s, 1.785*s), rot=(0, -14, 0)) | bevel(all, 0.008*s),
+    box(0.035*s, 0.024*s, 0.13*s, at=(-0.068*s, -0.118*s, 1.785*s), rot=(0, 14, 0)) | bevel(all, 0.008*s),
+    box(0.030*s, 0.024*s, 0.075*s, at=(0, -0.120*s, 1.755*s)) | bevel(all, 0.006*s)
+)
+scarlet_crown = _tiara | bind(p, "head") | mat("red_metal", color=(0.86, 0.06, 0.14), metallic=0.75, roughness=0.25)
+
+# --- GLOWING CHAOS MAGIC ORBS & RINGS (bound to hand_l & hand_r) ---
+chaos_l = join(
+    icosphere(0.062*s, 1, at=(0.62*s, -0.06*s, 0.93*s)),
+    torus(0.115*s, 0.015*s, at=(0.62*s, -0.06*s, 0.93*s), rot=(60, -30, 0))
+) | bind(p, "hand_l") | mat("neon", color=(1.0, 0.10, 0.26))
+
+chaos_r = join(
+    icosphere(0.062*s, 1, at=(-0.62*s, -0.06*s, 0.93*s)),
+    torus(0.115*s, 0.015*s, at=(-0.62*s, -0.06*s, 0.93*s), rot=(60, 30, 0))
+) | bind(p, "hand_r") | mat("neon", color=(1.0, 0.10, 0.26))
+
+eyes_chaos = (box(0.028*s, 0.018*s, 0.014*s, at=(0.036*s, -0.108*s, 1.665*s)) | mirror(x)) | bind(p, "head") | mat("neon", color=(1.0, 0.15, 0.30))

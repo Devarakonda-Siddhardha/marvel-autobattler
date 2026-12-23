@@ -1,0 +1,27 @@
+# Arena Tile - Sci-Fi Avengers / Helicarrier Tactical Board Tile
+# Footprint: ~0.96m x 0.96m (fits cleanly in 1.0m grid cell), height: 0.10m (bottom Z=0 -> GLB Y=0, top Z=0.10 -> GLB Y=0.10)
+
+# Base metallic tactical deck plate
+_base_outer = box(0.96, 0.96, 0.08, at=(0, 0, 0.04)) | bevel(all, 0.025)
+_recess_cut = box(0.76, 0.76, 0.04, at=(0, 0, 0.075)) | bevel(vertical, 0.08)
+deck_frame = (_base_outer - _recess_cut) | mat("steel", color=(0.14, 0.17, 0.23), metallic=0.82, roughness=0.32)
+
+# Inner tactical pad (slightly darker metallic slate)
+inner_pad = box(0.74, 0.74, 0.065, at=(0, 0, 0.042)) | bevel(vertical, 0.075) | mat("steel", color=(0.09, 0.12, 0.17), metallic=0.65, roughness=0.40)
+
+# Metallic Stark-gold subtle corner brackets
+_bracket = box(0.14, 0.035, 0.022, at=(0.34, 0.41, 0.082)) | bevel(all, 0.005)
+gold_brackets = join(
+    _bracket,
+    _bracket | rot(0, 0, 90),
+    _bracket | rot(0, 0, 180),
+    _bracket | rot(0, 0, 270)
+) | mat("gold", color=(0.82, 0.64, 0.18), metallic=0.88, roughness=0.25)
+
+# Glowing cyan tactical circuit accents at corners and inner rim
+_glow_strip = box(0.32, 0.018, 0.014, at=(0, 0.41, 0.082))
+_corner_node = cyl(0.026, 0.018, segs=8, at=(0.36, 0.36, 0.082))
+cyan_accents = join(
+    _glow_strip, _glow_strip | rot(0, 0, 90), _glow_strip | rot(0, 0, 180), _glow_strip | rot(0, 0, 270),
+    _corner_node, _corner_node | rot(0, 0, 90), _corner_node | rot(0, 0, 180), _corner_node | rot(0, 0, 270)
+) | mat("neon", color=(0.12, 0.85, 1.0))

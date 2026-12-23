@@ -1,0 +1,65 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Spider-Man - Agile Stylized Marvel Hero (1.72m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.72
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- RED SUIT SECTIONS (chest, shoulders, gloves, boots, head mask) ---
+_chest_red = join(
+    tube([(0, 0, 1.12*s), (0, -0.01*s, 1.28*s), (0, 0, 1.44*s), (0, 0.01*s, 1.54*s)], [0.115*s, 0.148*s, 0.13*s, 0.062*s]),
+    box(0.25*s, 0.175*s, 0.22*s, at=(0, -0.01*s, 1.31*s)) | bevel(all, 0.04*s)
+)
+_glove_l = join(
+    tube([(0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s), (0.612*s, -0.032*s, 0.925*s)], [0.052*s, 0.044*s, 0.040*s]),
+    icosphere(0.046*s, 1, at=(0.59*s, -0.025*s, 0.95*s))
+)
+_boot_l = join(
+    tube([(0.095*s, 0.002*s, 0.36*s), (0.097*s, 0.011*s, 0.081*s)], [0.066*s, 0.054*s]),
+    box(0.102*s, 0.205*s, 0.082*s, at=(0.097*s, -0.05*s, 0.041*s)) | bevel(all, 0.022*s)
+)
+_shoulder_l = icosphere(0.072*s, 2, at=(0.195*s, 0, 1.45*s))
+
+suit_red = join(
+    _chest_red,
+    _shoulder_l, _shoulder_l | mirror(x),
+    _glove_l, _glove_l | mirror(x),
+    _boot_l, _boot_l | mirror(x),
+    box(0.20*s, 0.15*s, 0.055*s, at=(0, 0, 0.98*s)) | bevel(all, 0.015*s)
+) | remesh(0.028) | bind(p) | smooth(50) | mat("red_fabric", color=(0.86, 0.08, 0.10), roughness=0.42)
+
+# --- BLUE SUIT SECTIONS (biceps, lower torso/hips, thighs, upper shins) ---
+_bicep_l = tube([(0.20*s, 0, 1.46*s), (0.405*s, 0.007*s, 1.217*s)], [0.062*s, 0.050*s])
+_leg_blue_l = tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.095*s, 0.002*s, 0.35*s)], [0.082*s, 0.068*s, 0.062*s])
+
+suit_blue = join(
+    box(0.21*s, 0.16*s, 0.22*s, at=(0, 0, 1.00*s)) | bevel(all, 0.035*s),
+    _bicep_l, _bicep_l | mirror(x),
+    _leg_blue_l, _leg_blue_l | mirror(x)
+) | remesh(0.028) | bind(p) | smooth(50) | mat("blue_fabric", color=(0.07, 0.21, 0.68), roughness=0.45)
+
+# --- ICONIC MASKED HEAD & EXPRESSIVE WHITE EYE LENSES ---
+mask_head = icosphere(0.125*s, 2) | scale(0.92, 1.00, 1.12) | move(0, 0, 1.65*s) | bind(p, "head") | smooth(55) | mat("red_fabric", color=(0.88, 0.08, 0.10), roughness=0.40)
+
+_eye_rims = join(
+    icosphere(0.048*s, 2) | scale(1.05, 0.35, 0.85) | rot(0, -22, 14) | move(0.048*s, -0.106*s, 1.665*s),
+    icosphere(0.048*s, 2) | scale(1.05, 0.35, 0.85) | rot(0, 22, -14) | move(-0.048*s, -0.106*s, 1.665*s)
+)
+eye_frames = _eye_rims | bind(p, "head") | mat("rubber", color=(0.05, 0.05, 0.06), roughness=0.35)
+
+_eye_lenses = join(
+    icosphere(0.038*s, 2) | scale(1.00, 0.32, 0.76) | rot(0, -22, 14) | move(0.048*s, -0.114*s, 1.665*s),
+    icosphere(0.038*s, 2) | scale(1.00, 0.32, 0.76) | rot(0, 22, -14) | move(-0.048*s, -0.114*s, 1.665*s)
+)
+eye_white = _eye_lenses | bind(p, "head") | mat("white_plastic", color=(0.98, 0.99, 1.0), roughness=0.18)
+
+# --- CHEST SPIDER EMBLEM ---
+_spider = join(
+    icosphere(0.028*s, 1) | scale(0.8, 0.5, 1.2) | move(0, -0.102*s, 1.32*s),
+    box(0.11*s, 0.015*s, 0.012*s, at=(0, -0.102*s, 1.335*s), rot=(0, 18, 0)),
+    box(0.11*s, 0.015*s, 0.012*s, at=(0, -0.102*s, 1.335*s), rot=(0, -18, 0)),
+    box(0.11*s, 0.015*s, 0.012*s, at=(0, -0.102*s, 1.305*s), rot=(0, 18, 0)),
+    box(0.11*s, 0.015*s, 0.012*s, at=(0, -0.102*s, 1.305*s), rot=(0, -18, 0))
+)
+chest_emblem = _spider | bind(p, "chest") | mat("rubber", color=(0.05, 0.05, 0.06), roughness=0.35)

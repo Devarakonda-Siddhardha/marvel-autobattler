@@ -1,0 +1,84 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Thor - Stylized Marvel Hero (1.98m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.98
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- DARK ASGARDIAN ARMOR BODY (broad heroic torso, legs, boots) ---
+_torso = join(
+    tube([(0, 0, 0.88*s), (0, 0, 1.08*s), (0, -0.01*s, 1.28*s), (0, 0, 1.45*s), (0, 0.01*s, 1.54*s)], [0.15*s, 0.145*s, 0.19*s, 0.16*s, 0.072*s]),
+    box(0.35*s, 0.22*s, 0.28*s, at=(0, -0.015*s, 1.30*s)) | bevel(all, 0.045*s),
+    box(0.26*s, 0.19*s, 0.15*s, at=(0, 0, 0.92*s)) | bevel(all, 0.03*s)
+)
+_leg_l = join(
+    tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.081*s)], [0.10*s, 0.082*s, 0.068*s]),
+    box(0.125*s, 0.23*s, 0.095*s, at=(0.097*s, -0.055*s, 0.048*s)) | bevel(all, 0.025*s)
+)
+armor_dark = join(_torso, _leg_l, _leg_l | mirror(x)) | remesh(0.034) | bind(p) | smooth(45) | mat("steel", color=(0.14, 0.16, 0.22), metallic=0.65, roughness=0.35)
+
+# --- MUSCULAR ARMS (skin upper arms) + SILVER VAMBRACES ---
+_arm_skin_l = join(
+    tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s)], [0.088*s, 0.070*s]),
+    icosphere(0.095*s, 2, at=(0.22*s, 0, 1.45*s))
+)
+_hands_l = icosphere(0.056*s, 1, at=(0.59*s, -0.025*s, 0.95*s))
+skin_arms_head = join(
+    _arm_skin_l, _arm_skin_l | mirror(x),
+    _hands_l, _hands_l | mirror(x)
+) | remesh(0.032) | bind(p) | smooth(50) | mat("skin", color=(0.88, 0.69, 0.55), roughness=0.52)
+
+face_head = icosphere(0.122*s, 2) | scale(0.94, 0.98, 1.08) | move(0, 0, 1.65*s) | bind(p, "head") | smooth(50) | mat("skin", color=(0.88, 0.69, 0.55), roughness=0.52)
+
+# --- SILVER ASGARDIAN ARMOR DISCS, VAMBRACES & BELT ---
+_vambrace_l = tube([(0.405*s, 0.007*s, 1.217*s), (0.555*s, -0.016*s, 1.015*s)], [0.072*s, 0.058*s])
+vambraces = _vambrace_l | mirror(x) | bind(p) | smooth(40) | mat("chrome", color=(0.78, 0.82, 0.88), metallic=0.92, roughness=0.20)
+
+_discs = join(
+    cyl(0.042*s, 0.026*s, segs=16, at=(0.082*s, -0.122*s, 1.37*s), rot=(90, 0, 0)),
+    cyl(0.042*s, 0.026*s, segs=16, at=(-0.082*s, -0.122*s, 1.37*s), rot=(90, 0, 0)),
+    cyl(0.038*s, 0.026*s, segs=16, at=(0.075*s, -0.120*s, 1.25*s), rot=(90, 0, 0)),
+    cyl(0.038*s, 0.026*s, segs=16, at=(-0.075*s, -0.120*s, 1.25*s), rot=(90, 0, 0)),
+    cyl(0.035*s, 0.026*s, segs=16, at=(0.068*s, -0.115*s, 1.13*s), rot=(90, 0, 0)),
+    cyl(0.035*s, 0.026*s, segs=16, at=(-0.068*s, -0.115*s, 1.13*s), rot=(90, 0, 0))
+)
+chest_discs = _discs | bind(p, "chest") | mat("chrome", color=(0.86, 0.89, 0.94), metallic=0.95, roughness=0.16)
+
+belt_gold = box(0.28*s, 0.21*s, 0.07*s, at=(0, -0.005*s, 1.01*s)) | bevel(all, 0.018*s) | bind(p, ["hips", "spine"]) | mat("gold", color=(0.90, 0.72, 0.22), metallic=0.88, roughness=0.25)
+
+# --- GOLDEN BLONDE HAIR & BEARD ---
+_hair = join(
+    box(0.22*s, 0.14*s, 0.24*s, at=(0, 0.075*s, 1.61*s)) | bevel(all, 0.04*s),
+    box(0.11*s, 0.07*s, 0.075*s, at=(0, -0.095*s, 1.565*s)) | bevel(all, 0.02*s)
+)
+hair_beard = _hair | bind(p, "head") | smooth(40) | mat("plastic", color=(0.92, 0.76, 0.30), roughness=0.60)
+
+# --- ICONIC WINGED ASGARDIAN HELMET ---
+_helm = join(
+    icosphere(0.132*s, 2) | scale(0.98, 1.04, 0.85) | move(0, 0, 1.71*s),
+    box(0.03*s, 0.04*s, 0.07*s, at=(0, -0.12*s, 1.67*s))
+)
+helmet_silver = _helm | bind(p, "head") | smooth(45) | mat("chrome", color=(0.84, 0.87, 0.92), metallic=0.94, roughness=0.18)
+
+_wings = join(
+    box(0.03*s, 0.12*s, 0.18*s, at=(0.145*s, 0.02*s, 1.78*s), rot=(15, 22, -12)) | bevel(all, 0.01*s),
+    box(0.03*s, 0.12*s, 0.18*s, at=(-0.145*s, 0.02*s, 1.78*s), rot=(15, -22, 12)) | bevel(all, 0.01*s)
+)
+helmet_wings = _wings | bind(p, "head") | mat("chrome", color=(0.94, 0.96, 1.0), metallic=0.80, roughness=0.22)
+
+# --- FLOWING CRIMSON CAPE ---
+_cape = join(
+    box(0.42*s, 0.045*s, 0.60*s, at=(0, 0.16*s, 1.18*s), rot=(10, 0, 0)) | bevel(all, 0.018*s),
+    box(0.54*s, 0.045*s, 0.65*s, at=(0, 0.25*s, 0.62*s), rot=(14, 0, 0)) | bevel(all, 0.018*s)
+) | remesh(0.035)
+cape_red = _cape | bind(p, ["chest", "spine"]) | smooth(50) | mat("red_fabric", color=(0.76, 0.07, 0.09), roughness=0.65)
+
+# --- MJOLNIR HAMMER (bound to hand_r) ---
+_mj_handle = cyl(0.022*s, 0.34*s, segs=12, at=(-0.60*s, -0.16*s, 0.96*s), rot=(75, 0, 15))
+mjolnir_handle = _mj_handle | bind(p, "hand_r") | mat("leather", color=(0.42, 0.24, 0.12), roughness=0.60)
+
+_mj_head = box(0.15*s, 0.24*s, 0.145*s, at=(-0.64*s, -0.34*s, 0.99*s), rot=(0, 0, 15)) | bevel(all, 0.025*s)
+mjolnir_head = _mj_head | bind(p, "hand_r") | smooth(30) | mat("steel", color=(0.72, 0.76, 0.82), metallic=0.92, roughness=0.22)
+
+mjolnir_glow = box(0.158*s, 0.04*s, 0.152*s, at=(-0.64*s, -0.34*s, 0.99*s), rot=(0, 0, 15)) | bind(p, "hand_r") | mat("neon", color=(0.30, 0.88, 1.0))

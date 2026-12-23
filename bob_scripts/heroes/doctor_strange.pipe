@@ -1,0 +1,61 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Doctor Strange - Stylized Marvel Hero (1.88m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.88
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- DEEP NAVY MYSTIC TUNIC & ROBES ---
+_torso_tunic = join(
+    tube([(0, 0, 0.85*s), (0, 0, 1.08*s), (0, -0.01*s, 1.28*s), (0, 0, 1.44*s), (0, 0.01*s, 1.54*s)], [0.15*s, 0.135*s, 0.165*s, 0.145*s, 0.066*s]),
+    box(0.28*s, 0.19*s, 0.24*s, at=(0, -0.01*s, 1.30*s)) | bevel(all, 0.04*s),
+    cone(0.22*s, 0.15*s, 0.42*s, segs=18, at=(0, 0, 0.72*s))
+)
+_arm_sleeve_l = tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s), (0.545*s, -0.015*s, 1.03*s)], [0.072*s, 0.060*s, 0.052*s])
+_leg_l = tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.24*s)], [0.086*s, 0.070*s, 0.060*s])
+
+tunic_navy = join(_torso_tunic, _arm_sleeve_l | mirror(x), _leg_l | mirror(x)) | remesh(0.032) | bind(p) | smooth(45) | mat("blue_fabric", color=(0.08, 0.16, 0.36), roughness=0.62)
+
+# --- LIGHT BLUE SASH & DARK BOOTS ---
+sash_cyan = join(
+    box(0.27*s, 0.20*s, 0.08*s, at=(0, -0.005*s, 1.01*s)) | bevel(all, 0.02*s),
+    box(0.08*s, 0.04*s, 0.38*s, at=(0.06*s, -0.105*s, 0.80*s)) | bevel(all, 0.015*s)
+) | bind(p, ["hips", "spine"]) | mat("blue_fabric", color=(0.18, 0.44, 0.72), roughness=0.55)
+
+_boot_l = join(
+    tube([(0.096*s, 0.005*s, 0.30*s), (0.097*s, 0.011*s, 0.081*s)], [0.068*s, 0.058*s]),
+    box(0.112*s, 0.22*s, 0.088*s, at=(0.097*s, -0.052*s, 0.044*s)) | bevel(all, 0.022*s)
+)
+boots_dark = (_boot_l | mirror(x)) | remesh(0.028) | bind(p) | smooth(40) | mat("leather", color=(0.14, 0.11, 0.10), roughness=0.50)
+
+# --- HANDS & HEAD (skin + dark hair with silver temples + goatee) ---
+hands_skin = (icosphere(0.050*s, 1, at=(0.585*s, -0.025*s, 0.95*s)) | mirror(x)) | bind(p) | mat("skin", color=(0.86, 0.68, 0.56), roughness=0.55)
+head_skin = icosphere(0.120*s, 2) | scale(0.92, 0.98, 1.10) | move(0, 0, 1.65*s) | bind(p, "head") | smooth(50) | mat("skin", color=(0.86, 0.68, 0.56), roughness=0.55)
+
+_hair = join(
+    icosphere(0.126*s, 2) | scale(0.96, 1.04, 0.82) | move(0, 0.012*s, 1.71*s),
+    box(0.065*s, 0.03*s, 0.055*s, at=(0, -0.108*s, 1.565*s)) | bevel(all, 0.01*s)
+)
+hair_dark = _hair | bind(p, "head") | smooth(40) | mat("rubber", color=(0.10, 0.09, 0.11), roughness=0.65)
+
+hair_temples = (box(0.026*s, 0.065*s, 0.055*s, at=(0.112*s, -0.015*s, 1.69*s)) | mirror(x)) | bind(p, "head") | mat("chrome", color=(0.86, 0.88, 0.92), roughness=0.45)
+
+# --- ICONIC CLOAK OF LEVITATION (crimson cape + tall upturned golden-trimmed collar) ---
+_cloak_body = join(
+    box(0.44*s, 0.045*s, 0.64*s, at=(0, 0.155*s, 1.18*s), rot=(9, 0, 0)) | bevel(all, 0.018*s),
+    box(0.56*s, 0.045*s, 0.68*s, at=(0, 0.245*s, 0.60*s), rot=(12, 0, 0)) | bevel(all, 0.018*s),
+    # High dramatic upturned collar around neck/head
+    box(0.32*s, 0.05*s, 0.28*s, at=(0, 0.135*s, 1.60*s), rot=(-12, 0, 0)) | bevel(all, 0.016*s),
+    box(0.045*s, 0.18*s, 0.26*s, at=(0.165*s, 0.055*s, 1.59*s), rot=(0, -14, -10)) | bevel(all, 0.014*s),
+    box(0.045*s, 0.18*s, 0.26*s, at=(-0.165*s, 0.055*s, 1.59*s), rot=(0, 14, 10)) | bevel(all, 0.014*s)
+) | remesh(0.032)
+cloak_crimson = _cloak_body | bind(p, ["chest", "spine"]) | smooth(50) | mat("red_fabric", color=(0.74, 0.06, 0.09), roughness=0.62)
+
+# --- EYE OF AGAMOTTO (gold medallion + glowing green Time Stone) ---
+eye_gold = cyl(0.058*s, 0.028*s, segs=18, at=(0, -0.115*s, 1.35*s), rot=(90, 0, 0)) | bind(p, "chest") | mat("gold", color=(0.94, 0.75, 0.18), metallic=0.92, roughness=0.20)
+time_stone = icosphere(0.032*s, 1, at=(0, -0.130*s, 1.35*s)) | bind(p, "chest") | mat("neon", color=(0.15, 1.0, 0.35))
+
+# --- GLOWING ELDRITCH MYSTIC MANDALAS (around both hands) ---
+mandala_l = torus(0.14*s, 0.014*s, at=(0.64*s, -0.09*s, 0.93*s), rot=(70, -25, 0)) | bind(p, "hand_l") | mat("neon", color=(1.0, 0.58, 0.10))
+mandala_r = torus(0.14*s, 0.014*s, at=(-0.64*s, -0.09*s, 0.93*s), rot=(70, 25, 0)) | bind(p, "hand_r") | mat("neon", color=(1.0, 0.58, 0.10))

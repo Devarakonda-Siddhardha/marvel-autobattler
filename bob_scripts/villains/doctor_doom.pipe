@@ -1,0 +1,80 @@
+clips(idle_loop=2.0, walk_loop=1.0, attack=0.8)
+
+# Doctor Doom — Monarch of Latveria (~2.0m tall), metallic silver armored body & iron mask,
+# dark green hooded cloak & tunic, iconic twin gold cape clasps, leather belt.
+
+rig = skeleton("biped", 2.0, names="humanoid")
+
+p = cycle(rig, "idle", style=0.65) if clip == "idle_loop" else (
+    cycle(rig, "walk", style=0.9) if clip == "walk_loop" else
+    cycle(rig, "attack", style=1.15)
+)
+
+# 1. Metallic Silver Armored Limbs, Gauntlets & Boots
+_arm_l = join(
+    tube([(0.22, 0.0, 1.63), (0.45, 0.01, 1.35), (0.62, -0.02, 1.12)], [0.09, 0.078, 0.068]),
+    sphere(0.068, at=(0.66, -0.03, 1.07))
+)
+_leg_l = join(
+    tube([(0.11, 0.0, 1.05), (0.11, -0.008, 0.57), (0.11, 0.01, 0.11)], [0.112, 0.095, 0.085]),
+    box(0.15, 0.28, 0.11, at=(0.11, -0.06, 0.055)) | bevel(all, 0.025)
+)
+_armor_core = join(
+    tube([(0, 0, 1.05), (0, 0, 1.35), (0, 0, 1.62)], [0.17, 0.19, 0.16]),
+    _arm_l | mirror(x),
+    _leg_l | mirror(x)
+) | remesh(0.032)
+armor_steel = _armor_core | bind(p) | smooth(40) | mat("steel", color=(0.74, 0.77, 0.82), metallic=0.96, roughness=0.24)
+
+# 2. Iconic Metallic Iron Mask (Bound to Head)
+_mask = join(
+    sphere(0.125, at=(0, 0.0, 1.84)),
+    box(0.17, 0.16, 0.15, at=(0, -0.04, 1.77)) | bevel(all, 0.03),
+    box(0.11, 0.06, 0.07, at=(0, -0.11, 1.74)) | bevel(all, 0.012),
+    box(0.18, 0.05, 0.035, at=(0, -0.105, 1.86)) | bevel(all, 0.008)
+) | remesh(0.02)
+mask = _mask | bind(p, "head") | smooth(30) | mat("steel", color=(0.78, 0.81, 0.86), metallic=0.98, roughness=0.20)
+
+eyes = join(
+    box(0.045, 0.02, 0.018, rot=(0, -10, 0), at=(0.044, -0.122, 1.84)),
+    box(0.045, 0.02, 0.018, rot=(0, 10, 0), at=(-0.044, -0.122, 1.84))
+) | bind(p, "head") | mat("neon", color=(0.75, 1.0, 0.78), emissive=(0.65, 1.0, 0.70), emission=3.0)
+
+# 3. Dark Latverian Green Hood (Framing the Iron Mask)
+_hood = join(
+    sphere(0.175, at=(0, 0.02, 1.85)) | cut(box(0.24, 0.30, 0.24, at=(0, -0.18, 1.80))),
+    cone(0.17, 0.04, 0.20, rot=(-65, 0, 0), at=(0, 0.14, 1.86)),
+    cyl(0.175, 0.14, at=(0, 0.02, 1.69))
+) | remesh(0.025)
+hood = _hood | bind(p, "head") | smooth(50) | mat("fabric", color=(0.07, 0.28, 0.12), roughness=0.80)
+
+# 4. Dark Green Tunic & Heavy Flowing Cloak
+_tunic = join(
+    box(0.40, 0.28, 0.42, at=(0, 0.0, 1.42)) | bevel(all, 0.06),
+    cone(0.26, 0.19, 0.56, at=(0, 0.0, 0.90))
+) | remesh(0.032)
+tunic = _tunic | bind(p, "spine") | smooth(45) | mat("fabric", color=(0.07, 0.28, 0.12), roughness=0.78)
+
+_cape = join(
+    box(0.50, 0.06, 0.40, rot=(8, 0, 0), at=(0, 0.19, 1.48)) | bevel(all, 0.018),
+    box(0.62, 0.06, 0.60, rot=(10, 0, 0), at=(0, 0.27, 1.00)) | bevel(all, 0.018),
+    box(0.74, 0.05, 0.58, rot=(12, 0, 0), at=(0, 0.37, 0.46)) | bevel(all, 0.018)
+) | remesh(0.035)
+cape = _cape | bind(p, "chest") | smooth(50) | mat("fabric", color=(0.06, 0.25, 0.10), roughness=0.82)
+
+# 5. Iconic Twin Golden Cape Clasps & Chain + Belt Buckle
+_gold_clasps = join(
+    cyl(0.052, 0.03, rot=(90, 0, 0), at=(0.14, -0.145, 1.56)),
+    cyl(0.052, 0.03, rot=(90, 0, 0), at=(-0.14, -0.145, 1.56)),
+    tube([(0.14, -0.15, 1.56), (0.0, -0.165, 1.51), (-0.14, -0.15, 1.56)], [0.014, 0.014, 0.014]),
+    box(0.11, 0.05, 0.09, at=(0, -0.155, 1.12)) | bevel(all, 0.012)
+)
+gold_clasps = _gold_clasps | bind(p, "chest") | smooth(35) | mat("gold", color=(0.95, 0.76, 0.22), metallic=1.0, roughness=0.20)
+
+# 6. Brown Leather Utility Belt & Pouches
+_belt = join(
+    box(0.42, 0.29, 0.08, at=(0, 0.0, 1.12)) | bevel(all, 0.02),
+    box(0.07, 0.07, 0.09, at=(0.17, -0.13, 1.11)) | bevel(all, 0.012),
+    box(0.07, 0.07, 0.09, at=(-0.17, -0.13, 1.11)) | bevel(all, 0.012)
+)
+belt = _belt | bind(p, "spine") | smooth(30) | mat("leather", color=(0.28, 0.16, 0.08), roughness=0.55)

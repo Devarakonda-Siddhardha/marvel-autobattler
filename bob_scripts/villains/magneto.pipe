@@ -1,0 +1,80 @@
+clips(idle_loop=2.0, walk_loop=1.0, attack=0.8)
+
+# Magneto — Master of Magnetism (~1.95m tall), crimson & royal purple armor,
+# high-collared flowing purple cape, iconic open-face crimson helmet, magnetic energy rings.
+
+rig = skeleton("biped", 1.95, names="humanoid")
+
+p = cycle(rig, "idle", style=0.7) if clip == "idle_loop" else (
+    cycle(rig, "walk", style=0.9) if clip == "walk_loop" else
+    cycle(rig, "attack", style=1.15)
+)
+
+# 1. Pale Face & Neck
+_skin = join(
+    tube([(0, 0.02, 1.56), (0, 0.01, 1.69)], [0.065, 0.058]),
+    sphere(0.118, at=(0, 0.0, 1.79)),
+    box(0.13, 0.12, 0.10, at=(0, -0.02, 1.72)) | bevel(all, 0.025)
+) | remesh(0.025)
+skin = _skin | bind(p, "head") | smooth(50) | mat("skin", color=(0.86, 0.72, 0.64), roughness=0.50)
+
+# 2. Crimson Armored Bodysuit (torso, arms, upper legs)
+_arm_l = tube([(0.20, 0.0, 1.59), (0.43, 0.01, 1.32), (0.58, -0.02, 1.12)], [0.08, 0.068, 0.055])
+_thigh_l = tube([(0.10, 0.0, 1.02), (0.102, -0.008, 0.56)], [0.105, 0.088])
+_torso = join(
+    tube([(0, 0, 0.96), (0, 0, 1.18), (0, 0, 1.40), (0, 0, 1.58)], [0.165, 0.155, 0.195, 0.155]),
+    box(0.36, 0.24, 0.36, at=(0, 0, 1.40)) | bevel(all, 0.055)
+)
+_suit = join(_torso, _arm_l | mirror(x), _thigh_l | mirror(x)) | remesh(0.032)
+suit = _suit | bind(p) | smooth(45) | mat("plastic", color=(0.64, 0.07, 0.13), metallic=0.35, roughness=0.34)
+
+# 3. Royal Purple Gauntlets, Tall Boots, Belt & Chest Harness
+_boot_l = join(
+    tube([(0.102, -0.008, 0.60), (0.105, 0.01, 0.10)], [0.092, 0.076]),
+    box(0.135, 0.26, 0.10, at=(0.105, -0.06, 0.05)) | bevel(all, 0.025)
+)
+_gauntlet_l = join(
+    tube([(0.44, 0.01, 1.30), (0.61, -0.02, 1.09)], [0.072, 0.062]),
+    sphere(0.062, at=(0.64, -0.03, 1.05))
+)
+_purple_limbs = join(_boot_l | mirror(x), _gauntlet_l | mirror(x)) | remesh(0.03)
+purple_limbs = _purple_limbs | bind(p) | smooth(45) | mat("plastic", color=(0.34, 0.10, 0.48), metallic=0.30, roughness=0.36)
+
+_chest_harness = join(
+    box(0.42, 0.26, 0.12, at=(0, 0.0, 1.58)) | bevel(all, 0.03),
+    box(0.36, 0.24, 0.09, at=(0, 0.0, 1.02)) | bevel(all, 0.025),
+    box(0.14, 0.06, 0.30, at=(0, -0.12, 1.38)) | bevel(all, 0.015),
+    box(0.28, 0.06, 0.08, at=(0, -0.125, 1.48)) | bevel(all, 0.015)
+)
+chest_harness = _chest_harness | bind(p, "chest") | smooth(35) | mat("plastic", color=(0.34, 0.10, 0.48), metallic=0.30, roughness=0.34)
+
+# 4. Flowing Regal Purple Cape with High Collar
+_cape = join(
+    cyl(0.17, 0.22, at=(0, 0.05, 1.72)) | cut(cyl(0.135, 0.26, at=(0, 0.05, 1.72))) | cut(box(0.4, 0.3, 0.3, at=(0, -0.14, 1.72))),
+    box(0.48, 0.05, 0.36, rot=(9, 0, 0), at=(0, 0.17, 1.44)) | bevel(all, 0.015),
+    box(0.58, 0.05, 0.56, rot=(11, 0, 0), at=(0, 0.25, 0.98)) | bevel(all, 0.015),
+    box(0.68, 0.04, 0.54, rot=(13, 0, 0), at=(0, 0.35, 0.46)) | bevel(all, 0.015)
+) | remesh(0.032)
+cape = _cape | bind(p, "chest") | smooth(50) | mat("fabric", color=(0.29, 0.08, 0.44), roughness=0.76)
+
+# 5. Iconic Open-Face Crimson Helmet with Swooping Cheek Guards & Brow Crest
+_helmet = join(
+    sphere(0.142, at=(0, 0.01, 1.82)) | cut(box(0.4, 0.35, 0.22, at=(0, -0.18, 1.73))),
+    box(0.04, 0.22, 0.06, at=(0, -0.02, 1.94)) | bevel(all, 0.01),
+    box(0.035, 0.06, 0.10, at=(0, -0.125, 1.82)) | bevel(all, 0.008),
+    box(0.04, 0.14, 0.16, at=(0.125, -0.05, 1.74)) | bevel(all, 0.012),
+    box(0.04, 0.14, 0.16, at=(-0.125, -0.05, 1.74)) | bevel(all, 0.012)
+)
+helmet = _helmet | bind(p, "head") | smooth(40) | mat("plastic", color=(0.68, 0.08, 0.14), metallic=0.45, roughness=0.28)
+
+_helmet_trim = torus(0.138, 0.018, rot=(12, 0, 0), at=(0, 0.0, 1.86))
+helmet_trim = _helmet_trim | bind(p, "head") | smooth(35) | mat("plastic", color=(0.36, 0.10, 0.50), metallic=0.35, roughness=0.30)
+
+eyes = join(
+    icosphere(0.018, 1, at=(0.042, -0.108, 1.80)),
+    icosphere(0.018, 1, at=(-0.042, -0.108, 1.80))
+) | bind(p, "head") | mat("neon", color=(0.90, 0.80, 1.0), emissive=(0.88, 0.78, 1.0), emission=3.5)
+
+# 6. Floating Magnetic Energy Rings around Hands
+mag_ring_l = torus(0.105, 0.014, rot=(35, 25, 0), at=(0.64, -0.03, 1.05)) | bind(p, "hand_l") | mat("neon", color=(0.85, 0.25, 0.95), emissive=(0.85, 0.25, 0.95), emission=3.5)
+mag_ring_r = torus(0.105, 0.014, rot=(35, -25, 0), at=(-0.64, -0.03, 1.05)) | bind(p, "hand_r") | mat("neon", color=(0.85, 0.25, 0.95), emissive=(0.85, 0.25, 0.95), emission=3.5)

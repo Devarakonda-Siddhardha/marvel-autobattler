@@ -1,0 +1,4 @@
+.godot/
+builds/
+build/debug.keystore
+*.import

@@ -1,0 +1,541 @@
+class_name UnitVisual
+extends Node3D
+
+## 3D visual representation of a Marvel Autobattler unit.
+## Loads Bob .glb models from res://assets/models/<id>.glb with graceful procedural fallback,
+## renders 3D overhead HP/Shield/Mana bars & star badges, team/aura rings, and animations.
+
+var uid: int = -1
+var unit_id: String = ""
+var star: int = 1
+var team: int = 0 # 0 = player, 1 = enemy
+var unit_data: Dictionary = {}
+
+var _model_pivot: Node3D
+var _model_root: Node3D
+var _anim_player: AnimationPlayer = null
+var _team_ring: MeshInstance3D
+var _aura_ring: MeshInstance3D
+var _select_ring: MeshInstance3D
+
+# Overhead HUD (camera-facing)
+var _overhead_root: Node3D
+var _hp_fill: MeshInstance3D
+var _shield_fill: MeshInstance3D
+var _mana_fill: MeshInstance3D
+var _star_label: Label3D
+var _name_label: Label3D
+var _hp_mat: StandardMaterial3D
+
+var _base_scale: float = 1.0
+var _bob_time: float = 0.0
+var _bob_phase: float = 0.0
+var _is_ko: bool = false
+var _is_stunned: bool = false
+var _is_dragging: bool = false
+var _lunge_tween: Tween = null
+var _flash_tween: Tween = null
+var _mesh_nodes: Array[MeshInstance3D] = []
+
+const BAR_WIDTH := 1.28
+const HP_HEIGHT := 0.14
+const MANA_HEIGHT := 0.08
+
+
+func _init() -> void:
+	_bob_phase = randf() * TAU
+
+
+func setup(p_uid: int, p_unit_id: String, p_star: int, p_team: int, p_data: Dictionary) -> void:
+	uid = p_uid
+	unit_id = p_unit_id
+	star = clampi(p_star, 1, 3)
+	team = p_team
+	unit_data = p_data
+
+	_build_base_rings()
+	_build_model()
+	_build_overhead_ui()
+	set_star(star)
+
+	# Default facing: player units face -Z (toward enemy rows 3..5), enemies face +Z (toward player rows 0..2)
+	if team == 0:
+		_model_pivot.rotation.y = PI
+	else:
+		_model_pivot.rotation.y = 0.0
+
+
+func _build_base_rings() -> void:
+	# Team ring under feet
+	_team_ring = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.56
+	torus.outer_radius = 0.68
+	torus.rings = 18
+	torus.ring_segments = 8
+	_team_ring.mesh = torus
+	_team_ring.position.y = 0.04
+	var ring_color := Color(0.18, 0.85, 1.0, 0.88) if team == 0 else Color(1.0, 0.25, 0.3, 0.88)
+	var mat := _make_emissive_mat(ring_color, 1.8)
+	_team_ring.material_override = mat
+	add_child(_team_ring)
+
+	# Golden aura ring for 2-star / 3-star units
+	_aura_ring = MeshInstance3D.new()
+	var aura_torus := TorusMesh.new()
+	aura_torus.inner_radius = 0.72
+	aura_torus.outer_radius = 0.84
+	aura_torus.rings = 20
+	aura_torus.ring_segments = 8
+	_aura_ring.mesh = aura_torus
+	_aura_ring.position.y = 0.06
+	_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.82, 0.18, 0.9), 2.6)
+	_aura_ring.visible = false
+	add_child(_aura_ring)
+
+	# Selection ring
+	_select_ring = MeshInstance3D.new()
+	var sel_torus := TorusMesh.new()
+	sel_torus.inner_radius = 0.86
+	sel_torus.outer_radius = 0.96
+	sel_torus.rings = 20
+	sel_torus.ring_segments = 8
+	_select_ring.mesh = sel_torus
+	_select_ring.position.y = 0.08
+	_select_ring.material_override = _make_emissive_mat(Color(1.0, 0.96, 0.45, 0.95), 3.0)
+	_select_ring.visible = false
+	add_child(_select_ring)
+
+
+func _build_model() -> void:
+	_model_pivot = Node3D.new()
+	_model_pivot.name = "ModelPivot"
+	add_child(_model_pivot)
+
+	var model_path: String = unit_data.get("model_path", "res://assets/models/%s.glb" % unit_id)
+	var loaded: Node3D = null
+
+	if ResourceLoader.exists(model_path):
+		var res := load(model_path)
+		if res is PackedScene:
+			var inst: Node = res.instantiate()
+			if inst is Node3D:
+				loaded = inst
+
+	if loaded != null:
+		_model_root = loaded
+		_model_pivot.add_child(_model_root)
+		_normalize_loaded_model(_model_root)
+		_anim_player = _find_animation_player(_model_root)
+		if _anim_player != null:
+			_play_clip_if_exists(["idle_loop", "idle", "Idle", "IDLE"])
+	else:
+		_model_root = _build_fallback_mesh()
+		_model_pivot.add_child(_model_root)
+
+	_mesh_nodes.clear()
+	_collect_meshes(_model_root, _mesh_nodes)
+
+
+func _normalize_loaded_model(root: Node3D) -> void:
+	# Ensure feet sit cleanly on Y=0 and model height is reasonable (~1.6..2.4)
+	var aabb := _compute_hierarchy_aabb(root)
+	if aabb.size.y > 0.001:
+		var target_h := 2.0
+		if unit_id in ["hulk", "thanos"]:
+			target_h = 2.35
+		elif unit_id in ["venom", "thor"]:
+			target_h = 2.15
+		elif unit_id == "minion_drone":
+			target_h = 1.45
+		elif unit_id in ["spider_man", "wolverine"]:
+			target_h = 1.8
+		# Only rescale if wildly off from target range
+		if aabb.size.y < 0.7 or aabb.size.y > 3.5:
+			var factor := target_h / aabb.size.y
+			root.scale = Vector3.ONE * factor
+			aabb.position *= factor
+			aabb.size *= factor
+		# Align bottom to Y=0 (preserve intentional hover height for minion_drone)
+		if unit_id != "minion_drone" and absf(aabb.position.y) > 0.05:
+			root.position.y -= aabb.position.y
+
+
+func _compute_hierarchy_aabb(node: Node3D) -> AABB:
+	var combined := AABB()
+	var has_any := false
+	var stack: Array[Node] = [node]
+	while not stack.is_empty():
+		var cur: Node = stack.pop_back()
+		if cur is VisualInstance3D:
+			var local_aabb: AABB = cur.get_aabb()
+			if local_aabb.size.length_squared() > 0.0001:
+				var xform := _get_relative_transform(cur, node)
+				var transformed := xform * local_aabb
+				if not has_any:
+					combined = transformed
+					has_any = true
+				else:
+					combined = combined.merge(transformed)
+		for child in cur.get_children():
+			stack.append(child)
+	return combined
+
+
+func _get_relative_transform(node: Node3D, ancestor: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur != null and cur != ancestor:
+		if cur is Node3D:
+			xf = cur.transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _build_fallback_mesh() -> Node3D:
+	var root := Node3D.new()
+	var primary: Color = _parse_color(unit_data.get("color_primary", Color(0.25, 0.55, 0.95)))
+	var accent: Color = _parse_color(unit_data.get("color_accent", Color(1.0, 0.82, 0.2)))
+
+	var mat_primary := StandardMaterial3D.new()
+	mat_primary.albedo_color = primary
+	mat_primary.metallic = 0.35
+	mat_primary.roughness = 0.35
+
+	var mat_accent := StandardMaterial3D.new()
+	mat_accent.albedo_color = accent
+	mat_accent.metallic = 0.55
+	mat_accent.roughness = 0.25
+	mat_accent.emission_enabled = true
+	mat_accent.emission = accent
+	mat_accent.emission_energy_multiplier = 0.6
+
+	# Torso
+	var body := MeshInstance3D.new()
+	var caps := CapsuleMesh.new()
+	caps.radius = 0.36
+	caps.height = 1.25
+	body.mesh = caps
+	body.position.y = 0.72
+	body.material_override = mat_primary
+	root.add_child(body)
+
+	# Shoulders
+	var shoulders := MeshInstance3D.new()
+	var sbox := BoxMesh.new()
+	sbox.size = Vector3(0.95, 0.24, 0.42)
+	shoulders.mesh = sbox
+	shoulders.position.y = 1.15
+	shoulders.material_override = mat_accent
+	root.add_child(shoulders)
+
+	# Head
+	var head := MeshInstance3D.new()
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.26
+	sphere.height = 0.52
+	head.mesh = sphere
+	head.position.y = 1.56
+	head.material_override = mat_primary
+	root.add_child(head)
+
+	# Glowing visor facing +Z
+	var visor := MeshInstance3D.new()
+	var vbox := BoxMesh.new()
+	vbox.size = Vector3(0.32, 0.09, 0.1)
+	visor.mesh = vbox
+	visor.position = Vector3(0.0, 1.58, 0.23)
+	visor.material_override = _make_emissive_mat(accent, 2.2)
+	root.add_child(visor)
+
+	return root
+
+
+func _build_overhead_ui() -> void:
+	_overhead_root = Node3D.new()
+	_overhead_root.name = "OverheadUI"
+	_overhead_root.position = Vector3(0.0, 2.55, 0.0)
+	add_child(_overhead_root)
+
+	# Dark backing plate
+	var bg := _make_bar_quad(BAR_WIDTH + 0.08, HP_HEIGHT + MANA_HEIGHT + 0.1, Color(0.05, 0.06, 0.1, 0.88))
+	bg.position = Vector3(0.0, 0.0, -0.01)
+	_overhead_root.add_child(bg)
+
+	# HP Fill
+	var hp_color := Color(0.2, 0.92, 0.42) if team == 0 else Color(0.96, 0.24, 0.28)
+	_hp_mat = _make_unshaded_bar_mat(hp_color)
+	_hp_fill = MeshInstance3D.new()
+	var hp_quad := QuadMesh.new()
+	hp_quad.size = Vector2(BAR_WIDTH, HP_HEIGHT)
+	_hp_fill.mesh = hp_quad
+	_hp_fill.material_override = _hp_mat
+	_hp_fill.position = Vector3(0.0, 0.05, 0.0)
+	_overhead_root.add_child(_hp_fill)
+
+	# Shield overlay
+	_shield_fill = _make_bar_quad(BAR_WIDTH, HP_HEIGHT, Color(0.92, 0.96, 1.0, 0.9))
+	_shield_fill.position = Vector3(0.0, 0.05, 0.005)
+	_shield_fill.visible = false
+	_overhead_root.add_child(_shield_fill)
+
+	# Mana Fill
+	_mana_fill = _make_bar_quad(BAR_WIDTH, MANA_HEIGHT, Color(0.22, 0.72, 1.0, 0.98))
+	_mana_fill.position = Vector3(0.0, -0.075, 0.0)
+	_mana_fill.scale.x = 0.001
+	_overhead_root.add_child(_mana_fill)
+
+	# Star badge above bar
+	_star_label = Label3D.new()
+	_star_label.text = "★"
+	_star_label.font_size = 36
+	_star_label.outline_size = 8
+	_star_label.outline_modulate = Color(0.08, 0.05, 0.0, 0.95)
+	_star_label.modulate = Color(1.0, 0.86, 0.22)
+	_star_label.position = Vector3(0.0, 0.28, 0.0)
+	_star_label.no_depth_test = true
+	_overhead_root.add_child(_star_label)
+
+	# Subtle unit name
+	_name_label = Label3D.new()
+	_name_label.text = str(unit_data.get("name", unit_id))
+	_name_label.font_size = 20
+	_name_label.outline_size = 6
+	_name_label.outline_modulate = Color(0.04, 0.04, 0.07, 0.9)
+	_name_label.modulate = Color(0.92, 0.95, 1.0, 0.92)
+	_name_label.position = Vector3(0.0, 0.52, 0.0)
+	_name_label.no_depth_test = true
+	_overhead_root.add_child(_name_label)
+
+
+func _make_bar_quad(w: float, h: float, color: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(w, h)
+	mi.mesh = quad
+	mi.material_override = _make_unshaded_bar_mat(color)
+	return mi
+
+
+func _make_unshaded_bar_mat(color: Color) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.no_depth_test = true
+	mat.render_priority = 2
+	return mat
+
+
+func _make_emissive_mat(color: Color, energy: float = 2.0) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = color
+	mat.emission_enabled = true
+	mat.emission = Color(color.r, color.g, color.b, 1.0)
+	mat.emission_energy_multiplier = energy
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	return mat
+
+
+func set_star(new_star: int) -> void:
+	star = clampi(new_star, 1, 3)
+	match star:
+		1:
+			_base_scale = 1.0
+			_star_label.text = "★"
+			_star_label.modulate = Color(0.88, 0.88, 0.94)
+			_aura_ring.visible = false
+		2:
+			_base_scale = 1.18
+			_star_label.text = "★★"
+			_star_label.modulate = Color(1.0, 0.84, 0.22)
+			_aura_ring.visible = true
+			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.82, 0.18, 0.9), 2.4)
+		3:
+			_base_scale = 1.35
+			_star_label.text = "★★★"
+			_star_label.modulate = Color(1.0, 0.52, 0.12)
+			_aura_ring.visible = true
+			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.48, 0.1, 0.98), 3.6)
+
+	if _model_pivot:
+		_model_pivot.scale = Vector3.ONE * _base_scale
+	if _overhead_root:
+		var extra_h := 0.35 if unit_id in ["hulk", "thanos"] else 0.0
+		_overhead_root.position.y = (2.45 + extra_h) * _base_scale
+
+
+func update_bars(hp: float, max_hp: float, shield: float, mana: float, max_mana: float) -> void:
+	if _hp_fill == null:
+		return
+	var hp_ratio := clampf(hp / maxf(max_hp, 1.0), 0.0, 1.0)
+	_hp_fill.scale.x = maxf(hp_ratio, 0.001)
+	_hp_fill.position.x = -BAR_WIDTH * 0.5 * (1.0 - hp_ratio)
+
+	if shield > 1.0:
+		var sh_ratio := clampf(shield / maxf(max_hp, 1.0), 0.0, 1.0)
+		_shield_fill.visible = true
+		_shield_fill.scale.x = maxf(sh_ratio, 0.001)
+		_shield_fill.position.x = -BAR_WIDTH * 0.5 * (1.0 - sh_ratio)
+	else:
+		_shield_fill.visible = false
+
+	var mana_ratio := clampf(mana / maxf(max_mana, 1.0), 0.0, 1.0)
+	_mana_fill.scale.x = maxf(mana_ratio, 0.001)
+	_mana_fill.position.x = -BAR_WIDTH * 0.5 * (1.0 - mana_ratio)
+
+
+func set_selected(selected: bool) -> void:
+	if _select_ring:
+		_select_ring.visible = selected
+
+
+func set_dragging(dragging: bool) -> void:
+	_is_dragging = dragging
+	if _model_pivot:
+		_model_pivot.position.y = 0.55 if dragging else 0.0
+
+
+func set_stunned(stunned: bool) -> void:
+	_is_stunned = stunned
+
+
+func set_moving(moving: bool) -> void:
+	if _is_ko or _anim_player == null:
+		return
+	var target_clips: Array[String] = ["walk_loop", "walk", "Walk"] if moving else ["idle_loop", "idle", "Idle"]
+	var cur := _anim_player.current_animation
+	if cur == "attack" and _anim_player.is_playing():
+		return
+	for n in target_clips:
+		if _anim_player.has_animation(n):
+			if cur != n or not _anim_player.is_playing():
+				_anim_player.play(n)
+			return
+
+
+func face_direction(dir_2d: Vector2) -> void:
+	if dir_2d.length_squared() < 0.0001 or _model_pivot == null:
+		return
+	# Bob models face +Z. In our 3D world, X = dir_2d.x, Z = -dir_2d.y (or mapped directly).
+	# Here dir_2d is expected in world XZ (x, z).
+	var target_yaw := atan2(dir_2d.x, dir_2d.y)
+	_model_pivot.rotation.y = lerp_angle(_model_pivot.rotation.y, target_yaw, 0.35)
+
+
+func play_attack_lunge(target_world_pos: Vector3) -> void:
+	if _is_ko or _model_pivot == null:
+		return
+	_play_clip_if_exists(["attack", "Attack", "ATTACK", "punch", "slash"])
+	var dir := target_world_pos - global_position
+	dir.y = 0.0
+	if dir.length_squared() > 0.001:
+		dir = dir.normalized()
+		_model_pivot.rotation.y = atan2(dir.x, dir.z)
+
+	if _lunge_tween and _lunge_tween.is_running():
+		_lunge_tween.kill()
+	_lunge_tween = create_tween()
+	var lunge_offset := dir * 0.38
+	_lunge_tween.tween_property(_model_pivot, "position", Vector3(lunge_offset.x, 0.12, lunge_offset.z), 0.09).set_ease(Tween.EASE_OUT)
+	_lunge_tween.tween_property(_model_pivot, "position", Vector3.ZERO, 0.14).set_ease(Tween.EASE_IN_OUT)
+
+
+func play_ability_pulse() -> void:
+	if _is_ko or _model_pivot == null:
+		return
+	_play_clip_if_exists(["cast", "Cast", "ability", "Ability", "ult", "attack", "Attack"])
+	var tween := create_tween()
+	var big := Vector3.ONE * (_base_scale * 1.24)
+	tween.tween_property(_model_pivot, "scale", big, 0.14).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.22).set_ease(Tween.EASE_IN_OUT)
+
+
+func play_hit_flash() -> void:
+	if _is_ko or _model_pivot == null:
+		return
+	if _flash_tween and _flash_tween.is_running():
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_model_pivot, "scale", Vector3(_base_scale * 1.12, _base_scale * 0.9, _base_scale * 1.12), 0.06)
+	_flash_tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.12)
+
+
+func play_ko_fade() -> void:
+	if _is_ko:
+		return
+	_is_ko = true
+	if _overhead_root:
+		_overhead_root.visible = false
+	if _team_ring:
+		_team_ring.visible = false
+	if _aura_ring:
+		_aura_ring.visible = false
+	if _select_ring:
+		_select_ring.visible = false
+	_play_clip_if_exists(["death", "Death", "ko", "KO"])
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(_model_pivot, "rotation_degrees:x", -82.0, 0.35).set_ease(Tween.EASE_IN)
+	tween.tween_property(_model_pivot, "position:y", -0.35, 0.45).set_ease(Tween.EASE_IN)
+	tween.tween_property(_model_pivot, "scale", Vector3.ONE * 0.05, 0.48).set_delay(0.18)
+	tween.chain().tween_callback(func(): visible = false)
+
+
+func _process(delta: float) -> void:
+	if _overhead_root and _overhead_root.visible:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			_overhead_root.global_basis = cam.global_basis
+
+	if _is_ko:
+		return
+
+	_bob_time += delta
+	if _aura_ring and _aura_ring.visible:
+		_aura_ring.rotation.y += delta * 1.6
+	if _select_ring and _select_ring.visible:
+		_select_ring.rotation.y -= delta * 2.2
+
+	if _model_pivot and not _is_dragging and (_lunge_tween == null or not _lunge_tween.is_running()):
+		if _is_stunned:
+			_model_pivot.rotation_degrees.z = sin(_bob_time * 24.0) * 8.0
+		else:
+			_model_pivot.rotation_degrees.z = 0.0
+			_model_pivot.position.y = sin(_bob_time * 3.2 + _bob_phase) * 0.045
+
+
+func _find_animation_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node
+	for child in node.get_children():
+		var found := _find_animation_player(child)
+		if found != null:
+			return found
+	return null
+
+
+func _play_clip_if_exists(names: Array[String]) -> void:
+	if _anim_player == null:
+		return
+	for n in names:
+		if _anim_player.has_animation(n):
+			_anim_player.play(n)
+			return
+
+
+func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+	if node is MeshInstance3D:
+		out.append(node)
+	for child in node.get_children():
+		_collect_meshes(child, out)
+
+
+func _parse_color(val: Variant) -> Color:
+	if val is Color:
+		return val
+	if val is String:
+		return Color.from_string(val, Color(0.3, 0.6, 1.0))
+	return Color(0.3, 0.6, 1.0)

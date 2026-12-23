@@ -1,0 +1,76 @@
+clips(idle_loop=2.0, walk_loop=1.0, attack=0.8)
+
+# Ultron — Sleek Titanium/Chrome Robotic Overlord (~2.05m tall),
+# angular chrome armor plates, dark gunmetal joints, glowing red eyes, mouth & chest reactor,
+# iconic sweeping angular crown/ear vents.
+
+rig = skeleton("biped", 2.05, names="humanoid",
+    arm_l=(0.24, 0.0, 1.67),
+    forearm_l=(0.48, 0.01, 1.38),
+    hand_l=(0.66, -0.02, 1.14),
+    fingers_l=(0.72, -0.04, 1.05)
+)
+
+p = cycle(rig, "idle", style=0.7) if clip == "idle_loop" else (
+    cycle(rig, "walk", style=0.95) if clip == "walk_loop" else
+    cycle(rig, "attack", style=1.2)
+)
+
+# 1. Dark Gunmetal Inner Mechanical Skeleton & Joints
+_arm_inner = tube([(0.24, 0.0, 1.67), (0.48, 0.01, 1.38), (0.66, -0.02, 1.14)], [0.062, 0.052, 0.046])
+_leg_inner = tube([(0.11, 0.0, 1.07), (0.11, -0.008, 0.58), (0.11, 0.01, 0.11)], [0.075, 0.062, 0.055])
+_inner_frame = join(
+    tube([(0, 0, 0.98), (0, 0, 1.24), (0, 0, 1.50), (0, 0.02, 1.72)], [0.11, 0.10, 0.13, 0.055]),
+    _arm_inner | mirror(x),
+    _leg_inner | mirror(x)
+) | remesh(0.03)
+inner_frame = _inner_frame | bind(p) | smooth(30) | mat("steel", color=(0.18, 0.20, 0.24), metallic=0.92, roughness=0.42)
+
+# 2. Sleek Angular Chrome/Titanium Outer Armor Shell
+_armor_arm_l = join(
+    box(0.14, 0.16, 0.24, rot=(0, -35, 0), at=(0.30, 0.0, 1.60)) | bevel(all, 0.02),
+    box(0.12, 0.13, 0.28, rot=(0, -35, 0), at=(0.56, -0.01, 1.26)) | bevel(all, 0.02),
+    box(0.11, 0.12, 0.14, rot=(0, -35, 0), at=(0.68, -0.02, 1.10)) | bevel(all, 0.015)
+)
+_armor_leg_l = join(
+    box(0.17, 0.19, 0.38, at=(0.115, 0.0, 0.84)) | bevel(all, 0.03),
+    box(0.15, 0.17, 0.42, at=(0.115, 0.0, 0.34)) | bevel(all, 0.025),
+    box(0.15, 0.28, 0.10, at=(0.115, -0.06, 0.05)) | bevel(all, 0.02)
+)
+_armor_torso = join(
+    box(0.46, 0.30, 0.38, at=(0, -0.01, 1.52)) | bevel(all, 0.05),
+    box(0.32, 0.22, 0.22, at=(0, 0.0, 1.22)) | bevel(all, 0.04),
+    box(0.36, 0.24, 0.18, at=(0, 0.0, 1.03)) | bevel(all, 0.035),
+    box(0.20, 0.24, 0.10, rot=(0, -22, 0), at=(0.28, 0.0, 1.72)) | bevel(all, 0.02),
+    box(0.20, 0.24, 0.10, rot=(0, 22, 0), at=(-0.28, 0.0, 1.72)) | bevel(all, 0.02)
+)
+_chrome_body = join(_armor_torso, _armor_arm_l | mirror(x), _armor_leg_l | mirror(x)) | remesh(0.032)
+chrome_body = _chrome_body | bind(p) | smooth(30) | mat("chrome", color=(0.76, 0.79, 0.84), metallic=1.0, roughness=0.16)
+
+# 3. Iconic Angular Ultron Head with Sweeping Side-Crown Vents / Antennae
+_ear_vent_l = join(
+    cyl(0.055, 0.04, rot=(0, 90, 0), at=(0.135, 0.0, 1.88)),
+    box(0.035, 0.09, 0.24, rot=(-18, -14, 0), at=(0.165, 0.03, 1.98)) | bevel(all, 0.008)
+)
+_head_chrome = join(
+    sphere(0.135, at=(0, 0.0, 1.89)),
+    box(0.20, 0.20, 0.18, at=(0, -0.03, 1.82)) | bevel(all, 0.03),
+    box(0.045, 0.22, 0.08, at=(0, 0.0, 2.02)) | bevel(all, 0.012),
+    _ear_vent_l | mirror(x)
+) | remesh(0.02)
+head_chrome = _head_chrome | bind(p, "head") | smooth(30) | mat("chrome", color=(0.80, 0.83, 0.88), metallic=1.0, roughness=0.14)
+
+# 4. Glowing Crimson Eyes, Jagged Mouth Slit & Chest Reactor Core + Vents
+head_glow = join(
+    box(0.055, 0.03, 0.022, rot=(0, -14, 0), at=(0.048, -0.135, 1.89)),
+    box(0.055, 0.03, 0.022, rot=(0, 14, 0), at=(-0.048, -0.135, 1.89)),
+    box(0.11, 0.03, 0.032, at=(0, -0.132, 1.79))
+) | bind(p, "head") | mat("neon", color=(1.0, 0.10, 0.08), emissive=(1.0, 0.10, 0.08), emission=4.5)
+
+chest_glow = join(
+    cyl(0.072, 0.04, rot=(90, 0, 0), at=(0, -0.158, 1.54)),
+    box(0.09, 0.03, 0.025, rot=(0, -12, 0), at=(0.13, -0.155, 1.46)),
+    box(0.09, 0.03, 0.025, rot=(0, 12, 0), at=(-0.13, -0.155, 1.46)),
+    box(0.07, 0.03, 0.022, rot=(0, -12, 0), at=(0.11, -0.145, 1.39)),
+    box(0.07, 0.03, 0.022, rot=(0, 12, 0), at=(-0.11, -0.145, 1.39))
+) | bind(p, "chest") | mat("neon", color=(1.0, 0.10, 0.08), emissive=(1.0, 0.10, 0.08), emission=4.5)

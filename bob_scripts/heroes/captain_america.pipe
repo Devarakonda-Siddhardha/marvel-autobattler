@@ -1,0 +1,84 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Captain America - Stylized Marvel Hero (1.88m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.88
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- ROYAL BLUE SUIT (upper chest, shoulders, biceps, legs) ---
+_upper_torso = join(
+    tube([(0, 0, 1.15*s), (0, -0.01*s, 1.28*s), (0, 0, 1.44*s), (0, 0.01*s, 1.54*s)], [0.14*s, 0.175*s, 0.145*s, 0.068*s]),
+    box(0.32*s, 0.21*s, 0.20*s, at=(0, -0.015*s, 1.33*s)) | bevel(all, 0.04*s)
+)
+_arm_upper_l = join(
+    tube([(0.189*s, 0, 1.472*s), (0.405*s, 0.007*s, 1.217*s)], [0.078*s, 0.062*s]),
+    icosphere(0.088*s, 2, at=(0.21*s, 0, 1.45*s))
+)
+_leg_l = tube([(0.090*s, 0, 0.945*s), (0.094*s, -0.007*s, 0.513*s), (0.097*s, 0.011*s, 0.28*s)], [0.094*s, 0.078*s, 0.068*s])
+
+suit_blue = join(
+    _upper_torso,
+    _arm_upper_l, _arm_upper_l | mirror(x),
+    _leg_l, _leg_l | mirror(x),
+    box(0.24*s, 0.18*s, 0.14*s, at=(0, 0, 0.92*s)) | bevel(all, 0.03*s)
+) | remesh(0.032) | bind(p) | smooth(45) | mat("blue_fabric", color=(0.07, 0.23, 0.62), metallic=0.12, roughness=0.52)
+
+# --- WHITE LOWER TORSO + RED STRIPES ---
+torso_white = box(0.25*s, 0.185*s, 0.18*s, at=(0, -0.01*s, 1.12*s)) | bevel(all, 0.03*s) | bind(p, ["spine", "chest"]) | smooth(30) | mat("white_fabric", color=(0.94, 0.95, 0.97), roughness=0.55)
+
+_stripes = join(
+    box(0.036*s, 0.195*s, 0.16*s, at=(0, -0.015*s, 1.12*s)),
+    box(0.036*s, 0.190*s, 0.16*s, at=(0.075*s, -0.01*s, 1.12*s)),
+    box(0.036*s, 0.190*s, 0.16*s, at=(-0.075*s, -0.01*s, 1.12*s))
+)
+torso_stripes = _stripes | bind(p, ["spine", "chest"]) | mat("red_fabric", color=(0.82, 0.10, 0.12), roughness=0.50)
+
+# --- CHEST STAR EMBLEM ---
+chest_star = cyl(0.052*s, 0.025*s, segs=5, at=(0, -0.118*s, 1.33*s), rot=(90, 0, 18)) | bind(p, "chest") | mat("chrome", color=(0.96, 0.97, 0.99), metallic=0.6, roughness=0.25)
+
+# --- RED GLOVES & BOOTS (classic Cap crimson leather) ---
+_glove_l = join(
+    tube([(0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s), (0.612*s, -0.032*s, 0.925*s)], [0.064*s, 0.054*s, 0.050*s]),
+    icosphere(0.056*s, 1, at=(0.59*s, -0.025*s, 0.95*s))
+)
+_boot_l = join(
+    tube([(0.095*s, 0.002*s, 0.34*s), (0.097*s, 0.011*s, 0.081*s)], [0.076*s, 0.064*s]),
+    box(0.118*s, 0.225*s, 0.092*s, at=(0.097*s, -0.055*s, 0.046*s)) | bevel(all, 0.024*s)
+)
+gloves_boots = join(_glove_l, _glove_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.030) | bind(p) | smooth(40) | mat("leather", color=(0.68, 0.10, 0.12), roughness=0.45)
+
+# --- BROWN UTILITY BELT & SHOULDER STRAP ---
+_belt = join(
+    box(0.27*s, 0.20*s, 0.065*s, at=(0, -0.005*s, 1.01*s)) | bevel(all, 0.015*s),
+    box(0.06*s, 0.04*s, 0.055*s, at=(0.09*s, -0.105*s, 1.01*s)),
+    box(0.06*s, 0.04*s, 0.055*s, at=(-0.09*s, -0.105*s, 1.01*s))
+)
+utility_belt = _belt | bind(p, ["hips", "spine"]) | mat("leather", color=(0.38, 0.20, 0.10), roughness=0.55)
+
+# --- HEAD (exposed lower face + blue cowl helmet + side wings + A crest) ---
+face_skin = icosphere(0.118*s, 2) | scale(0.92, 0.98, 1.08) | move(0, -0.005*s, 1.65*s) | bind(p, "head") | smooth(50) | mat("skin", color=(0.86, 0.67, 0.54), roughness=0.55)
+
+_helmet = join(
+    icosphere(0.128*s, 2) | scale(0.96, 1.02, 1.05) | move(0, 0.006*s, 1.675*s),
+    box(0.18*s, 0.11*s, 0.09*s, at=(0, -0.055*s, 1.71*s)) | bevel(all, 0.025*s)
+) | remesh(0.024)
+helmet_blue = _helmet | bind(p, "head") | smooth(45) | mat("blue_plastic", color=(0.08, 0.25, 0.68), metallic=0.25, roughness=0.35)
+
+_wings = join(
+    box(0.025*s, 0.07*s, 0.055*s, at=(0.128*s, 0.01*s, 1.70*s), rot=(0, 15, -18)),
+    box(0.025*s, 0.07*s, 0.055*s, at=(-0.128*s, 0.01*s, 1.70*s), rot=(0, -15, 18)),
+    box(0.036*s, 0.02*s, 0.045*s, at=(0, -0.122*s, 1.73*s))
+)
+helmet_accents = _wings | bind(p, "head") | mat("white_plastic", color=(0.96, 0.97, 0.99), roughness=0.3)
+
+# --- ICONIC VIBRANIUM SHIELD (bound to forearm_l) ---
+# Positioned just outside left forearm, facing outward/forward
+_sh_pos = (0.56*s, -0.06*s, 1.10*s)
+_sh_rot = (18, 72, 22)
+
+shield_red_outer = cyl(0.35*s, 0.036*s, segs=28, at=_sh_pos, rot=_sh_rot) | bind(p, "forearm_l") | smooth(40) | mat("red_metal", color=(0.82, 0.08, 0.10), metallic=0.85, roughness=0.20)
+shield_white_ring = cyl(0.275*s, 0.042*s, segs=28, at=_sh_pos, rot=_sh_rot) | bind(p, "forearm_l") | smooth(40) | mat("chrome", color=(0.94, 0.95, 0.98), metallic=0.85, roughness=0.18)
+shield_red_inner = cyl(0.205*s, 0.048*s, segs=28, at=_sh_pos, rot=_sh_rot) | bind(p, "forearm_l") | smooth(40) | mat("red_metal", color=(0.82, 0.08, 0.10), metallic=0.85, roughness=0.20)
+shield_blue_core = cyl(0.135*s, 0.054*s, segs=28, at=_sh_pos, rot=_sh_rot) | bind(p, "forearm_l") | smooth(40) | mat("blue_metal", color=(0.07, 0.22, 0.68), metallic=0.85, roughness=0.20)
+shield_star = cyl(0.075*s, 0.062*s, segs=5, at=_sh_pos, rot=_sh_rot) | bind(p, "forearm_l") | mat("chrome", color=(0.98, 0.98, 1.0), metallic=0.90, roughness=0.15)

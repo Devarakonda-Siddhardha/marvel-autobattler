@@ -1,0 +1,95 @@
+clips(idle_loop=2.0, walk_loop=1.0, attack=0.8)
+
+# Thanos — Mad Titan (~2.4m tall), purple titan skin, gold-trimmed navy armor,
+# iconic golden helmet, and gleaming Golden Infinity Gauntlet with 6 glowing gems.
+
+rig = skeleton("biped", 2.4, names="humanoid",
+    arm_l=(0.30, 0.0, 1.94),
+    forearm_l=(0.56, 0.0, 1.60),
+    hand_l=(0.76, -0.02, 1.32),
+    fingers_l=(0.82, -0.04, 1.22),
+    thigh_l=(0.14, 0.0, 1.26),
+    shin_l=(0.15, -0.01, 0.68),
+    foot_l=(0.16, 0.01, 0.11),
+    toes_l=(0.16, -0.18, 0.03)
+)
+
+p = cycle(rig, "idle", style=0.7) if clip == "idle_loop" else (
+    cycle(rig, "walk", style=0.9) if clip == "walk_loop" else
+    cycle(rig, "attack", style=1.1)
+)
+
+# 1. Muscular Purple Titan Body (neck, head, bare upper arms & right forearm/hand)
+_arm_r = tube([(-0.30, 0.0, 1.94), (-0.45, 0.0, 1.76), (-0.58, 0.0, 1.58), (-0.76, -0.02, 1.32)], [0.135, 0.12, 0.105, 0.09])
+_arm_l_upper = tube([(0.30, 0.0, 1.94), (0.45, 0.0, 1.76), (0.55, 0.0, 1.62)], [0.135, 0.12, 0.105])
+_hand_r = sphere(0.095, at=(-0.80, -0.03, 1.25))
+_neck = tube([(0, 0.02, 1.92), (0, 0.01, 2.08)], [0.13, 0.11])
+_head_core = join(
+    sphere(0.165, at=(0, 0.0, 2.21)),
+    box(0.24, 0.22, 0.17, at=(0, -0.02, 2.12)) | bevel(all, 0.04)
+)
+_chin_ridge = join(
+    box(0.022, 0.03, 0.08, at=(0.0, -0.13, 2.09)),
+    box(0.02, 0.03, 0.075, at=(0.045, -0.125, 2.09)),
+    box(0.02, 0.03, 0.075, at=(-0.045, -0.125, 2.09))
+)
+_skin = join(_arm_r, _arm_l_upper, _hand_r, _neck, _head_core, _chin_ridge) | remesh(0.032)
+skin = _skin | bind(p) | smooth(50) | mat("skin", color=(0.46, 0.25, 0.58), roughness=0.52)
+
+# 2. Dark Navy-Purple Titan War Armor (torso, legs, heavy boots)
+_leg_l = join(
+    tube([(0.14, 0.0, 1.26), (0.15, -0.01, 0.68), (0.16, 0.01, 0.14)], [0.155, 0.125, 0.11]),
+    box(0.20, 0.34, 0.14, at=(0.16, -0.08, 0.07)) | bevel(all, 0.03)
+)
+_torso = join(
+    tube([(0, 0, 1.15), (0, 0, 1.42), (0, 0, 1.72), (0, 0, 1.95)], [0.25, 0.24, 0.30, 0.26]),
+    box(0.56, 0.36, 0.42, at=(0, -0.02, 1.74)) | bevel(all, 0.07),
+    box(0.46, 0.30, 0.26, at=(0, 0.0, 1.24)) | bevel(all, 0.05)
+)
+_armor_dark = join(_torso, _leg_l | mirror(x)) | remesh(0.035)
+armor_dark = _armor_dark | bind(p) | smooth(45) | mat("steel", color=(0.13, 0.14, 0.26), metallic=0.85, roughness=0.32)
+
+# 3. Gleaming Gold Chestplate, Belt, Shoulder Pauldrons & Greave Trim
+_chest_gold = join(
+    box(0.50, 0.12, 0.30, at=(0, -0.17, 1.76)) | bevel(all, 0.03),
+    box(0.48, 0.10, 0.24, at=(0, 0.16, 1.76)) | bevel(all, 0.03),
+    box(0.52, 0.36, 0.11, at=(0, 0.0, 1.26)) | bevel(all, 0.025),
+    box(0.14, 0.08, 0.28, at=(0, -0.18, 1.12)) | bevel(all, 0.02),
+    box(0.22, 0.28, 0.09, rot=(0, -18, 0), at=(0.30, 0.0, 1.98)) | bevel(all, 0.025),
+    box(0.22, 0.28, 0.09, rot=(0, 18, 0), at=(-0.30, 0.0, 1.98)) | bevel(all, 0.025)
+)
+chest_gold = _chest_gold | bind(p, "chest") | smooth(35) | mat("gold", color=(0.92, 0.72, 0.20), metallic=1.0, roughness=0.22)
+
+_greave_l = cyl(0.125, 0.46, at=(0.16, 0.0, 0.38)) | cut(cyl(0.09, 0.50, at=(0.16, 0.0, 0.38)))
+_greave_r = cyl(0.125, 0.46, at=(-0.16, 0.0, 0.38)) | cut(cyl(0.09, 0.50, at=(-0.16, 0.0, 0.38)))
+greave_l = _greave_l | bind(p, "shin_l") | smooth(40) | mat("gold", color=(0.90, 0.70, 0.18), metallic=1.0, roughness=0.24)
+greave_r = _greave_r | bind(p, "shin_r") | smooth(40) | mat("gold", color=(0.90, 0.70, 0.18), metallic=1.0, roughness=0.24)
+
+# 4. Iconic Golden Titan Helmet & Glowing Eyes
+_helmet = join(
+    sphere(0.185, at=(0, 0.01, 2.25)) | cut(box(0.5, 0.5, 0.3, at=(0, -0.18, 2.13))),
+    box(0.055, 0.26, 0.14, at=(0, -0.02, 2.38)) | bevel(all, 0.015),
+    box(0.05, 0.14, 0.18, at=(0.16, -0.04, 2.17)) | bevel(all, 0.012),
+    box(0.05, 0.14, 0.18, at=(-0.16, -0.04, 2.17)) | bevel(all, 0.012)
+)
+helmet = _helmet | bind(p, "head") | smooth(40) | mat("gold", color=(0.94, 0.75, 0.22), metallic=1.0, roughness=0.20)
+
+eyes = join(
+    icosphere(0.024, 1, at=(0.06, -0.145, 2.22)),
+    icosphere(0.024, 1, at=(-0.06, -0.145, 2.22))
+) | bind(p, "head") | mat("neon", color=(0.78, 0.88, 1.0), emissive=(0.75, 0.85, 1.0), emission=3.0)
+
+# 5. THE INFINITY GAUNTLET (Left Forearm & Hand) + 6 Glowing Infinity Stones!
+_gauntlet = join(
+    tube([(0.53, 0.0, 1.64), (0.66, -0.01, 1.46), (0.76, -0.02, 1.32)], [0.135, 0.125, 0.12]),
+    sphere(0.125, at=(0.80, -0.03, 1.26))
+) | remesh(0.024)
+gauntlet = _gauntlet | bind(p, "forearm_l") | smooth(40) | mat("gold", color=(0.98, 0.78, 0.20), metallic=1.0, roughness=0.16)
+
+# 6 Infinity Stones mounted on the Gauntlet
+stone_mind    = icosphere(0.035, 1, at=(0.86, -0.03, 1.30)) | bind(p, "forearm_l") | mat("neon", color=(1.0, 0.86, 0.12), emissive=(1.0, 0.86, 0.12), emission=4.5)
+stone_power   = icosphere(0.025, 1, at=(0.89, -0.09, 1.24)) | bind(p, "forearm_l") | mat("neon", color=(0.75, 0.15, 1.0), emissive=(0.75, 0.15, 1.0), emission=4.5)
+stone_space   = icosphere(0.025, 1, at=(0.90, -0.04, 1.23)) | bind(p, "forearm_l") | mat("neon", color=(0.12, 0.55, 1.0), emissive=(0.12, 0.55, 1.0), emission=4.5)
+stone_reality = icosphere(0.025, 1, at=(0.90,  0.01, 1.23)) | bind(p, "forearm_l") | mat("neon", color=(1.0, 0.12, 0.16), emissive=(1.0, 0.12, 0.16), emission=4.5)
+stone_soul    = icosphere(0.025, 1, at=(0.89,  0.06, 1.24)) | bind(p, "forearm_l") | mat("neon", color=(1.0, 0.52, 0.08), emissive=(1.0, 0.52, 0.08), emission=4.5)
+stone_time    = icosphere(0.027, 1, at=(0.80, -0.13, 1.31)) | bind(p, "forearm_l") | mat("neon", color=(0.12, 0.95, 0.32), emissive=(0.12, 0.95, 0.32), emission=4.5)

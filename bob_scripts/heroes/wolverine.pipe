@@ -1,0 +1,73 @@
+clips("idle_loop", "walk_loop", "attack")
+
+# Wolverine - Compact Muscular Stylized Marvel Hero (1.66m tall, feet at Z=0, facing -Y -> GLB +Z)
+H = 1.66
+rig = skeleton("biped", H, names="humanoid")
+p = cycle(rig, "idle") if clip == "idle_loop" else (cycle(rig, "walk") if clip == "walk_loop" else cycle(rig, "attack"))
+s = H / 1.8
+
+# --- BRIGHT YELLOW X-MEN SUIT (stocky muscular torso & thighs) ---
+_torso_yellow = join(
+    tube([(0, 0, 0.95*s), (0, 0, 1.12*s), (0, -0.015*s, 1.30*s), (0, 0, 1.45*s), (0, 0.01*s, 1.54*s)], [0.155*s, 0.15*s, 0.195*s, 0.165*s, 0.078*s]),
+    box(0.36*s, 0.23*s, 0.26*s, at=(0, -0.015*s, 1.31*s)) | bevel(all, 0.045*s)
+)
+_thigh_yellow_l = tube([(0.092*s, 0, 0.945*s), (0.095*s, -0.007*s, 0.45*s)], [0.105*s, 0.088*s])
+
+suit_yellow = join(_torso_yellow, _thigh_yellow_l | mirror(x)) | remesh(0.032) | bind(p) | smooth(45) | mat("yellow_fabric", color=(0.96, 0.78, 0.06), roughness=0.45)
+
+# --- MUSCULAR BARE ARMS (skin) ---
+_arm_skin_l = tube([(0.20*s, 0, 1.46*s), (0.405*s, 0.007*s, 1.217*s)], [0.092*s, 0.076*s])
+arms_skin = (_arm_skin_l | mirror(x)) | remesh(0.030) | bind(p) | smooth(50) | mat("skin", color=(0.86, 0.66, 0.52), roughness=0.52)
+
+# --- CLASSIC BLUE SHOULDER PADS, BRIEFS, GLOVES & FLARED BOOTS ---
+_shoulder_pad_l = box(0.14*s, 0.16*s, 0.12*s, at=(0.24*s, 0, 1.47*s), rot=(0, -18, 0)) | bevel(all, 0.025*s)
+_glove_l = join(
+    tube([(0.405*s, 0.007*s, 1.217*s), (0.563*s, -0.018*s, 1.006*s), (0.612*s, -0.032*s, 0.925*s)], [0.076*s, 0.064*s, 0.058*s]),
+    icosphere(0.064*s, 1, at=(0.595*s, -0.028*s, 0.945*s))
+)
+_boot_l = join(
+    tube([(0.095*s, -0.003*s, 0.48*s), (0.097*s, 0.011*s, 0.081*s)], [0.094*s, 0.072*s]),
+    box(0.132*s, 0.24*s, 0.098*s, at=(0.097*s, -0.058*s, 0.049*s)) | bevel(all, 0.025*s)
+)
+armor_blue = join(
+    box(0.28*s, 0.21*s, 0.16*s, at=(0, 0, 0.92*s)) | bevel(all, 0.035*s),
+    _shoulder_pad_l | mirror(x),
+    _glove_l | mirror(x),
+    _boot_l | mirror(x)
+) | remesh(0.032) | bind(p) | smooth(40) | mat("blue_plastic", color=(0.08, 0.26, 0.72), roughness=0.40)
+
+# --- RED BELT WITH X BUCKLE & BLACK TIGER STRIPES ---
+belt_red = box(0.30*s, 0.22*s, 0.07*s, at=(0, -0.005*s, 1.02*s)) | bevel(all, 0.018*s) | bind(p, ["hips", "spine"]) | mat("red_leather", color=(0.82, 0.10, 0.10), roughness=0.45)
+
+_stripes = join(
+    box(0.38*s, 0.05*s, 0.032*s, at=(0, -0.09*s, 1.24*s)),
+    box(0.36*s, 0.05*s, 0.032*s, at=(0, -0.09*s, 1.15*s))
+)
+tiger_stripes = _stripes | bind(p, "chest") | mat("rubber", color=(0.06, 0.06, 0.07), roughness=0.5)
+
+# --- ICONIC WOLVERINE COWL (yellow hood + swept-back black wing fins + white eyes + exposed jaw) ---
+face_jaw = icosphere(0.122*s, 2) | scale(0.96, 1.00, 1.06) | move(0, -0.008*s, 1.645*s) | bind(p, "head") | smooth(50) | mat("skin", color=(0.86, 0.66, 0.52), roughness=0.55)
+cowl_yellow = icosphere(0.130*s, 2) | scale(1.00, 1.04, 0.92) | move(0, 0.006*s, 1.685*s) | bind(p, "head") | smooth(45) | mat("yellow_fabric", color=(0.96, 0.78, 0.06), roughness=0.45)
+
+_fins = join(
+    box(0.045*s, 0.18*s, 0.24*s, at=(0.135*s, 0.035*s, 1.77*s), rot=(26, 22, -16)) | bevel(all, 0.012*s),
+    box(0.045*s, 0.18*s, 0.24*s, at=(-0.135*s, 0.035*s, 1.77*s), rot=(26, -22, 16)) | bevel(all, 0.012*s)
+)
+cowl_fins = _fins | bind(p, "head") | mat("rubber", color=(0.06, 0.06, 0.08), roughness=0.40)
+
+eyes_white = (box(0.042*s, 0.025*s, 0.020*s, at=(0.046*s, -0.126*s, 1.685*s), rot=(0, 0, -14)) | mirror(x)) | bind(p, "head") | mat("white_plastic", color=(0.98, 0.99, 1.0), roughness=0.2)
+
+# --- TWIN 3-CLAW ADAMANTIUM GAUNTLETS (bound to hand_l and hand_r) ---
+_claws_l = join(
+    box(0.012*s, 0.28*s, 0.022*s, at=(0.645*s, -0.16*s, 0.87*s), rot=(32, -22, 0)),
+    box(0.012*s, 0.30*s, 0.022*s, at=(0.665*s, -0.17*s, 0.89*s), rot=(32, -22, 0)),
+    box(0.012*s, 0.28*s, 0.022*s, at=(0.685*s, -0.16*s, 0.91*s), rot=(32, -22, 0))
+)
+claws_left = _claws_l | bind(p, "hand_l") | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.98, roughness=0.10)
+
+_claws_r = join(
+    box(0.012*s, 0.28*s, 0.022*s, at=(-0.645*s, -0.16*s, 0.87*s), rot=(32, 22, 0)),
+    box(0.012*s, 0.30*s, 0.022*s, at=(-0.665*s, -0.17*s, 0.89*s), rot=(32, 22, 0)),
+    box(0.012*s, 0.28*s, 0.022*s, at=(-0.685*s, -0.16*s, 0.91*s), rot=(32, 22, 0))
+)
+claws_right = _claws_r | bind(p, "hand_r") | mat("chrome", color=(0.90, 0.93, 0.97), metallic=0.98, roughness=0.10)
