@@ -82,17 +82,19 @@ func _build_ui() -> void:
 
 	# Main Title
 	var title := Label.new()
-	title.text = "MARVEL AUTOBATTLER"
+	title.text = "MARVEL\nAUTOBATTLER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_font_size_override("font_size", 46)
 	title.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.06))
-	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_constant_override("outline_size", 9)
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Draft 16 Iconic Heroes & Villains  •  Activate Synergies  •  Defeat Thanos & The Cabal"
+	subtitle.text = "Draft 16 Iconic Heroes & Villains • Activate Synergies • Defeat Thanos & The Cabal"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	subtitle.custom_minimum_size = Vector2(620, 0)
 	subtitle.add_theme_font_size_override("font_size", 18)
 	subtitle.add_theme_color_override("font_color", Color(0.82, 0.92, 1.0))
 	subtitle.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.09))
@@ -100,44 +102,50 @@ func _build_ui() -> void:
 	vbox.add_child(subtitle)
 
 	var spacer := Control.new()
-	spacer.custom_minimum_size = Vector2(0, 12)
+	spacer.custom_minimum_size = Vector2(0, 18)
 	vbox.add_child(spacer)
 
 	# Primary PLAY button
 	var play_btn := Button.new()
 	play_btn.text = "⚔  PLAY BATTLE"
-	play_btn.custom_minimum_size = Vector2(320, 66)
+	play_btn.custom_minimum_size = Vector2(420, 72)
 	play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_btn(play_btn, Color(0.8, 0.13, 0.16, 0.96), Color(1.0, 0.84, 0.22), 26)
+	_style_btn(play_btn, Color(0.8, 0.13, 0.16, 0.96), Color(1.0, 0.84, 0.22), 28)
 	play_btn.pressed.connect(_on_play_pressed)
 	vbox.add_child(play_btn)
 
-	# Secondary buttons row
-	var sec_row := HBoxContainer.new()
-	sec_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	sec_row.add_theme_constant_override("separation", 14)
-	vbox.add_child(sec_row)
+	# Secondary buttons stack (Portrait-friendly)
+	var sec_col := VBoxContainer.new()
+	sec_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	sec_col.add_theme_constant_override("separation", 12)
+	vbox.add_child(sec_col)
 
 	var codex_btn := Button.new()
 	codex_btn.text = "HEROES & SYNERGIES"
-	codex_btn.custom_minimum_size = Vector2(220, 50)
-	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 16)
+	codex_btn.custom_minimum_size = Vector2(420, 56)
+	codex_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 18)
 	codex_btn.pressed.connect(_on_open_codex)
-	sec_row.add_child(codex_btn)
+	sec_col.add_child(codex_btn)
+
+	var sub_row := HBoxContainer.new()
+	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sub_row.add_theme_constant_override("separation", 12)
+	sec_col.add_child(sub_row)
 
 	var how_btn := Button.new()
 	how_btn.text = "HOW TO PLAY"
-	how_btn.custom_minimum_size = Vector2(170, 50)
-	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 16)
+	how_btn.custom_minimum_size = Vector2(204, 54)
+	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 17)
 	how_btn.pressed.connect(_on_open_how_to)
-	sec_row.add_child(how_btn)
+	sub_row.add_child(how_btn)
 
 	_sound_btn = Button.new()
 	_sound_btn.text = "SOUND: ON"
-	_sound_btn.custom_minimum_size = Vector2(150, 50)
-	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 16)
+	_sound_btn.custom_minimum_size = Vector2(204, 54)
+	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 17)
 	_sound_btn.pressed.connect(_on_toggle_sound)
-	sec_row.add_child(_sound_btn)
+	sub_row.add_child(_sound_btn)
 
 	# Build Modals
 	_build_codex_modal()
@@ -148,45 +156,33 @@ func _build_codex_modal() -> void:
 	_codex_overlay = ColorRect.new()
 	_codex_overlay.visible = false
 	_codex_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_codex_overlay.color = Color(0.02, 0.04, 0.09, 0.86)
+	_codex_overlay.color = Color(0.02, 0.04, 0.09, 0.88)
 	add_child(_codex_overlay)
 
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
-	panel.offset_left = 48
-	panel.offset_right = -48
-	panel.offset_top = 36
-	panel.offset_bottom = -36
+	panel.offset_left = 18
+	panel.offset_right = -18
+	panel.offset_top = 32
+	panel.offset_bottom = -32
 	panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.16, 0.98), Color(1.0, 0.82, 0.22), 3, 14))
 	_codex_overlay.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 12)
+	vbox.add_theme_constant_override("separation", 10)
 	panel.add_child(vbox)
 
 	# Header
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 10)
+	header.add_theme_constant_override("separation", 8)
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "MARVEL ROSTER & SYNERGY CODEX"
+	title.text = "MARVEL CODEX"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
 	header.add_child(title)
-
-	_tab_roster_btn = Button.new()
-	_tab_roster_btn.text = "16 HEROES & VILLAINS"
-	_tab_roster_btn.custom_minimum_size = Vector2(190, 40)
-	_tab_roster_btn.pressed.connect(_show_codex_tab.bind(0))
-	header.add_child(_tab_roster_btn)
-
-	_tab_synergy_btn = Button.new()
-	_tab_synergy_btn.text = "9 SYNERGIES"
-	_tab_synergy_btn.custom_minimum_size = Vector2(140, 40)
-	_tab_synergy_btn.pressed.connect(_show_codex_tab.bind(1))
-	header.add_child(_tab_synergy_btn)
 
 	var close_btn := Button.new()
 	close_btn.text = "CLOSE ✕"
@@ -198,16 +194,35 @@ func _build_codex_modal() -> void:
 	)
 	header.add_child(close_btn)
 
+	# Tabs row
+	var tabs_row := HBoxContainer.new()
+	tabs_row.add_theme_constant_override("separation", 8)
+	vbox.add_child(tabs_row)
+
+	_tab_roster_btn = Button.new()
+	_tab_roster_btn.text = "16 HEROES & VILLAINS"
+	_tab_roster_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_roster_btn.custom_minimum_size = Vector2(0, 42)
+	_tab_roster_btn.pressed.connect(_show_codex_tab.bind(0))
+	tabs_row.add_child(_tab_roster_btn)
+
+	_tab_synergy_btn = Button.new()
+	_tab_synergy_btn.text = "9 SYNERGIES"
+	_tab_synergy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tab_synergy_btn.custom_minimum_size = Vector2(0, 42)
+	_tab_synergy_btn.pressed.connect(_show_codex_tab.bind(1))
+	tabs_row.add_child(_tab_synergy_btn)
+
 	# Roster Tab
 	_codex_roster_scroll = ScrollContainer.new()
 	_codex_roster_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vbox.add_child(_codex_roster_scroll)
 
 	var roster_grid := GridContainer.new()
-	roster_grid.columns = 2
+	roster_grid.columns = 1
 	roster_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	roster_grid.add_theme_constant_override("h_separation", 12)
-	roster_grid.add_theme_constant_override("v_separation", 12)
+	roster_grid.add_theme_constant_override("h_separation", 10)
+	roster_grid.add_theme_constant_override("v_separation", 10)
 	_codex_roster_scroll.add_child(roster_grid)
 
 	if GameData:
