@@ -37,9 +37,9 @@ var _lunge_tween: Tween = null
 var _flash_tween: Tween = null
 var _mesh_nodes: Array[MeshInstance3D] = []
 
-const BAR_WIDTH := 1.28
-const HP_HEIGHT := 0.14
-const MANA_HEIGHT := 0.08
+const BAR_WIDTH := 1.48
+const HP_HEIGHT := 0.18
+const MANA_HEIGHT := 0.09
 
 
 func _init() -> void:
@@ -342,20 +342,20 @@ func set_star(new_star: int) -> void:
 	star = clampi(new_star, 1, 3)
 	match star:
 		1:
-			_base_scale = 1.0
+			_base_scale = 1.16
 			_star_label.text = "★"
-			_star_label.modulate = Color(0.88, 0.88, 0.94)
+			_star_label.modulate = Color(0.92, 0.92, 0.98)
 			_aura_ring.visible = false
 		2:
-			_base_scale = 1.18
+			_base_scale = 1.32
 			_star_label.text = "★★"
-			_star_label.modulate = Color(1.0, 0.84, 0.22)
+			_star_label.modulate = Color(1.0, 0.86, 0.22)
 			_aura_ring.visible = true
 			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.82, 0.18, 0.9), 2.4)
 		3:
-			_base_scale = 1.35
+			_base_scale = 1.48
 			_star_label.text = "★★★"
-			_star_label.modulate = Color(1.0, 0.52, 0.12)
+			_star_label.modulate = Color(1.0, 0.56, 0.14)
 			_aura_ring.visible = true
 			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.48, 0.1, 0.98), 3.6)
 

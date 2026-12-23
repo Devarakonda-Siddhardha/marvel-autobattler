@@ -8,15 +8,22 @@ extends Node3D
 signal unit_selected(info: Dictionary)
 signal selection_cleared()
 signal sell_drag_state_changed(active: bool, sell_value: int)
+signal combat_counts_changed(heroes_alive: int, enemies_alive: int)
 
 const BOARD_COLS := 6
 const BOARD_ROWS := 6
 const PLAYER_ROWS := 3
 const BENCH_SLOTS := 8
 const TILE_SIZE := 2.05
-const BENCH_SPACING := 1.74
-const BENCH_Z := 7.55
+const BENCH_SPACING := 1.62
+const BENCH_Z := 7.25
 const DRAG_THRESHOLD_PX := 14.0
+
+# Tabletop Portrait Camera presets (steep -58 deg pitch, low 34 deg FOV)
+const CAM_PITCH_RAD := deg_to_rad(58.0)
+const CAM_PREP_TARGET := Vector3(0.0, 0.0, 1.35)
+const CAM_PREP_DIST := 39.8
+const CAM_COMBAT_DIST := 29.2
 
 @onready var camera: Camera3D = $Camera3D
 @onready var combat_engine: CombatEngine = $CombatEngine
@@ -29,11 +36,17 @@ const DRAG_THRESHOLD_PX := 14.0
 var _board_tiles: Dictionary = {} # Vector2i -> MeshInstance3D
 var _bench_pads: Array[MeshInstance3D] = []
 var _tile_mats_player: StandardMaterial3D
+var _tile_mats_player_alt: StandardMaterial3D
 var _tile_mats_enemy: StandardMaterial3D
+var _tile_mats_enemy_alt: StandardMaterial3D
 var _tile_mat_hover: StandardMaterial3D
 var _tile_mat_valid: StandardMaterial3D
 var _bench_mat_idle: StandardMaterial3D
 var _bench_mat_hover: StandardMaterial3D
+
+# Dynamic camera state
+var _cam_cur_target: Vector3 = CAM_PREP_TARGET
+var _cam_cur_dist: float = CAM_PREP_DIST
 
 # Prep-phase visuals
 var _player_visuals: Dictionary = {} # uid -> UnitVisual
@@ -61,6 +74,7 @@ func _ready() -> void:
 	_build_environment_deck()
 	_build_board_and_bench()
 	_connect_signals()
+	_apply_camera_transform(_cam_cur_target, _cam_cur_dist)
 
 	if hud and hud.has_method("bind_arena"):
 		hud.bind_arena(self)
@@ -73,105 +87,197 @@ func _ready() -> void:
 			_refresh_all_prep_visuals()
 
 
-func _setup_materials() -> void:
-	_tile_mats_player = StandardMaterial3D.new()
-	_tile_mats_player.albedo_color = Color(0.08, 0.16, 0.28, 0.92)
-	_tile_mats_player.metallic = 0.55
-	_tile_mats_player.roughness = 0.28
-	_tile_mats_player.emission_enabled = true
-	_tile_mats_player.emission = Color(0.1, 0.45, 0.78)
-	_tile_mats_player.emission_energy_multiplier = 0.35
+func _process(delta: float) -> void:
+	if camera == null:
+		return
+	var desired_target := CAM_PREP_TARGET
+	var desired_dist := CAM_PREP_DIST
 
+	if GameManager and GameManager.phase == GameManager.Phase.COMBAT:
+		desired_dist = CAM_COMBAT_DIST
+		var sum_pos := Vector3.ZERO
+		var alive_count := 0
+		if combat_engine:
+			for ent in combat_engine.get_entities():
+				if ent.is_alive:
+					sum_pos += grid_f_to_world(ent.world_pos)
+					alive_count += 1
+		if alive_count > 0:
+			var centroid := sum_pos / float(alive_count)
+			desired_target = Vector3(
+				clampf(centroid.x * 0.55, -1.9, 1.9),
+				0.0,
+				clampf(centroid.z * 0.65, -2.6, 1.8)
+			)
+		else:
+			desired_target = Vector3(0.0, 0.0, 0.0)
+
+	var t := clampf(delta * 4.2, 0.0, 1.0)
+	_cam_cur_target = _cam_cur_target.lerp(desired_target, t)
+	_cam_cur_dist = lerpf(_cam_cur_dist, desired_dist, t)
+	_apply_camera_transform(_cam_cur_target, _cam_cur_dist)
+
+
+func _apply_camera_transform(target: Vector3, dist: float) -> void:
+	if camera == null:
+		return
+	var cam_pos := Vector3(
+		target.x,
+		dist * sin(CAM_PITCH_RAD),
+		target.z + dist * cos(CAM_PITCH_RAD)
+	)
+	camera.position = cam_pos
+	camera.look_at(target, Vector3.UP)
+
+
+func get_combat_counts() -> Vector2i:
+	var heroes := 0
+	var enemies := 0
+	if combat_engine:
+		for ent in combat_engine.get_entities():
+			if ent.is_alive:
+				if ent.team == 0:
+					heroes += 1
+				else:
+					enemies += 1
+	return Vector2i(heroes, enemies)
+
+
+func _setup_materials() -> void:
+	# Warm Stark-Sandstone / Gold-Bronze Player tiles (high contrast, crisp tabletop look)
+	_tile_mats_player = StandardMaterial3D.new()
+	_tile_mats_player.albedo_color = Color(0.82, 0.63, 0.44)
+	_tile_mats_player.metallic = 0.14
+	_tile_mats_player.roughness = 0.62
+
+	_tile_mats_player_alt = StandardMaterial3D.new()
+	_tile_mats_player_alt.albedo_color = Color(0.75, 0.56, 0.38)
+	_tile_mats_player_alt.metallic = 0.14
+	_tile_mats_player_alt.roughness = 0.65
+
+	# Cool Slate-Indigo / Cabal Enemy tiles (distinct battle half)
 	_tile_mats_enemy = StandardMaterial3D.new()
-	_tile_mats_enemy.albedo_color = Color(0.2, 0.09, 0.14, 0.92)
-	_tile_mats_enemy.metallic = 0.55
-	_tile_mats_enemy.roughness = 0.3
-	_tile_mats_enemy.emission_enabled = true
-	_tile_mats_enemy.emission = Color(0.75, 0.14, 0.24)
-	_tile_mats_enemy.emission_energy_multiplier = 0.32
+	_tile_mats_enemy.albedo_color = Color(0.36, 0.37, 0.48)
+	_tile_mats_enemy.metallic = 0.22
+	_tile_mats_enemy.roughness = 0.58
+
+	_tile_mats_enemy_alt = StandardMaterial3D.new()
+	_tile_mats_enemy_alt.albedo_color = Color(0.30, 0.31, 0.42)
+	_tile_mats_enemy_alt.metallic = 0.22
+	_tile_mats_enemy_alt.roughness = 0.60
 
 	_tile_mat_hover = StandardMaterial3D.new()
-	_tile_mat_hover.albedo_color = Color(0.22, 0.65, 0.95, 0.95)
-	_tile_mat_hover.metallic = 0.3
-	_tile_mat_hover.roughness = 0.2
+	_tile_mat_hover.albedo_color = Color(0.28, 0.78, 1.0)
+	_tile_mat_hover.metallic = 0.2
+	_tile_mat_hover.roughness = 0.25
 	_tile_mat_hover.emission_enabled = true
-	_tile_mat_hover.emission = Color(0.3, 0.9, 1.0)
-	_tile_mat_hover.emission_energy_multiplier = 1.15
+	_tile_mat_hover.emission = Color(0.25, 0.85, 1.0)
+	_tile_mat_hover.emission_energy_multiplier = 0.85
 
 	_tile_mat_valid = StandardMaterial3D.new()
-	_tile_mat_valid.albedo_color = Color(0.14, 0.34, 0.48, 0.95)
-	_tile_mat_valid.metallic = 0.4
-	_tile_mat_valid.roughness = 0.25
+	_tile_mat_valid.albedo_color = Color(0.94, 0.78, 0.46)
+	_tile_mat_valid.metallic = 0.18
+	_tile_mat_valid.roughness = 0.45
 	_tile_mat_valid.emission_enabled = true
-	_tile_mat_valid.emission = Color(0.2, 0.75, 0.95)
-	_tile_mat_valid.emission_energy_multiplier = 0.65
+	_tile_mat_valid.emission = Color(0.95, 0.76, 0.32)
+	_tile_mat_valid.emission_energy_multiplier = 0.28
 
 	_bench_mat_idle = StandardMaterial3D.new()
-	_bench_mat_idle.albedo_color = Color(0.11, 0.14, 0.22, 0.95)
-	_bench_mat_idle.metallic = 0.65
-	_bench_mat_idle.roughness = 0.25
-	_bench_mat_idle.emission_enabled = true
-	_bench_mat_idle.emission = Color(0.85, 0.68, 0.22)
-	_bench_mat_idle.emission_energy_multiplier = 0.3
+	_bench_mat_idle.albedo_color = Color(0.68, 0.50, 0.34)
+	_bench_mat_idle.metallic = 0.2
+	_bench_mat_idle.roughness = 0.55
 
 	_bench_mat_hover = StandardMaterial3D.new()
-	_bench_mat_hover.albedo_color = Color(0.35, 0.3, 0.14, 0.95)
-	_bench_mat_hover.metallic = 0.5
-	_bench_mat_hover.roughness = 0.2
+	_bench_mat_hover.albedo_color = Color(0.98, 0.82, 0.32)
+	_bench_mat_hover.metallic = 0.3
+	_bench_mat_hover.roughness = 0.25
 	_bench_mat_hover.emission_enabled = true
 	_bench_mat_hover.emission = Color(1.0, 0.85, 0.25)
-	_bench_mat_hover.emission_energy_multiplier = 1.15
+	_bench_mat_hover.emission_energy_multiplier = 0.9
 
 
 func _build_environment_deck() -> void:
-	# Main Helicarrier / Cosmic metallic deck
+	# Surrounding warm sandstone/bronze arena courtyard floor
+	var ground := MeshInstance3D.new()
+	var ground_box := BoxMesh.new()
+	ground_box.size = Vector3(34.0, 0.6, 36.0)
+	ground.mesh = ground_box
+	ground.position = Vector3(0.0, -0.58, 0.5)
+	var ground_mat := StandardMaterial3D.new()
+	ground_mat.albedo_color = Color(0.38, 0.27, 0.22)
+	ground_mat.metallic = 0.08
+	ground_mat.roughness = 0.85
+	ground.material_override = ground_mat
+	decor_root.add_child(ground)
+
+	# Raised tactile tabletop board base
+	var board_w := BOARD_COLS * TILE_SIZE
+	var board_h := BOARD_ROWS * TILE_SIZE
 	var deck := MeshInstance3D.new()
 	var deck_box := BoxMesh.new()
-	deck_box.size = Vector3(17.5, 0.7, 19.5)
+	deck_box.size = Vector3(board_w + 1.1, 0.44, board_h + 1.1)
 	deck.mesh = deck_box
-	deck.position = Vector3(0.0, -0.45, 1.2)
+	deck.position = Vector3(0.0, -0.26, 0.0)
 	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color(0.06, 0.08, 0.13)
-	deck_mat.metallic = 0.78
-	deck_mat.roughness = 0.32
+	deck_mat.albedo_color = Color(0.24, 0.16, 0.14)
+	deck_mat.metallic = 0.35
+	deck_mat.roughness = 0.5
 	deck.material_override = deck_mat
 	decor_root.add_child(deck)
 
-	# Glowing outer trim rails (left, right, top, bottom)
-	var trim_mat := StandardMaterial3D.new()
-	trim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trim_mat.albedo_color = Color(0.18, 0.78, 1.0)
-	trim_mat.emission_enabled = true
-	trim_mat.emission = Color(0.18, 0.78, 1.0)
-	trim_mat.emission_energy_multiplier = 1.8
+	# Ornate bronze-gold square board frame (4 raised border beams)
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.albedo_color = Color(0.84, 0.56, 0.32)
+	frame_mat.metallic = 0.32
+	frame_mat.roughness = 0.42
 
+	var half_w := board_w * 0.5 + 0.34
+	var half_h := board_h * 0.5 + 0.34
+	for side in [-1.0, 1.0]:
+		# Left & Right border rails
+		var side_rail := MeshInstance3D.new()
+		var sr_box := BoxMesh.new()
+		sr_box.size = Vector3(0.56, 0.22, board_h + 1.24)
+		side_rail.mesh = sr_box
+		side_rail.position = Vector3(side * half_w, 0.04, 0.0)
+		side_rail.material_override = frame_mat
+		decor_root.add_child(side_rail)
+
+		# Top & Bottom border rails
+		var tb_rail := MeshInstance3D.new()
+		var tb_box := BoxMesh.new()
+		tb_box.size = Vector3(board_w + 1.24, 0.22, 0.56)
+		tb_rail.mesh = tb_box
+		tb_rail.position = Vector3(0.0, 0.04, side * half_h)
+		tb_rail.material_override = frame_mat
+		decor_root.add_child(tb_rail)
+
+	# Center glowing tactical divider line between player rows (0..2) and enemy rows (3..5)
 	var gold_trim := StandardMaterial3D.new()
 	gold_trim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gold_trim.albedo_color = Color(1.0, 0.78, 0.2)
+	gold_trim.albedo_color = Color(1.0, 0.84, 0.34)
 	gold_trim.emission_enabled = true
-	gold_trim.emission = Color(1.0, 0.78, 0.2)
-	gold_trim.emission_energy_multiplier = 1.6
+	gold_trim.emission = Color(1.0, 0.82, 0.28)
+	gold_trim.emission_energy_multiplier = 1.2
 
-	# Center divider line between player rows (0..2) and enemy rows (3..5)
 	var divider := MeshInstance3D.new()
 	var div_box := BoxMesh.new()
-	div_box.size = Vector3(BOARD_COLS * TILE_SIZE + 0.5, 0.04, 0.08)
+	div_box.size = Vector3(board_w + 0.1, 0.05, 0.09)
 	divider.mesh = div_box
-	divider.position = Vector3(0.0, 0.02, 0.0)
+	divider.position = Vector3(0.0, 0.025, 0.0)
 	divider.material_override = gold_trim
 	decor_root.add_child(divider)
 
-	# Side carrier rails
-	for side in [-1.0, 1.0]:
-		var rail := MeshInstance3D.new()
-		var rbox := BoxMesh.new()
-		rbox.size = Vector3(0.18, 0.16, 13.4)
-		rail.mesh = rbox
-		rail.position = Vector3(side * 6.85, 0.02, 0.0)
-		rail.material_override = trim_mat
-		decor_root.add_child(rail)
+	# Ornate Front Bench Ledge Rail right below the board
+	var bench_ledge := MeshInstance3D.new()
+	var ledge_box := BoxMesh.new()
+	ledge_box.size = Vector3(BENCH_SLOTS * BENCH_SPACING + 0.8, 0.36, 1.72)
+	bench_ledge.mesh = ledge_box
+	bench_ledge.position = Vector3(0.0, -0.18, BENCH_Z)
+	bench_ledge.material_override = frame_mat
+	decor_root.add_child(bench_ledge)
 
-	# Corner Helicarrier pylons (load arena_pedestal.glb if available, else sleek procedural pylons)
+	# Corner Helicarrier / Stark pedestals tucked just outside the top corners
 	var pedestal_scene: PackedScene = null
 	if ResourceLoader.exists("res://assets/models/arena_pedestal.glb"):
 		var res := load("res://assets/models/arena_pedestal.glb")
@@ -179,68 +285,66 @@ func _build_environment_deck() -> void:
 			pedestal_scene = res
 
 	var corners := [
-		Vector3(-7.4, -0.1, -6.4),
-		Vector3(7.4, -0.1, -6.4),
-		Vector3(-7.4, -0.1, 6.4),
-		Vector3(7.4, -0.1, 6.4),
+		Vector3(-7.45, -0.25, -6.95),
+		Vector3(7.45, -0.25, -6.95),
 	]
 	for pos in corners:
 		if pedestal_scene:
 			var p := pedestal_scene.instantiate()
 			if p is Node3D:
 				p.position = pos
-				p.scale = Vector3.ONE * 1.1
+				p.scale = Vector3.ONE * 0.95
 				decor_root.add_child(p)
-				continue
-		# Procedural glowing Avengers pylon fallback
-		var pylon := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.35
-		cyl.bottom_radius = 0.55
-		cyl.height = 2.4
-		pylon.mesh = cyl
-		pylon.position = pos + Vector3(0.0, 1.2, 0.0)
-		pylon.material_override = deck_mat
-		decor_root.add_child(pylon)
-
-		var cap := MeshInstance3D.new()
-		var cap_cyl := CylinderMesh.new()
-		cap_cyl.top_radius = 0.4
-		cap_cyl.bottom_radius = 0.4
-		cap_cyl.height = 0.14
-		cap.mesh = cap_cyl
-		cap.position = pos + Vector3(0.0, 2.45, 0.0)
-		cap.material_override = trim_mat if pos.z > 0 else gold_trim
-		decor_root.add_child(cap)
 
 
 func _build_board_and_bench() -> void:
-	# 6x6 tactical board tiles
+	# 6x6 crisp square checkerboard tactical tiles
+	var groove_mat := StandardMaterial3D.new()
+	groove_mat.albedo_color = Color(0.28, 0.19, 0.15)
+	groove_mat.roughness = 0.8
+
 	for row in range(BOARD_ROWS):
 		for col in range(BOARD_COLS):
 			var gp := Vector2i(col, row)
 			var tile := MeshInstance3D.new()
 			var box := BoxMesh.new()
-			box.size = Vector3(TILE_SIZE - 0.16, 0.12, TILE_SIZE - 0.16)
+			box.size = Vector3(TILE_SIZE - 0.10, 0.12, TILE_SIZE - 0.10)
 			tile.mesh = box
-			tile.position = grid_to_world(gp) + Vector3(0.0, -0.06, 0.0)
-			tile.material_override = _tile_mats_player if row < PLAYER_ROWS else _tile_mats_enemy
+			tile.position = grid_to_world(gp) + Vector3(0.0, -0.05, 0.0)
+			tile.material_override = _get_base_tile_mat(gp)
 			board_root.add_child(tile)
 			_board_tiles[gp] = tile
 
-	# 8 Bench pads along bottom edge
+			# Subtle center tactical ring inlay on each tile
+			var inlay := MeshInstance3D.new()
+			var ring := TorusMesh.new()
+			ring.inner_radius = 0.38
+			ring.outer_radius = 0.46
+			ring.rings = 16
+			ring.ring_segments = 6
+			inlay.mesh = ring
+			inlay.position = grid_to_world(gp) + Vector3(0.0, 0.015, 0.0)
+			inlay.scale = Vector3(1.0, 0.25, 1.0)
+			inlay.material_override = groove_mat
+			decor_root.add_child(inlay)
+
+	# 8 Bench pads along front ledge
 	for slot in range(BENCH_SLOTS):
 		var pad := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.72
-		cyl.bottom_radius = 0.8
-		cyl.height = 0.14
-		cyl.radial_segments = 16
-		pad.mesh = cyl
-		pad.position = bench_to_world(slot) + Vector3(0.0, -0.07, 0.0)
+		var pbox := BoxMesh.new()
+		pbox.size = Vector3(BENCH_SPACING - 0.16, 0.08, 1.38)
+		pad.mesh = pbox
+		pad.position = bench_to_world(slot) + Vector3(0.0, -0.01, 0.0)
 		pad.material_override = _bench_mat_idle
 		board_root.add_child(pad)
 		_bench_pads.append(pad)
+
+
+func _get_base_tile_mat(gp: Vector2i) -> StandardMaterial3D:
+	var is_alt := (gp.x + gp.y) % 2 == 1
+	if gp.y < PLAYER_ROWS:
+		return _tile_mats_player_alt if is_alt else _tile_mats_player
+	return _tile_mats_enemy_alt if is_alt else _tile_mats_enemy
 
 
 func _connect_signals() -> void:
@@ -489,6 +593,9 @@ func _on_combat_started(entities: Array) -> void:
 		vis.update_bars(entity.hp, entity.max_hp, entity.shield, entity.mana, entity.max_mana)
 		_combat_visuals[entity.uid] = vis
 
+	var counts := get_combat_counts()
+	combat_counts_changed.emit(counts.x, counts.y)
+
 
 func _on_combat_unit_moved(entity: UnitEntity, world_pos: Vector2, facing_dir: Vector2) -> void:
 	var vis: UnitVisual = _combat_visuals.get(entity.uid, null)
@@ -589,6 +696,8 @@ func _on_combat_unit_died(entity: UnitEntity, _killer: UnitEntity) -> void:
 	if vis and is_instance_valid(vis):
 		vis.play_ko_fade()
 	_play_sfx("unit_ko")
+	var counts := get_combat_counts()
+	combat_counts_changed.emit(counts.x, counts.y)
 
 
 func _on_combat_unit_stats_changed(entity: UnitEntity) -> void:
@@ -919,9 +1028,9 @@ func _update_tile_highlights() -> void:
 			elif show_valid:
 				tile.material_override = _tile_mat_valid
 			else:
-				tile.material_override = _tile_mats_player
+				tile.material_override = _get_base_tile_mat(gp)
 		else:
-			tile.material_override = _tile_mats_enemy
+			tile.material_override = _get_base_tile_mat(gp)
 
 	for i in range(_bench_pads.size()):
 		if _is_dragging and i == _hovered_bench_slot:

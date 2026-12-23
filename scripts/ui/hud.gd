@@ -7,6 +7,8 @@ const PREP_DURATION := 35.0
 
 var _arena: Node3D = null
 var _prep_time_left: float = PREP_DURATION
+var _combat_elapsed: float = 0.0
+var _combat_shop_peek: bool = false
 var _synergies_collapsed: bool = false
 var _selected_unit_info: Dictionary = {}
 
@@ -24,16 +26,21 @@ var _fight_btn: Button
 var _mute_btn: Button
 var _menu_btn: Button
 
-# Left Synergies Sidebar
+# Horizontal Synergy Strip (under Top Bar)
 var _synergy_panel: PanelContainer
-var _synergy_list: VBoxContainer
-var _synergy_toggle_btn: Button
+var _synergy_list: HBoxContainer
 var _trait_tooltip: PanelContainer
 var _trait_tooltip_title: Label
 var _trait_tooltip_body: Label
 
-# Bottom Shop Dock
+# Bottom Shop Dock (PREP) & Compact Combat Bar (COMBAT)
 var _shop_dock: PanelContainer
+var _combat_bar: PanelContainer
+var _combat_timer_label: Label
+var _combat_heroes_label: Label
+var _combat_enemies_label: Label
+var _combat_speed_btn: Button
+var _combat_shop_btn: Button
 var _level_label: Label
 var _xp_bar: ProgressBar
 var _buy_xp_btn: Button
@@ -81,15 +88,23 @@ func bind_arena(arena: Node3D) -> void:
 		_arena.selection_cleared.connect(_on_arena_selection_cleared)
 	if _arena.has_signal("sell_drag_state_changed"):
 		_arena.sell_drag_state_changed.connect(_on_sell_drag_state_changed)
+	if _arena.has_signal("combat_counts_changed"):
+		_arena.combat_counts_changed.connect(_on_combat_counts_changed)
 
 
 func _process(delta: float) -> void:
-	if GameManager and GameManager.phase == GameManager.Phase.PREP:
+	if GameManager == null:
+		return
+	if GameManager.phase == GameManager.Phase.PREP:
 		if _prep_time_left > 0.0:
 			_prep_time_left = maxf(0.0, _prep_time_left - delta)
 			_timer_label.text = "%ds" % int(ceil(_prep_time_left))
 			if _prep_time_left <= 0.0 and GameManager.get_deployed_count() > 0:
 				GameManager.start_combat()
+	elif GameManager.phase == GameManager.Phase.COMBAT:
+		_combat_elapsed += delta
+		if _combat_timer_label:
+			_combat_timer_label.text = "⏱ %ds" % int(_combat_elapsed)
 
 
 func _connect_game_manager() -> void:
@@ -157,6 +172,7 @@ func _build_ui() -> void:
 	_build_synergy_sidebar(root)
 	_build_unit_inspector(root)
 	_build_shop_dock(root)
+	_build_combat_bar(root)
 	_build_toast_and_banners(root)
 	_build_end_overlay(root)
 
@@ -164,58 +180,66 @@ func _build_ui() -> void:
 func _build_top_bar(parent: Control) -> void:
 	var top_panel := PanelContainer.new()
 	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_panel.offset_left = 8
-	top_panel.offset_right = -8
-	top_panel.offset_top = 8
-	top_panel.offset_bottom = 114
-	top_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.08, 0.14, 0.92), Color(0.2, 0.62, 0.95, 0.75), 2, 10))
+	top_panel.offset_left = 6
+	top_panel.offset_right = -6
+	top_panel.offset_top = 6
+	top_panel.offset_bottom = 58
+	top_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.11, 0.08, 0.14, 0.94), Color(0.82, 0.62, 0.34, 0.8), 2, 8))
 	parent.add_child(top_panel)
 
-	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 6)
-	top_panel.add_child(vbox)
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	top_panel.add_child(hbox)
 
-	# Row 1: Round/Wave, Phase+Timer, Squad, Player HP
-	var row1 := HBoxContainer.new()
-	row1.add_theme_constant_override("separation", 10)
-	vbox.add_child(row1)
-
+	# Wave & Round (compact left)
 	var round_box := VBoxContainer.new()
-	round_box.add_theme_constant_override("separation", 0)
-	_round_label = Label.new()
-	_round_label.text = "ROUND 1 / 12"
-	_round_label.add_theme_font_size_override("font_size", 15)
-	_round_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.28))
-	round_box.add_child(_round_label)
+	round_box.add_theme_constant_override("separation", -2)
 	_wave_label = Label.new()
 	_wave_label.text = "AIM Patrol"
-	_wave_label.add_theme_font_size_override("font_size", 11)
-	_wave_label.add_theme_color_override("font_color", Color(0.78, 0.88, 1.0))
+	_wave_label.add_theme_font_size_override("font_size", 14)
+	_wave_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.76))
 	round_box.add_child(_wave_label)
-	row1.add_child(round_box)
+	_round_label = Label.new()
+	_round_label.text = "ROUND 1/12"
+	_round_label.add_theme_font_size_override("font_size", 11)
+	_round_label.add_theme_color_override("font_color", Color(0.86, 0.72, 0.45))
+	round_box.add_child(_round_label)
+	hbox.add_child(round_box)
 
-	var phase_box := HBoxContainer.new()
-	phase_box.add_theme_constant_override("separation", 5)
+	# Phase + Timer + Streak
+	var phase_col := VBoxContainer.new()
+	phase_col.add_theme_constant_override("separation", -2)
+	var phase_row := HBoxContainer.new()
+	phase_row.add_theme_constant_override("separation", 4)
 	_phase_badge = Label.new()
-	_phase_badge.text = " PREP "
-	_phase_badge.add_theme_font_size_override("font_size", 14)
-	_phase_badge.add_theme_color_override("font_color", Color(0.3, 0.92, 1.0))
-	phase_box.add_child(_phase_badge)
+	_phase_badge.text = "PREP"
+	_phase_badge.add_theme_font_size_override("font_size", 12)
+	_phase_badge.add_theme_color_override("font_color", Color(0.35, 0.92, 1.0))
+	phase_row.add_child(_phase_badge)
 	_timer_label = Label.new()
 	_timer_label.text = "35s"
-	_timer_label.add_theme_font_size_override("font_size", 14)
+	_timer_label.add_theme_font_size_override("font_size", 12)
 	_timer_label.add_theme_color_override("font_color", Color.WHITE)
-	phase_box.add_child(_timer_label)
-	row1.add_child(phase_box)
+	phase_row.add_child(_timer_label)
+	phase_col.add_child(phase_row)
 
+	_streak_label = Label.new()
+	_streak_label.text = ""
+	_streak_label.add_theme_font_size_override("font_size", 10)
+	_streak_label.add_theme_color_override("font_color", Color(1.0, 0.78, 0.28))
+	phase_col.add_child(_streak_label)
+	hbox.add_child(phase_col)
+
+	# Squad count
 	_squad_label = Label.new()
-	_squad_label.text = "SQUAD 1/2"
+	_squad_label.text = "1/2"
 	_squad_label.add_theme_font_size_override("font_size", 13)
 	_squad_label.add_theme_color_override("font_color", Color(0.55, 0.95, 0.72))
-	row1.add_child(_squad_label)
+	hbox.add_child(_squad_label)
 
+	# Player HP Bar + label
 	var hp_wrap := HBoxContainer.new()
-	hp_wrap.add_theme_constant_override("separation", 6)
+	hp_wrap.add_theme_constant_override("separation", 5)
 	hp_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hp_bar = ProgressBar.new()
 	_hp_bar.min_value = 0
@@ -223,110 +247,85 @@ func _build_top_bar(parent: Control) -> void:
 	_hp_bar.value = 100
 	_hp_bar.show_percentage = false
 	_hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hp_bar.custom_minimum_size = Vector2(80, 20)
+	_hp_bar.custom_minimum_size = Vector2(56, 16)
 	_hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var hp_bg := StyleBoxFlat.new()
-	hp_bg.bg_color = Color(0.15, 0.08, 0.1)
-	hp_bg.set_corner_radius_all(6)
+	hp_bg.bg_color = Color(0.18, 0.08, 0.1)
+	hp_bg.set_corner_radius_all(5)
 	var hp_fg := StyleBoxFlat.new()
-	hp_fg.bg_color = Color(0.18, 0.85, 0.42)
-	hp_fg.set_corner_radius_all(6)
+	hp_fg.bg_color = Color(0.95, 0.65, 0.18)
+	hp_fg.set_corner_radius_all(5)
 	_hp_bar.add_theme_stylebox_override("background", hp_bg)
 	_hp_bar.add_theme_stylebox_override("fill", hp_fg)
 	hp_wrap.add_child(_hp_bar)
 
 	_hp_label = Label.new()
-	_hp_label.text = "100 HP"
-	_hp_label.add_theme_font_size_override("font_size", 13)
-	_hp_label.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	_hp_label.text = "100"
+	_hp_label.add_theme_font_size_override("font_size", 14)
+	_hp_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.72))
 	hp_wrap.add_child(_hp_label)
-	row1.add_child(hp_wrap)
+	hbox.add_child(hp_wrap)
 
-	# Row 2: Streak + Action buttons (Fight, Speed, SFX, Menu)
-	var row2 := HBoxContainer.new()
-	row2.add_theme_constant_override("separation", 8)
-	vbox.add_child(row2)
-
-	_streak_label = Label.new()
-	_streak_label.text = ""
-	_streak_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_streak_label.add_theme_font_size_override("font_size", 13)
-	_streak_label.add_theme_color_override("font_color", Color(1.0, 0.75, 0.25))
-	row2.add_child(_streak_label)
-
-	_fight_btn = Button.new()
-	_fight_btn.text = "⚔ FIGHT!"
-	_fight_btn.custom_minimum_size = Vector2(132, 38)
-	_style_button(_fight_btn, Color(0.78, 0.14, 0.18), Color(1.0, 0.8, 0.25), 15)
-	_fight_btn.pressed.connect(_on_fight_pressed)
-	row2.add_child(_fight_btn)
-
+	# Compact Speed, SFX, Menu buttons
 	_speed_btn = Button.new()
 	_speed_btn.text = "1x"
-	_speed_btn.custom_minimum_size = Vector2(54, 38)
-	_style_button(_speed_btn, Color(0.12, 0.22, 0.36), Color(0.3, 0.75, 1.0), 14)
+	_speed_btn.custom_minimum_size = Vector2(40, 34)
+	_style_button(_speed_btn, Color(0.18, 0.14, 0.22), Color(0.75, 0.58, 0.32), 12)
 	_speed_btn.pressed.connect(_on_speed_pressed)
-	row2.add_child(_speed_btn)
+	hbox.add_child(_speed_btn)
 
 	_mute_btn = Button.new()
-	_mute_btn.text = "SFX ON"
-	_mute_btn.custom_minimum_size = Vector2(74, 38)
-	_style_button(_mute_btn, Color(0.12, 0.18, 0.28), Color(0.4, 0.55, 0.75), 13)
+	_mute_btn.text = "SFX"
+	_mute_btn.custom_minimum_size = Vector2(48, 34)
+	_style_button(_mute_btn, Color(0.16, 0.14, 0.22), Color(0.55, 0.58, 0.72), 11)
 	_mute_btn.pressed.connect(_on_mute_pressed)
-	row2.add_child(_mute_btn)
+	hbox.add_child(_mute_btn)
 
 	_menu_btn = Button.new()
-	_menu_btn.text = "MENU"
-	_menu_btn.custom_minimum_size = Vector2(68, 38)
-	_style_button(_menu_btn, Color(0.18, 0.14, 0.24), Color(0.6, 0.45, 0.8), 13)
+	_menu_btn.text = "☰"
+	_menu_btn.custom_minimum_size = Vector2(38, 34)
+	_style_button(_menu_btn, Color(0.2, 0.14, 0.24), Color(0.82, 0.64, 0.36), 15)
 	_menu_btn.pressed.connect(_on_menu_pressed)
-	row2.add_child(_menu_btn)
+	hbox.add_child(_menu_btn)
 
 
 func _build_synergy_sidebar(parent: Control) -> void:
-	_synergies_collapsed = true
-	var holder := VBoxContainer.new()
-	holder.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	holder.offset_left = 8
-	holder.offset_top = 122
-	holder.offset_right = 235
-	holder.offset_bottom = 520
-	holder.add_theme_constant_override("separation", 6)
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(holder)
-
-	_synergy_toggle_btn = Button.new()
-	_synergy_toggle_btn.text = "SYNERGIES ▶"
-	_synergy_toggle_btn.custom_minimum_size = Vector2(142, 34)
-	_synergy_toggle_btn.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_style_button(_synergy_toggle_btn, Color(0.08, 0.13, 0.22, 0.92), Color(0.25, 0.65, 0.95, 0.8), 13)
-	_synergy_toggle_btn.pressed.connect(_on_toggle_synergies)
-	holder.add_child(_synergy_toggle_btn)
-
+	# Sleek horizontal synergy pill strip directly beneath the top bar (zero board obstruction!)
 	_synergy_panel = PanelContainer.new()
-	_synergy_panel.visible = false
-	_synergy_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.08, 0.14, 0.9), Color(0.2, 0.48, 0.78, 0.75), 1, 8))
-	holder.add_child(_synergy_panel)
+	_synergy_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_synergy_panel.offset_left = 6
+	_synergy_panel.offset_right = -6
+	_synergy_panel.offset_top = 62
+	_synergy_panel.offset_bottom = 100
+	var strip_sb := _make_panel_style(Color(0.09, 0.06, 0.12, 0.88), Color(0.68, 0.50, 0.28, 0.65), 1, 7)
+	strip_sb.content_margin_left = 6
+	strip_sb.content_margin_right = 6
+	strip_sb.content_margin_top = 3
+	strip_sb.content_margin_bottom = 3
+	_synergy_panel.add_theme_stylebox_override("panel", strip_sb)
+	parent.add_child(_synergy_panel)
 
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(205, 310)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_synergy_panel.add_child(scroll)
 
-	_synergy_list = VBoxContainer.new()
-	_synergy_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_synergy_list.add_theme_constant_override("separation", 5)
+	_synergy_list = HBoxContainer.new()
+	_synergy_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_synergy_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_synergy_list)
 
-	# Trait tooltip popup
+	# Trait tooltip popup (opens cleanly right below the synergy strip)
 	_trait_tooltip = PanelContainer.new()
 	_trait_tooltip.visible = false
 	_trait_tooltip.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	_trait_tooltip.offset_left = 236
-	_trait_tooltip.offset_top = 160
-	_trait_tooltip.offset_right = 500
-	_trait_tooltip.offset_bottom = 308
-	_trait_tooltip.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.09, 0.16, 0.96), Color(1.0, 0.82, 0.24), 2, 8))
+	_trait_tooltip.offset_left = 14
+	_trait_tooltip.offset_top = 106
+	_trait_tooltip.offset_right = 330
+	_trait_tooltip.offset_bottom = 250
+	_trait_tooltip.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.07, 0.14, 0.96), Color(1.0, 0.82, 0.24), 2, 8))
 	parent.add_child(_trait_tooltip)
 
 	var tt_box := VBoxContainer.new()
@@ -334,14 +333,14 @@ func _build_synergy_sidebar(parent: Control) -> void:
 	_trait_tooltip.add_child(tt_box)
 
 	_trait_tooltip_title = Label.new()
-	_trait_tooltip_title.add_theme_font_size_override("font_size", 16)
+	_trait_tooltip_title.add_theme_font_size_override("font_size", 15)
 	_trait_tooltip_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.25))
 	tt_box.add_child(_trait_tooltip_title)
 
 	_trait_tooltip_body = Label.new()
 	_trait_tooltip_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_trait_tooltip_body.add_theme_font_size_override("font_size", 13)
-	_trait_tooltip_body.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
+	_trait_tooltip_body.add_theme_font_size_override("font_size", 12)
+	_trait_tooltip_body.add_theme_color_override("font_color", Color(0.92, 0.94, 1.0))
 	tt_box.add_child(_trait_tooltip_body)
 
 
@@ -351,9 +350,9 @@ func _build_unit_inspector(parent: Control) -> void:
 	_inspector_panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	_inspector_panel.offset_left = -305
 	_inspector_panel.offset_right = -8
-	_inspector_panel.offset_top = 122
-	_inspector_panel.offset_bottom = 446
-	_inspector_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.09, 0.16, 0.95), Color(0.95, 0.78, 0.22), 2, 10))
+	_inspector_panel.offset_top = 106
+	_inspector_panel.offset_bottom = 426
+	_inspector_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.08, 0.08, 0.14, 0.96), Color(0.95, 0.78, 0.22), 2, 10))
 	parent.add_child(_inspector_panel)
 
 	var vbox := VBoxContainer.new()
@@ -427,32 +426,32 @@ func _build_unit_inspector(parent: Control) -> void:
 func _build_shop_dock(parent: Control) -> void:
 	_shop_dock = PanelContainer.new()
 	_shop_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_shop_dock.offset_left = 8
-	_shop_dock.offset_right = -8
-	_shop_dock.offset_top = -270
-	_shop_dock.offset_bottom = -8
-	_shop_dock.add_theme_stylebox_override("panel", _make_panel_style(Color(0.05, 0.08, 0.14, 0.94), Color(0.24, 0.62, 0.95, 0.8), 2, 10))
+	_shop_dock.offset_left = 6
+	_shop_dock.offset_right = -6
+	_shop_dock.offset_top = -246
+	_shop_dock.offset_bottom = -6
+	_shop_dock.add_theme_stylebox_override("panel", _make_panel_style(Color(0.11, 0.08, 0.14, 0.95), Color(0.82, 0.62, 0.34, 0.85), 2, 10))
 	parent.add_child(_shop_dock)
 
 	var dock_vbox := VBoxContainer.new()
-	dock_vbox.add_theme_constant_override("separation", 8)
+	dock_vbox.add_theme_constant_override("separation", 6)
 	_shop_dock.add_child(dock_vbox)
 
-	# Top Economy & Controls Row (Portrait-stacked above cards)
+	# Top Economy & Controls Row (including prominent FIGHT button!)
 	var econ_row := HBoxContainer.new()
-	econ_row.add_theme_constant_override("separation", 8)
+	econ_row.add_theme_constant_override("separation", 6)
 	dock_vbox.add_child(econ_row)
 
 	var lv_col := VBoxContainer.new()
-	lv_col.custom_minimum_size = Vector2(150, 0)
-	lv_col.add_theme_constant_override("separation", 4)
+	lv_col.custom_minimum_size = Vector2(128, 0)
+	lv_col.add_theme_constant_override("separation", 3)
 	econ_row.add_child(lv_col)
 
 	var lv_row := HBoxContainer.new()
 	_level_label = Label.new()
 	_level_label.text = "LV 2"
-	_level_label.add_theme_font_size_override("font_size", 15)
-	_level_label.add_theme_color_override("font_color", Color(0.4, 0.9, 1.0))
+	_level_label.add_theme_font_size_override("font_size", 14)
+	_level_label.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
 	lv_row.add_child(_level_label)
 
 	var spacer := Control.new()
@@ -460,49 +459,56 @@ func _build_shop_dock(parent: Control) -> void:
 	lv_row.add_child(spacer)
 
 	_gold_label = Label.new()
-	_gold_label.text = "10g (+1 int)"
-	_gold_label.add_theme_font_size_override("font_size", 15)
+	_gold_label.text = "10g (+1)"
+	_gold_label.add_theme_font_size_override("font_size", 14)
 	_gold_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.22))
 	lv_row.add_child(_gold_label)
 	lv_col.add_child(lv_row)
 
 	_xp_bar = ProgressBar.new()
-	_xp_bar.custom_minimum_size = Vector2(0, 12)
+	_xp_bar.custom_minimum_size = Vector2(0, 10)
 	_xp_bar.max_value = 4
 	_xp_bar.value = 0
 	_xp_bar.show_percentage = false
 	var xp_bg := StyleBoxFlat.new()
-	xp_bg.bg_color = Color(0.1, 0.14, 0.22)
+	xp_bg.bg_color = Color(0.14, 0.12, 0.2)
 	xp_bg.set_corner_radius_all(4)
 	var xp_fg := StyleBoxFlat.new()
-	xp_fg.bg_color = Color(0.22, 0.72, 1.0)
+	xp_fg.bg_color = Color(0.28, 0.76, 1.0)
 	xp_fg.set_corner_radius_all(4)
 	_xp_bar.add_theme_stylebox_override("background", xp_bg)
 	_xp_bar.add_theme_stylebox_override("fill", xp_fg)
 	lv_col.add_child(_xp_bar)
 
 	_buy_xp_btn = Button.new()
-	_buy_xp_btn.text = "XP (4g)"
+	_buy_xp_btn.text = "XP 4g"
 	_buy_xp_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_buy_xp_btn.custom_minimum_size = Vector2(0, 44)
-	_style_button(_buy_xp_btn, Color(0.12, 0.34, 0.58), Color(0.35, 0.8, 1.0), 14)
+	_buy_xp_btn.custom_minimum_size = Vector2(0, 40)
+	_style_button(_buy_xp_btn, Color(0.14, 0.34, 0.56), Color(0.35, 0.8, 1.0), 13)
 	_buy_xp_btn.pressed.connect(_on_buy_xp_pressed)
 	econ_row.add_child(_buy_xp_btn)
 
 	_reroll_btn = Button.new()
-	_reroll_btn.text = "REROLL (2g)"
+	_reroll_btn.text = "ROLL 2g"
 	_reroll_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_reroll_btn.custom_minimum_size = Vector2(0, 44)
-	_style_button(_reroll_btn, Color(0.58, 0.38, 0.08), Color(1.0, 0.82, 0.22), 14)
+	_reroll_btn.custom_minimum_size = Vector2(0, 40)
+	_style_button(_reroll_btn, Color(0.56, 0.36, 0.1), Color(1.0, 0.82, 0.24), 13)
 	_reroll_btn.pressed.connect(_on_reroll_pressed)
 	econ_row.add_child(_reroll_btn)
 
 	_lock_btn = Button.new()
 	_lock_btn.text = "LOCK"
-	_lock_btn.custom_minimum_size = Vector2(72, 44)
-	_style_button(_lock_btn, Color(0.15, 0.18, 0.26), Color(0.45, 0.55, 0.7), 13)
+	_lock_btn.custom_minimum_size = Vector2(60, 40)
+	_style_button(_lock_btn, Color(0.18, 0.16, 0.24), Color(0.5, 0.55, 0.7), 12)
 	_lock_btn.pressed.connect(_on_lock_pressed)
 	econ_row.add_child(_lock_btn)
+
+	_fight_btn = Button.new()
+	_fight_btn.text = "⚔ FIGHT"
+	_fight_btn.custom_minimum_size = Vector2(104, 40)
+	_style_button(_fight_btn, Color(0.78, 0.14, 0.18), Color(1.0, 0.82, 0.26), 14)
+	_fight_btn.pressed.connect(_on_fight_pressed)
+	econ_row.add_child(_fight_btn)
 
 	# 5 Hero Shop Cards
 	var cards_row := HBoxContainer.new()
@@ -521,12 +527,12 @@ func _build_shop_dock(parent: Control) -> void:
 	_sell_overlay = PanelContainer.new()
 	_sell_overlay.visible = false
 	_sell_overlay.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_sell_overlay.offset_left = 8
-	_sell_overlay.offset_right = -8
-	_sell_overlay.offset_top = -270
-	_sell_overlay.offset_bottom = -8
+	_sell_overlay.offset_left = 6
+	_sell_overlay.offset_right = -6
+	_sell_overlay.offset_top = -246
+	_sell_overlay.offset_bottom = -6
 	_sell_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sell_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color(0.65, 0.08, 0.12, 0.9), Color(1.0, 0.4, 0.35), 3, 10))
+	_sell_overlay.add_theme_stylebox_override("panel", _make_panel_style(Color(0.65, 0.08, 0.12, 0.92), Color(1.0, 0.4, 0.35), 3, 10))
 	parent.add_child(_sell_overlay)
 
 	_sell_overlay_label = Label.new()
@@ -536,6 +542,59 @@ func _build_shop_dock(parent: Control) -> void:
 	_sell_overlay_label.add_theme_font_size_override("font_size", 24)
 	_sell_overlay_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
 	_sell_overlay.add_child(_sell_overlay_label)
+
+
+func _build_combat_bar(parent: Control) -> void:
+	# Sleek compact bottom status bar shown during COMBAT so the zoomed 3D battlefield fills the screen!
+	_combat_bar = PanelContainer.new()
+	_combat_bar.visible = false
+	_combat_bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_combat_bar.offset_left = 6
+	_combat_bar.offset_right = -6
+	_combat_bar.offset_top = -76
+	_combat_bar.offset_bottom = -8
+	_combat_bar.add_theme_stylebox_override("panel", _make_panel_style(Color(0.11, 0.08, 0.14, 0.95), Color(0.82, 0.62, 0.34, 0.85), 2, 10))
+	parent.add_child(_combat_bar)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 12)
+	_combat_bar.add_child(hbox)
+
+	_combat_timer_label = Label.new()
+	_combat_timer_label.text = "⏱ 0s"
+	_combat_timer_label.add_theme_font_size_override("font_size", 18)
+	_combat_timer_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
+	hbox.add_child(_combat_timer_label)
+
+	_combat_heroes_label = Label.new()
+	_combat_heroes_label.text = "Heroes 0"
+	_combat_heroes_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_combat_heroes_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combat_heroes_label.add_theme_font_size_override("font_size", 18)
+	_combat_heroes_label.add_theme_color_override("font_color", Color(0.45, 0.92, 1.0))
+	hbox.add_child(_combat_heroes_label)
+
+	_combat_enemies_label = Label.new()
+	_combat_enemies_label.text = "Villains 0"
+	_combat_enemies_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_combat_enemies_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_combat_enemies_label.add_theme_font_size_override("font_size", 18)
+	_combat_enemies_label.add_theme_color_override("font_color", Color(1.0, 0.44, 0.42))
+	hbox.add_child(_combat_enemies_label)
+
+	_combat_shop_btn = Button.new()
+	_combat_shop_btn.text = "SHOP"
+	_combat_shop_btn.custom_minimum_size = Vector2(78, 44)
+	_style_button(_combat_shop_btn, Color(0.24, 0.18, 0.28), Color(0.86, 0.68, 0.36), 14)
+	_combat_shop_btn.pressed.connect(_on_toggle_combat_shop)
+	hbox.add_child(_combat_shop_btn)
+
+	_combat_speed_btn = Button.new()
+	_combat_speed_btn.text = "Speed x1"
+	_combat_speed_btn.custom_minimum_size = Vector2(116, 44)
+	_style_button(_combat_speed_btn, Color(0.32, 0.24, 0.16), Color(0.95, 0.78, 0.38), 15)
+	_combat_speed_btn.pressed.connect(_on_speed_pressed)
+	hbox.add_child(_combat_speed_btn)
 
 
 func _create_shop_card(slot_idx: int) -> Dictionary:
@@ -736,45 +795,78 @@ func _build_end_overlay(parent: Control) -> void:
 func _on_phase_changed(new_phase: int) -> void:
 	_end_overlay.visible = (new_phase == GameManager.Phase.VICTORY or new_phase == GameManager.Phase.GAME_OVER)
 	_round_banner.visible = false
+	_combat_shop_peek = false
 	match new_phase:
 		GameManager.Phase.PREP:
 			_prep_time_left = PREP_DURATION
 			_phase_badge.text = "PREP"
-			_phase_badge.add_theme_color_override("font_color", Color(0.28, 0.92, 1.0))
+			_phase_badge.add_theme_color_override("font_color", Color(0.32, 0.92, 1.0))
 			_timer_label.visible = true
 			_fight_btn.visible = true
 			_fight_btn.disabled = false
+			_shop_dock.visible = true
+			_combat_bar.visible = false
 		GameManager.Phase.COMBAT:
+			_combat_elapsed = 0.0
 			_phase_badge.text = "COMBAT"
-			_phase_badge.add_theme_color_override("font_color", Color(1.0, 0.35, 0.32))
+			_phase_badge.add_theme_color_override("font_color", Color(1.0, 0.38, 0.34))
 			_timer_label.visible = false
 			_fight_btn.visible = false
+			_shop_dock.visible = false
+			_combat_bar.visible = true
+			_combat_shop_btn.text = "SHOP"
+			if _arena and _arena.has_method("get_combat_counts"):
+				var c: Vector2i = _arena.get_combat_counts()
+				_on_combat_counts_changed(c.x, c.y)
 		GameManager.Phase.ROUND_END:
-			_phase_badge.text = "RESOLVING"
+			_phase_badge.text = "RESULT"
 			_phase_badge.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25))
 			_timer_label.visible = false
 			_fight_btn.visible = false
+			_shop_dock.visible = false
+			_combat_bar.visible = true
 	_update_squad_and_streak()
+
+
+func _on_combat_counts_changed(heroes_alive: int, enemies_alive: int) -> void:
+	if _combat_heroes_label:
+		_combat_heroes_label.text = "Heroes %d" % heroes_alive
+	if _combat_enemies_label:
+		_combat_enemies_label.text = "Villains %d" % enemies_alive
+
+
+func _on_toggle_combat_shop() -> void:
+	_combat_shop_peek = not _combat_shop_peek
+	_shop_dock.visible = _combat_shop_peek
+	if _combat_shop_peek:
+		_shop_dock.offset_top = -322
+		_shop_dock.offset_bottom = -82
+		_combat_shop_btn.text = "HIDE"
+	else:
+		_shop_dock.offset_top = -246
+		_shop_dock.offset_bottom = -6
+		_combat_shop_btn.text = "SHOP"
+	_play_sfx("ui_click")
 
 
 func _on_economy_changed(gold: int, level: int, xp: int, xp_needed: int, player_hp: int) -> void:
 	var interest := mini(int(gold / 10), 5)
-	_gold_label.text = "%dg (+%d int)" % [gold, interest]
+	_gold_label.text = "%dg (+%d)" % [gold, interest]
 	_level_label.text = "LV %d" % level
 	if xp_needed > 0:
 		_xp_bar.max_value = xp_needed
 		_xp_bar.value = xp
-		_buy_xp_btn.text = "BUY XP (4g) %d/%d" % [xp, xp_needed]
+		_buy_xp_btn.text = "XP 4g (%d/%d)" % [xp, xp_needed]
 		_buy_xp_btn.disabled = gold < GameManager.XP_COST
 	else:
 		_xp_bar.max_value = 1
 		_xp_bar.value = 1
-		_buy_xp_btn.text = "MAX LEVEL"
+		_buy_xp_btn.text = "MAX LV"
 		_buy_xp_btn.disabled = true
 
 	_reroll_btn.disabled = gold < GameManager.REROLL_COST
 	_hp_bar.value = player_hp
-	_hp_label.text = "%d HP" % player_hp
+	_hp_label.text = "%d" % player_hp
 	_update_squad_and_streak()
 	_refresh_shop_cards()
 
@@ -891,9 +983,10 @@ func _on_synergies_updated(active_synergies: Dictionary) -> void:
 
 	if active_synergies.is_empty():
 		var empty_lbl := Label.new()
-		empty_lbl.text = "Deploy heroes to activate\nMarvel team synergies!"
+		empty_lbl.text = "Deploy heroes to activate Marvel team synergies"
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty_lbl.add_theme_font_size_override("font_size", 12)
-		empty_lbl.add_theme_color_override("font_color", Color(0.65, 0.72, 0.84))
+		empty_lbl.add_theme_color_override("font_color", Color(0.76, 0.72, 0.84))
 		_synergy_list.add_child(empty_lbl)
 		return
 
@@ -915,23 +1008,25 @@ func _on_synergies_updated(active_synergies: Dictionary) -> void:
 		var thresholds: Array = tdata.get("thresholds", [])
 		var tcol: Color = tdata.get("color", Color(0.4, 0.75, 1.0))
 
-		var row_btn := Button.new()
-		row_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row_btn.custom_minimum_size = Vector2(0, 34)
-		var th_strs: Array[String] = []
+		var next_th := int(thresholds[thresholds.size() - 1]) if not thresholds.is_empty() else count
 		for th in thresholds:
-			th_strs.append(str(th))
-		row_btn.text = " %s  %d (%s)" % [String(trait_id), count, "/".join(th_strs)]
+			if count < int(th):
+				next_th = int(th)
+				break
+
+		var pill_btn := Button.new()
+		pill_btn.custom_minimum_size = Vector2(0, 28)
+		pill_btn.text = "%s %d/%d" % [String(trait_id), count, next_th]
 
 		if tier > 0:
-			_style_button(row_btn, tcol.darkened(0.52), tcol, 13)
+			_style_button(pill_btn, tcol.darkened(0.42), tcol, 12)
 		else:
-			_style_button(row_btn, Color(0.1, 0.13, 0.19, 0.85), Color(0.32, 0.38, 0.48), 12)
+			_style_button(pill_btn, Color(0.14, 0.11, 0.18, 0.9), Color(0.42, 0.38, 0.48), 11)
 
-		row_btn.mouse_entered.connect(_show_trait_tooltip.bind(String(trait_id), sdata))
-		row_btn.mouse_exited.connect(func(): _trait_tooltip.visible = false)
-		row_btn.pressed.connect(_toggle_trait_tooltip.bind(String(trait_id), sdata))
-		_synergy_list.add_child(row_btn)
+		pill_btn.mouse_entered.connect(_show_trait_tooltip.bind(String(trait_id), sdata))
+		pill_btn.mouse_exited.connect(func(): _trait_tooltip.visible = false)
+		pill_btn.pressed.connect(_toggle_trait_tooltip.bind(String(trait_id), sdata))
+		_synergy_list.add_child(pill_btn)
 
 
 func _show_trait_tooltip(trait_id: String, sdata: Dictionary) -> void:
@@ -1044,6 +1139,8 @@ func _on_game_over(victory: bool, final_round: int) -> void:
 
 func _on_speed_changed(speed: float) -> void:
 	_speed_btn.text = "2x" if speed >= 1.5 else "1x"
+	if _combat_speed_btn:
+		_combat_speed_btn.text = "Speed x2" if speed >= 1.5 else "Speed x1"
 
 
 func _on_notification_pushed(text: String, color: Color) -> void:
@@ -1104,9 +1201,9 @@ func _on_mute_pressed() -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("toggle_mute"):
 		var muted: bool = bool(am.toggle_mute())
-		_mute_btn.text = "MUTED" if muted else "SFX ON"
+		_mute_btn.text = "MUTE" if muted else "SFX"
 	else:
-		_mute_btn.text = "MUTED" if _mute_btn.text == "SFX ON" else "SFX ON"
+		_mute_btn.text = "MUTE" if _mute_btn.text == "SFX" else "SFX"
 
 
 func _on_menu_pressed() -> void:
@@ -1114,14 +1211,6 @@ func _on_menu_pressed() -> void:
 	if GameManager:
 		GameManager.phase = GameManager.Phase.MENU
 	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
-
-
-func _on_toggle_synergies() -> void:
-	_synergies_collapsed = not _synergies_collapsed
-	_synergy_panel.visible = not _synergies_collapsed
-	_trait_tooltip.visible = false
-	_synergy_toggle_btn.text = "SYNERGIES ▶" if _synergies_collapsed else "SYNERGIES ◀"
-	_play_sfx("ui_click")
 
 
 func _on_inspector_sell_pressed() -> void:
