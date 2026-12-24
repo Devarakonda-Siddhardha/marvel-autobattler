@@ -1,5 +1,5 @@
 extends Node
-## Autoload AudioManager for Marvel Autobattler.
+## Autoload AudioManager for Skyforge Tactics.
 ## Manages looping BGM crossfades (prep vs combat), pooled SFX with pitch variation,
 ## mute/volume controls, and an ElevenLabs-ready voice-over hook (`play_voice`).
 

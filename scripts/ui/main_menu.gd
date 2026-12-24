@@ -1,6 +1,6 @@
 extends Control
 
-## Bold Marvel-inspired Main Menu with title_bg.png, Play, Roster/Synergy Codex modal,
+## Bold Main Menu with title_bg.png, Play, Roster/Synergy Codex modal,
 ## How to Play overlay, and Sound toggle.
 
 var _sound_btn: Button
@@ -68,7 +68,7 @@ func _build_ui() -> void:
 	vbox.add_theme_constant_override("separation", 18)
 	center.add_child(vbox)
 
-	# Comic-book Marvel header badge
+	# Comic-book header badge
 	var badge_panel := PanelContainer.new()
 	badge_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	badge_panel.add_theme_stylebox_override("panel", _make_style(Color(0.84, 0.1, 0.14, 0.96), Color(1.0, 0.85, 0.25), 3, 6))
@@ -91,7 +91,7 @@ func _build_ui() -> void:
 	vbox.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "Draft 16 Iconic Heroes & Villains • Activate Synergies • Defeat Thanos & The Cabal"
+	subtitle.text = "Draft 16 Iconic Heroes & Villains • Activate Synergies • Defeat Overlord Krath & the Hollow Court"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	subtitle.custom_minimum_size = Vector2(620, 0)
@@ -339,7 +339,7 @@ func _make_codex_trait_card(tdata: Dictionary) -> PanelContainer:
 	title_row.add_child(title)
 	vbox.add_child(title_row)
 
-	# Marvel Rivals-style Team-Up hero portrait strip for this synergy
+	# Team-Up hero portrait strip for this synergy
 	if GameData:
 		var roster_row := HBoxContainer.new()
 		roster_row.add_theme_constant_override("separation", 6)
@@ -424,9 +424,9 @@ func _build_how_to_modal() -> void:
 		+ "2. POSITION YOUR SQUAD (DESKTOP & MOBILE):\n"
 		+ "   Drag units between your 8 Bench pads and the 3 front Player Board rows — OR tap a unit to select it, then tap any highlighted tile to move/swap. Drag to the bottom dock or tap Sell in the Inspector to refund gold.\n\n"
 		+ "3. ACTIVATE SYNERGIES:\n"
-		+ "   Field unique units sharing traits (Avengers, X-Men, Cabal, Mystic, Tech, Cosmic, Vanguard, Striker, Arcanist) to unlock powerful team-wide combat bonuses.\n\n"
+		+ "   Field unique units sharing traits (Aegis Order, Wildborn, Hollow Court, Mystic, Tech, Cosmic, Vanguard, Striker, Arcanist) to unlock powerful team-wide combat bonuses.\n\n"
 		+ "4. ECONOMY & VICTORY:\n"
-		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to raise your max squad size, and survive all 12 escalating waves to defeat Thanos & the Cabal!"
+		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to raise your max squad size, and survive all 12 escalating waves to defeat Overlord Krath & the Hollow Court!"
 	)
 	vbox.add_child(body)
 

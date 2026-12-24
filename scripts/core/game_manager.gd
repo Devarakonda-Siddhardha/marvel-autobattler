@@ -110,7 +110,7 @@ func start_new_game() -> void:
 	bench_updated.emit(bench)
 	shop_updated.emit(shop_slots, shop_locked)
 	combat_speed_changed.emit(combat_speed)
-	notification_pushed.emit("Assemble your Marvel squad! Round 1 Prep.", Color("#74B9FF"))
+	notification_pushed.emit("Assemble your squad! Round 1 Prep.", Color("#74B9FF"))
 
 
 func _set_phase(new_phase: Phase) -> void:

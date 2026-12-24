@@ -1,6 +1,6 @@
 extends Node
 
-## Static game database for Marvel Autobattler.
+## Static game database for Skyforge Tactics.
 ## Autoloaded as `GameData`.
 
 const STAR_MULTIPLIERS: Dictionary = {
@@ -47,7 +47,7 @@ const XP_TO_LEVEL: Dictionary = {
 const TRAITS: Dictionary = {
 	"Avengers": {
 		"id": "Avengers",
-		"name": "Avengers",
+		"name": "Aegis Order",
 		"desc": "Earth's Mightiest Heroes gain bonus Attack Damage and Attack Speed.",
 		"color": Color("#2E86DE"),
 		"thresholds": [2, 4, 6],
@@ -59,7 +59,7 @@ const TRAITS: Dictionary = {
 	},
 	"Cabal": {
 		"id": "Cabal",
-		"name": "Cabal",
+		"name": "Hollow Court",
 		"desc": "Villains gain Lifesteal and bonus Ability Power.",
 		"color": Color("#8E44AD"),
 		"thresholds": [2, 4, 6],
@@ -71,7 +71,7 @@ const TRAITS: Dictionary = {
 	},
 	"X-Men": {
 		"id": "X-Men",
-		"name": "X-Men",
+		"name": "Wildborn",
 		"desc": "Mutants regenerate Max HP every second during combat.",
 		"color": Color("#F39C12"),
 		"thresholds": [2, 3],
@@ -153,7 +153,7 @@ const UNITS: Dictionary = {
 	# ==================== HEROES (10) ====================
 	"spider_man": {
 		"id": "spider_man",
-		"name": "Spider-Man",
+		"name": "Weave",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["Avengers", "Striker"],
@@ -175,7 +175,7 @@ const UNITS: Dictionary = {
 	},
 	"wolverine": {
 		"id": "wolverine",
-		"name": "Wolverine",
+		"name": "Claw Rook",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["X-Men", "Vanguard"],
@@ -197,7 +197,7 @@ const UNITS: Dictionary = {
 	},
 	"black_panther": {
 		"id": "black_panther",
-		"name": "Black Panther",
+		"name": "Nightpaw",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["Avengers", "Tech", "Striker"],
@@ -219,7 +219,7 @@ const UNITS: Dictionary = {
 	},
 	"captain_america": {
 		"id": "captain_america",
-		"name": "Captain America",
+		"name": "Bulwark",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["Avengers", "Vanguard"],
@@ -241,7 +241,7 @@ const UNITS: Dictionary = {
 	},
 	"storm": {
 		"id": "storm",
-		"name": "Storm",
+		"name": "Gale Matron",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["X-Men", "Arcanist"],
@@ -263,7 +263,7 @@ const UNITS: Dictionary = {
 	},
 	"iron_man": {
 		"id": "iron_man",
-		"name": "Iron Man",
+		"name": "Volt Knight",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["Avengers", "Tech", "Striker"],
@@ -285,7 +285,7 @@ const UNITS: Dictionary = {
 	},
 	"hulk": {
 		"id": "hulk",
-		"name": "Hulk",
+		"name": "Brute Mossback",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["Avengers", "Vanguard"],
@@ -307,7 +307,7 @@ const UNITS: Dictionary = {
 	},
 	"doctor_strange": {
 		"id": "doctor_strange",
-		"name": "Doctor Strange",
+		"name": "Warden Ilex",
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Mystic", "Arcanist"],
@@ -329,7 +329,7 @@ const UNITS: Dictionary = {
 	},
 	"thor": {
 		"id": "thor",
-		"name": "Thor",
+		"name": "Stormcaller Aska",
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Avengers", "Cosmic", "Vanguard"],
@@ -351,7 +351,7 @@ const UNITS: Dictionary = {
 	},
 	"scarlet_witch": {
 		"id": "scarlet_witch",
-		"name": "Scarlet Witch",
+		"name": "Ember Seer",
 		"faction": "hero",
 		"cost": 5,
 		"traits": ["Avengers", "Mystic", "Arcanist"],
@@ -375,7 +375,7 @@ const UNITS: Dictionary = {
 	# ==================== VILLAINS (6) ====================
 	"venom": {
 		"id": "venom",
-		"name": "Venom",
+		"name": "Gloomfang",
 		"faction": "villain",
 		"cost": 1,
 		"traits": ["Cabal", "Vanguard"],
@@ -397,7 +397,7 @@ const UNITS: Dictionary = {
 	},
 	"loki": {
 		"id": "loki",
-		"name": "Loki",
+		"name": "Trickster Vesh",
 		"faction": "villain",
 		"cost": 2,
 		"traits": ["Cabal", "Mystic", "Arcanist"],
@@ -419,7 +419,7 @@ const UNITS: Dictionary = {
 	},
 	"ultron": {
 		"id": "ultron",
-		"name": "Ultron",
+		"name": "Cinder Engine",
 		"faction": "villain",
 		"cost": 3,
 		"traits": ["Cabal", "Tech", "Striker"],
@@ -441,7 +441,7 @@ const UNITS: Dictionary = {
 	},
 	"magneto": {
 		"id": "magneto",
-		"name": "Magneto",
+		"name": "Magnar",
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["X-Men", "Cabal", "Arcanist"],
@@ -463,7 +463,7 @@ const UNITS: Dictionary = {
 	},
 	"doctor_doom": {
 		"id": "doctor_doom",
-		"name": "Doctor Doom",
+		"name": "Iron Regent",
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["Cabal", "Tech", "Mystic"],
@@ -485,7 +485,7 @@ const UNITS: Dictionary = {
 	},
 	"thanos": {
 		"id": "thanos",
-		"name": "Thanos",
+		"name": "Overlord Krath",
 		"faction": "villain",
 		"cost": 5,
 		"traits": ["Cabal", "Cosmic", "Vanguard"],
@@ -495,8 +495,8 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.78,
 		"range": 1,
 		"max_mana": 90.0,
-		"ability_name": "Infinity Snap",
-		"ability_desc": "Snaps the Infinity Gauntlet, unleashing cosmic shockwaves across the entire battlefield.",
+		"ability_name": "Void Collapse",
+		"ability_desc": "Clenches a void fist, unleashing cosmic shockwaves across the entire battlefield.",
 		"ability_type": "infinity_snap",
 		"ability_power": 360.0,
 		"color_primary": Color("#6C3483"),
@@ -509,7 +509,7 @@ const UNITS: Dictionary = {
 	# ==================== PVE MINION (1) ====================
 	"minion_drone": {
 		"id": "minion_drone",
-		"name": "Ultron Drone",
+		"name": "Engine Drone",
 		"faction": "villain",
 		"cost": 1,
 		"traits": ["Tech"],
@@ -531,11 +531,11 @@ const UNITS: Dictionary = {
 	},
 }
 
-## 12 escalating Marvel PvE / Boss Waves (enemy grid rows: 3..5, cols: 0..5).
+## 12 escalating PvE / Boss Waves (enemy grid rows: 3..5, cols: 0..5).
 const WAVES: Array = [
 	{
 		"round": 1,
-		"name": "A.I.M. Recon Patrol",
+		"name": "Recon Patrol",
 		"subtitle": "Clear the perimeter drones",
 		"is_boss": false,
 		"reward_gold": 5,
@@ -546,7 +546,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 2,
-		"name": "Ultron Sentry Squad",
+		"name": "Engine Sentry Squad",
 		"subtitle": "Automated defense formation",
 		"is_boss": false,
 		"reward_gold": 5,
@@ -558,7 +558,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 3,
-		"name": "Symbiote Ambush",
+		"name": "Gloom Ambush",
 		"subtitle": "Venom leads a vanguard raid",
 		"is_boss": false,
 		"reward_gold": 6,
@@ -570,7 +570,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 4,
-		"name": "Asgardian Trickery",
+		"name": "Trickster's Gambit",
 		"subtitle": "Loki joins the fray",
 		"is_boss": false,
 		"reward_gold": 6,
@@ -582,7 +582,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 5,
-		"name": "Age of Ultron",
+		"name": "Age of Engines",
 		"subtitle": "MINI-BOSS: Ultron Prime & Swarm",
 		"is_boss": true,
 		"reward_gold": 8,
@@ -595,7 +595,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 6,
-		"name": "Brotherhood Strike",
+		"name": "Magnetic Strike",
 		"subtitle": "Magneto commands the field",
 		"is_boss": false,
 		"reward_gold": 7,
@@ -608,7 +608,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 7,
-		"name": "Latverian Legion",
+		"name": "Regent's Legion",
 		"subtitle": "Doctor Doom enters the arena",
 		"is_boss": false,
 		"reward_gold": 7,
@@ -621,7 +621,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 8,
-		"name": "Masters of Evil",
+		"name": "Masters of Hollow",
 		"subtitle": "Elite villain alliance",
 		"is_boss": false,
 		"reward_gold": 8,
@@ -634,7 +634,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 9,
-		"name": "Mutant & Machine",
+		"name": "Wildborn & Machine",
 		"subtitle": "Magneto & Ultron synergy",
 		"is_boss": false,
 		"reward_gold": 8,
@@ -648,7 +648,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 10,
-		"name": "The Dark Cabal",
+		"name": "The Dark Court",
 		"subtitle": "BOSS: The Mad Titan Arrives",
 		"is_boss": true,
 		"reward_gold": 10,
@@ -661,8 +661,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 11,
-		"name": "Infinity Vanguard",
-		"subtitle": "Thanos rallies the Cabal",
+		"name": "Void Vanguard",
+		"subtitle": "Krath rallies the Hollow Court",
 		"is_boss": false,
 		"reward_gold": 10,
 		"enemies": [
@@ -675,7 +675,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 12,
-		"name": "THE INFINITY GAUNTLET",
+		"name": "THE VOID THRONE",
 		"subtitle": "FINAL BOSS: Defeat the Full Cabal",
 		"is_boss": true,
 		"reward_gold": 15,

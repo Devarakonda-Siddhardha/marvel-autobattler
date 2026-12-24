@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## Responsive TFT-style HUD for Marvel Autobattler.
+## Responsive TFT-style HUD for Skyforge Tactics.
 ## Works cleanly at 1280x720 Desktop AND Android phone aspect ratios.
 
 const PREP_DURATION := 35.0
@@ -345,7 +345,7 @@ func _build_top_bar(parent: Control) -> void:
 
 
 func _build_synergy_sidebar(parent: Control) -> void:
-	# Marvel Rivals-inspired horizontal Team-Up Synergy emblem strip directly beneath Top Bar
+	# horizontal Team-Up Synergy emblem strip directly beneath Top Bar
 	_synergy_panel = PanelContainer.new()
 	_synergy_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	_synergy_panel.offset_left = 6
@@ -372,7 +372,7 @@ func _build_synergy_sidebar(parent: Control) -> void:
 	_synergy_list.add_theme_constant_override("separation", 6)
 	scroll.add_child(_synergy_list)
 
-	# Marvel Rivals-style gold-bordered Team-Up Tooltip
+	# gold-bordered Team-Up Tooltip
 	_trait_tooltip = PanelContainer.new()
 	_trait_tooltip.visible = false
 	_trait_tooltip.set_anchors_preset(Control.PRESET_TOP_LEFT)
@@ -673,7 +673,7 @@ func _build_combat_bar(parent: Control) -> void:
 
 
 func _create_shop_card(slot_idx: int) -> Dictionary:
-	# Marvel Snap-inspired hero card: full-bleed portrait, top-left cost orb, bottom dark scrim for crisp name & traits
+	# hero card: full-bleed portrait, top-left cost orb, bottom dark scrim for crisp name & traits
 	var btn := Button.new()
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -709,7 +709,7 @@ func _create_shop_card(slot_idx: int) -> Dictionary:
 	fallback_bg.visible = false
 	card_root.add_child(fallback_bg)
 
-	# Top-left Marvel Snap-style Cost Badge Pill
+	# Top-left Cost Badge Pill
 	var cost_badge := PanelContainer.new()
 	cost_badge.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	cost_badge.offset_left = 3
@@ -1254,7 +1254,7 @@ func _on_game_over(victory: bool, final_round: int) -> void:
 	if victory:
 		_end_title.text = "UNIVERSE SAVED!"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
-		_end_sub.text = "You defeated Thanos & the Cabal across all %d Rounds!" % final_round
+		_end_sub.text = "You defeated Overlord Krath & the Hollow Court across all %d Rounds!" % final_round
 	else:
 		_end_title.text = "DEFEATED"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.32, 0.32))

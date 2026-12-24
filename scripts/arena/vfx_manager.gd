@@ -1,8 +1,8 @@
 class_name VFXManager
 extends Node3D
 
-## Dedicated 3D Superhero VFX & floating damage/crit numbers for Marvel Autobattler.
-## Every Marvel Hero & Villain has bespoke basic-attack AND ultimate-ability 3D visuals
+## Dedicated 3D Superhero VFX & floating damage/crit numbers for Skyforge Tactics.
+## Every Hero & Villain has bespoke basic-attack AND ultimate-ability 3D visuals
 ## built from lightweight procedural meshes + Tweens for smooth Desktop & Android performance.
 
 var _active_effects: Array[Node3D] = []

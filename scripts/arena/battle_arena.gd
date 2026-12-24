@@ -1,7 +1,7 @@
 extends Node3D
 
-## 3D Tactical Battle Arena for Marvel Autobattler.
-## Renders the Avengers Helicarrier / Cosmic deck, 6x6 board + 8 bench pads,
+## 3D Tactical Battle Arena for Skyforge Tactics.
+## Renders the Skyforge / Cosmic deck, 6x6 board + 8 bench pads,
 ## 3D UnitVisuals, VFXManager, CombatEngine integration, and Desktop + Mobile Touch
 ## drag-and-drop / tap-to-place controls.
 
@@ -290,7 +290,7 @@ func _build_environment_deck() -> void:
 		st.material_override = star_mats[i % 3]
 		decor_root.add_child(st)
 
-	# Stepped Dark Titanium Avengers Helicarrier Flight Deck surrounding the chessboard
+	# Stepped Dark Titanium Skyforge Flight Deck surrounding the chessboard
 	var hull_mat := StandardMaterial3D.new()
 	hull_mat.albedo_color = Color(0.09, 0.12, 0.19)
 	hull_mat.metallic = 0.65

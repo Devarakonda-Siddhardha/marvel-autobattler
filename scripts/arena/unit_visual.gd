@@ -1,7 +1,7 @@
 class_name UnitVisual
 extends Node3D
 
-## 3D visual representation of a Marvel Autobattler unit.
+## 3D visual representation of a Skyforge Tactics unit.
 ## Loads Bob .glb models from res://assets/models/<id>.glb with graceful procedural fallback,
 ## renders 3D overhead HP/Shield/Mana bars & star badges, team/aura rings, and animations.
 
