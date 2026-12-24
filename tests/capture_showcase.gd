@@ -55,6 +55,7 @@ func _process(_delta: float) -> void:
 		vfx.spawn_vibranium_shield_throw(_arena.grid_to_world(Vector2i(3, 2)), _arena.grid_to_world(Vector2i(3, 4)))
 		vfx.spawn_lightning_strike(_arena.grid_to_world(Vector2i(4, 4)), Color(0.55, 0.92, 1.0))
 		vfx.spawn_infinity_snap(_arena.grid_to_world(Vector2i(3, 5)))
+		AudioManager.play_voice("wolverine", "ability")
 	var target_frame := 9 if _mode == "vfx" else 10
 	if _frame == target_frame:
 		get_viewport().get_texture().get_image().save_png(_out)

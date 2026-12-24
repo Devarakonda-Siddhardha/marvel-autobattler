@@ -189,6 +189,7 @@ func _build_ui() -> void:
 	_build_shop_dock(root)
 	_build_combat_bar(root)
 	_build_toast_and_banners(root)
+	_build_speech_bubble(root)
 	_build_end_overlay(root)
 
 
@@ -1352,3 +1353,50 @@ func _play_voice(unit_id: String, cue: String) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am and am.has_method("play_voice"):
 		am.play_voice(unit_id, cue)
+
+
+var _bubble: PanelContainer
+var _bubble_name: Label
+var _bubble_text: Label
+var _bubble_tween: Tween
+
+
+func _build_speech_bubble(parent: Control) -> void:
+	_bubble = PanelContainer.new()
+	_bubble.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_bubble.offset_left = -190
+	_bubble.offset_right = 190
+	_bubble.offset_top = 170
+	_bubble.offset_bottom = 230
+	_bubble.modulate.a = 0.0
+	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble.add_theme_stylebox_override("panel", _make_panel_style(Color(0.98, 0.97, 0.92, 0.96), Color(0.1, 0.1, 0.14), 3, 16))
+	parent.add_child(_bubble)
+	var box := VBoxContainer.new()
+	_bubble.add_child(box)
+	_bubble_name = Label.new()
+	_bubble_name.add_theme_font_size_override("font_size", 12)
+	_bubble_name.add_theme_color_override("font_color", Color(0.8, 0.1, 0.12))
+	box.add_child(_bubble_name)
+	_bubble_text = Label.new()
+	_bubble_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_text.add_theme_font_size_override("font_size", 17)
+	_bubble_text.add_theme_color_override("font_color", Color(0.08, 0.08, 0.12))
+	box.add_child(_bubble_text)
+	var am := get_node_or_null("/root/AudioManager")
+	if am and am.has_signal("voice_line"):
+		am.voice_line.connect(_on_voice_line)
+
+
+func _on_voice_line(unit_id: String, text: String) -> void:
+	if _bubble == null:
+		return
+	var data: Dictionary = GameData.get_unit(unit_id)
+	_bubble_name.text = String(data.get("name", unit_id)).to_upper()
+	_bubble_text.text = text
+	if _bubble_tween:
+		_bubble_tween.kill()
+	_bubble.modulate.a = 1.0
+	_bubble_tween = create_tween()
+	_bubble_tween.tween_interval(1.9)
+	_bubble_tween.tween_property(_bubble, "modulate:a", 0.0, 0.4)

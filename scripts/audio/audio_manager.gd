@@ -4,6 +4,7 @@ extends Node
 ## mute/volume controls, and an ElevenLabs-ready voice-over hook (`play_voice`).
 
 signal mute_changed(muted: bool)
+signal voice_line(unit_id: String, text: String)
 
 const AUDIO_DIR := "res://assets/audio/"
 const VO_DIR := "res://assets/audio/vo/"
@@ -229,7 +230,12 @@ func play_ability_sfx(ability_type: String) -> void:
 func play_voice(unit_id: String, cue: String) -> bool:
 	## Optional ElevenLabs voice-over hook.
 	## Drop files at res://assets/audio/vo/<unit_id>_<cue>.mp3 (or .wav) to enable automatically.
-	if _muted or unit_id.is_empty() or cue.is_empty():
+	if unit_id.is_empty() or cue.is_empty():
+		return false
+	var line: String = VoiceLines.pick(unit_id, cue)
+	if line != "":
+		voice_line.emit(unit_id, line)
+	if _muted:
 		return false
 	var key := "%s_%s" % [unit_id, cue]
 	var stream: AudioStream = null
