@@ -655,14 +655,12 @@ func _on_combat_unit_attacked(attacker: UnitEntity, target: UnitEntity, _damage:
 	var to_pos := grid_f_to_world(target.world_pos)
 	if avis and is_instance_valid(avis):
 		avis.play_attack_lunge(to_pos)
+	var col: Color = _safe_color(attacker.data.get("color_accent", Color(0.3, 0.88, 1.0)))
+	if vfx_manager:
+		vfx_manager.spawn_unit_basic_attack(attacker.id, from_pos, to_pos, is_ranged, col)
 	if is_ranged:
-		var col: Color = _safe_color(attacker.data.get("color_accent", Color(0.3, 0.88, 1.0)))
-		if vfx_manager:
-			vfx_manager.spawn_projectile(from_pos, to_pos, col, 0.18)
 		_play_sfx("hit_energy")
 	else:
-		if vfx_manager:
-			vfx_manager.spawn_hit_burst(to_pos + Vector3(0.0, 1.05, 0.0), Color(1.0, 0.85, 0.35), 0.55)
 		_play_sfx("hit_melee")
 	if tvis and is_instance_valid(tvis):
 		tvis.play_hit_flash()
