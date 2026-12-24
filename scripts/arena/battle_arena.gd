@@ -15,15 +15,16 @@ const BOARD_ROWS := 6
 const PLAYER_ROWS := 3
 const BENCH_SLOTS := 8
 const TILE_SIZE := 2.05
-const BENCH_SPACING := 1.62
-const BENCH_Z := 7.25
+const BENCH_SPACING := 1.56
+const BENCH_Z := 7.15
 const DRAG_THRESHOLD_PX := 14.0
 
-# Tabletop Portrait Camera presets (steep -58 deg pitch, low 34 deg FOV)
-const CAM_PITCH_RAD := deg_to_rad(58.0)
-const CAM_PREP_TARGET := Vector3(0.0, 0.0, 1.35)
-const CAM_PREP_DIST := 39.8
-const CAM_COMBAT_DIST := 29.2
+# Crisp Chessboard Tabletop Camera (keep_aspect = KEEP_WIDTH, hfov = 25 deg)
+# Guarantees all 6 chessboard columns + 8 bench slots fit 100% edge-to-edge on any phone (16:9 to 21:9)
+const CAM_PITCH_RAD := deg_to_rad(56.0)
+const CAM_PREP_TARGET := Vector3(0.0, 0.0, 1.05)
+const CAM_PREP_DIST := 31.4
+const CAM_COMBAT_DIST := 26.8
 
 @onready var camera: Camera3D = $Camera3D
 @onready var combat_engine: CombatEngine = $CombatEngine
@@ -70,6 +71,9 @@ var _ground_plane := Plane(Vector3.UP, 0.0)
 
 
 func _ready() -> void:
+	if camera:
+		camera.keep_aspect = Camera3D.KEEP_WIDTH
+		camera.fov = 25.0
 	_setup_materials()
 	_build_environment_deck()
 	_build_board_and_bench()
@@ -105,9 +109,9 @@ func _process(delta: float) -> void:
 		if alive_count > 0:
 			var centroid := sum_pos / float(alive_count)
 			desired_target = Vector3(
-				clampf(centroid.x * 0.55, -1.9, 1.9),
+				clampf(centroid.x * 0.35, -1.1, 1.1),
 				0.0,
-				clampf(centroid.z * 0.65, -2.6, 1.8)
+				clampf(centroid.z * 0.5, -2.0, 1.4)
 			)
 		else:
 			desired_target = Vector3(0.0, 0.0, 0.0)
@@ -144,30 +148,31 @@ func get_combat_counts() -> Vector2i:
 
 
 func _setup_materials() -> void:
-	# Warm Stark-Sandstone / Gold-Bronze Player tiles (high contrast, crisp tabletop look)
+	# High-contrast Chessboard alternating squares:
+	# Player Half (rows 0..2): Warm Ivory-Gold vs Rich Bronze-Walnut
 	_tile_mats_player = StandardMaterial3D.new()
-	_tile_mats_player.albedo_color = Color(0.82, 0.63, 0.44)
-	_tile_mats_player.metallic = 0.14
-	_tile_mats_player.roughness = 0.62
+	_tile_mats_player.albedo_color = Color(0.92, 0.81, 0.64)
+	_tile_mats_player.metallic = 0.08
+	_tile_mats_player.roughness = 0.52
 
 	_tile_mats_player_alt = StandardMaterial3D.new()
-	_tile_mats_player_alt.albedo_color = Color(0.75, 0.56, 0.38)
-	_tile_mats_player_alt.metallic = 0.14
-	_tile_mats_player_alt.roughness = 0.65
+	_tile_mats_player_alt.albedo_color = Color(0.58, 0.39, 0.23)
+	_tile_mats_player_alt.metallic = 0.12
+	_tile_mats_player_alt.roughness = 0.56
 
-	# Cool Slate-Indigo / Cabal Enemy tiles (distinct battle half)
+	# Enemy Half (rows 3..5): Crisp Silver-Slate vs Deep Obsidian-Indigo
 	_tile_mats_enemy = StandardMaterial3D.new()
-	_tile_mats_enemy.albedo_color = Color(0.36, 0.37, 0.48)
-	_tile_mats_enemy.metallic = 0.22
-	_tile_mats_enemy.roughness = 0.58
+	_tile_mats_enemy.albedo_color = Color(0.56, 0.59, 0.72)
+	_tile_mats_enemy.metallic = 0.16
+	_tile_mats_enemy.roughness = 0.52
 
 	_tile_mats_enemy_alt = StandardMaterial3D.new()
-	_tile_mats_enemy_alt.albedo_color = Color(0.30, 0.31, 0.42)
+	_tile_mats_enemy_alt.albedo_color = Color(0.22, 0.24, 0.34)
 	_tile_mats_enemy_alt.metallic = 0.22
-	_tile_mats_enemy_alt.roughness = 0.60
+	_tile_mats_enemy_alt.roughness = 0.56
 
 	_tile_mat_hover = StandardMaterial3D.new()
-	_tile_mat_hover.albedo_color = Color(0.28, 0.78, 1.0)
+	_tile_mat_hover.albedo_color = Color(0.28, 0.82, 1.0)
 	_tile_mat_hover.metallic = 0.2
 	_tile_mat_hover.roughness = 0.25
 	_tile_mat_hover.emission_enabled = true
@@ -175,20 +180,20 @@ func _setup_materials() -> void:
 	_tile_mat_hover.emission_energy_multiplier = 0.85
 
 	_tile_mat_valid = StandardMaterial3D.new()
-	_tile_mat_valid.albedo_color = Color(0.94, 0.78, 0.46)
+	_tile_mat_valid.albedo_color = Color(0.96, 0.82, 0.44)
 	_tile_mat_valid.metallic = 0.18
-	_tile_mat_valid.roughness = 0.45
+	_tile_mat_valid.roughness = 0.42
 	_tile_mat_valid.emission_enabled = true
-	_tile_mat_valid.emission = Color(0.95, 0.76, 0.32)
-	_tile_mat_valid.emission_energy_multiplier = 0.28
+	_tile_mat_valid.emission = Color(0.95, 0.78, 0.30)
+	_tile_mat_valid.emission_energy_multiplier = 0.35
 
 	_bench_mat_idle = StandardMaterial3D.new()
-	_bench_mat_idle.albedo_color = Color(0.68, 0.50, 0.34)
-	_bench_mat_idle.metallic = 0.2
-	_bench_mat_idle.roughness = 0.55
+	_bench_mat_idle.albedo_color = Color(0.76, 0.60, 0.42)
+	_bench_mat_idle.metallic = 0.16
+	_bench_mat_idle.roughness = 0.52
 
 	_bench_mat_hover = StandardMaterial3D.new()
-	_bench_mat_hover.albedo_color = Color(0.98, 0.82, 0.32)
+	_bench_mat_hover.albedo_color = Color(0.98, 0.84, 0.34)
 	_bench_mat_hover.metallic = 0.3
 	_bench_mat_hover.roughness = 0.25
 	_bench_mat_hover.emission_enabled = true
