@@ -401,10 +401,27 @@ func set_stunned(stunned: bool) -> void:
 	_is_stunned = stunned
 
 
+func set_bars_visible(show_bars: bool) -> void:
+	if _overhead_root == null:
+		return
+	for child in _overhead_root.get_children():
+		if child == _star_label or child == _name_label:
+			continue
+		if child == _shield_fill:
+			if not show_bars:
+				child.visible = false
+			continue
+		child.visible = show_bars
+	if _star_label:
+		_star_label.position.y = 0.28 if show_bars else 0.0
+	if _name_label:
+		_name_label.position.y = 0.52 if show_bars else 0.24
+
+
 func set_moving(moving: bool) -> void:
 	if _is_ko or _anim_player == null:
 		return
-	var target_clips: Array[String] = ["walk_loop", "walk", "Walk"] if moving else ["idle_loop", "idle", "Idle"]
+	var target_clips: Array = ["walk_loop", "walk", "Walk"] if moving else ["idle_loop", "idle", "Idle"]
 	var cur := _anim_player.current_animation
 	if cur == "attack" and _anim_player.is_playing():
 		return

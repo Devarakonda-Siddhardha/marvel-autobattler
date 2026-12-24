@@ -548,6 +548,7 @@ func _ensure_prep_visual(inst: Dictionary, target_pos: Vector3) -> void:
 	var max_hp := float(udata.get("max_hp", 600)) * mult
 	var max_mana := float(udata.get("max_mana", 80))
 	vis.update_bars(max_hp, max_hp, 0.0, 0.0, max_mana)
+	vis.set_bars_visible(String(inst.get("location", "board")) != "bench")
 	vis.set_selected(_selected_uid == uid)
 
 

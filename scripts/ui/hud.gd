@@ -739,6 +739,7 @@ func _create_shop_card(slot_idx: int) -> Dictionary:
 		"root": btn,
 		"portrait": portrait,
 		"fallback_bg": fallback_bg,
+		"cost_badge": cost_badge,
 		"upgrade_badge": upgrade_badge,
 		"name_lbl": name_lbl,
 		"cost_lbl": cost_lbl,
@@ -990,11 +991,14 @@ func _refresh_shop_cards() -> void:
 			btn.modulate = Color(1, 1, 1, 0.28)
 			card["name_lbl"].text = "SOLD"
 			card["cost_lbl"].text = ""
+			card["cost_badge"].visible = false
 			card["traits_lbl"].text = ""
 			card["portrait"].texture = null
 			card["fallback_bg"].visible = false
 			card["upgrade_badge"].visible = false
 			continue
+
+		card["cost_badge"].visible = true
 
 		var udata: Dictionary = GameData.get_unit(uid_str)
 		var cost := int(udata.get("cost", 1))
