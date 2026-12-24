@@ -307,12 +307,13 @@ func _make_codex_unit_card(udata: Dictionary) -> PanelContainer:
 
 func _make_codex_trait_card(tdata: Dictionary) -> PanelContainer:
 	var tcol: Color = tdata.get("color", Color(0.4, 0.8, 1.0))
+	var tname := String(tdata.get("name", ""))
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.12, 0.2, 0.96), tcol, 2, 10))
+	card.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.17, 0.96), tcol, 2, 6))
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.add_theme_constant_override("separation", 6)
 	card.add_child(vbox)
 
 	var th_strs: Array[String] = []
@@ -320,15 +321,41 @@ func _make_codex_trait_card(tdata: Dictionary) -> PanelContainer:
 		th_strs.append(str(th))
 
 	var title := Label.new()
-	title.text = "%s   (%s)" % [String(tdata.get("name", "")), " / ".join(th_strs)]
+	title.text = "%s   (%s)" % [tname, " / ".join(th_strs)]
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", tcol.lightened(0.2))
 	vbox.add_child(title)
 
+	# Marvel Rivals-style Team-Up hero portrait strip for this synergy
+	if GameData:
+		var roster_row := HBoxContainer.new()
+		roster_row.add_theme_constant_override("separation", 6)
+		for uid_str in GameData.get_shop_unit_ids():
+			var udata: Dictionary = GameData.get_unit(uid_str)
+			var utraits: Array = udata.get("traits", [])
+			if tname in utraits:
+				var p_frame := PanelContainer.new()
+				var p_sb := StyleBoxFlat.new()
+				p_sb.bg_color = Color(0.05, 0.07, 0.12)
+				p_sb.border_color = GameData.get_cost_color(int(udata.get("cost", 1)))
+				p_sb.set_border_width_all(2)
+				p_sb.set_corner_radius_all(4)
+				p_frame.add_theme_stylebox_override("panel", p_sb)
+				var port := TextureRect.new()
+				port.custom_minimum_size = Vector2(46, 46)
+				port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				var p_path := String(udata.get("portrait_path", ""))
+				if ResourceLoader.exists(p_path):
+					port.texture = load(p_path)
+				p_frame.add_child(port)
+				roster_row.add_child(p_frame)
+		vbox.add_child(roster_row)
+
 	var desc := Label.new()
 	desc.text = String(tdata.get("desc", ""))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 14)
+	desc.add_theme_font_size_override("font_size", 13)
 	desc.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
 	vbox.add_child(desc)
 
