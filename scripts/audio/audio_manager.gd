@@ -227,17 +227,28 @@ func play_ability_sfx(ability_type: String) -> void:
 	play_sfx(sfx_name, 0.08)
 
 
+func _vo_file_exists(key: String) -> bool:
+	for ext: String in [".mp3", ".wav", ".ogg"]:
+		if ResourceLoader.exists(VO_DIR + key + ext):
+			return true
+	return false
+
+
 func play_voice(unit_id: String, cue: String) -> bool:
 	## Optional ElevenLabs voice-over hook.
 	## Drop files at res://assets/audio/vo/<unit_id>_<cue>.mp3 (or .wav) to enable automatically.
 	if unit_id.is_empty() or cue.is_empty():
 		return false
-	var line: String = VoiceLines.pick(unit_id, cue)
+	var line_idx: int = VoiceLines.pick_index(unit_id, cue)
+	var line: String = VoiceLines.get_line(unit_id, cue, line_idx)
 	if line != "":
 		voice_line.emit(unit_id, line)
 	if _muted:
 		return false
-	var key := "%s_%s" % [unit_id, cue]
+	# Files are named <unit>_<cue>_<index>.mp3 (matches the subtitle line); falls back to <unit>_<cue>.mp3
+	var key := "%s_%s_%d" % [unit_id, cue, max(line_idx, 0)]
+	if line_idx < 0 or not _vo_file_exists(key):
+		key = "%s_%s" % [unit_id, cue]
 	var stream: AudioStream = null
 	if _vo_cache.has(key):
 		stream = _vo_cache[key]

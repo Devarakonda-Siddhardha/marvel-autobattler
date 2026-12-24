@@ -92,9 +92,17 @@ const LINES := {
 	},
 }
 
-static func pick(unit_id: String, cue: String) -> String:
+static func pick_index(unit_id: String, cue: String) -> int:
 	var unit: Dictionary = LINES.get(unit_id, {})
 	var arr: Array = unit.get(cue, [])
 	if arr.is_empty():
+		return -1
+	return randi() % arr.size()
+
+
+static func get_line(unit_id: String, cue: String, idx: int) -> String:
+	var unit: Dictionary = LINES.get(unit_id, {})
+	var arr: Array = unit.get(cue, [])
+	if idx < 0 or idx >= arr.size():
 		return ""
-	return String(arr[randi() % arr.size()])
+	return String(arr[idx])
