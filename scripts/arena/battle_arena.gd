@@ -236,20 +236,151 @@ func _setup_materials() -> void:
 
 
 func _build_environment_deck() -> void:
-	# Surrounding warm sandstone/bronze arena courtyard floor
-	var ground := MeshInstance3D.new()
-	var ground_box := BoxMesh.new()
-	ground_box.size = Vector3(50.0, 0.6, 50.0)
-	ground.mesh = ground_box
-	ground.position = Vector3(0.0, -0.58, 0.5)
-	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_color = Color(0.24, 0.18, 0.16)
-	ground_mat.metallic = 0.05
-	ground_mat.roughness = 0.9
-	ground.material_override = ground_mat
-	decor_root.add_child(ground)
+	# Deep cosmic nebula & skyline backdrop far below/behind the floating Helicarrier deck
+	var abyss := MeshInstance3D.new()
+	var abyss_quad := PlaneMesh.new()
+	abyss_quad.size = Vector2(78.0, 52.0)
+	abyss.mesh = abyss_quad
+	abyss.position = Vector3(0.0, -4.2, -3.5)
+	var abyss_mat := StandardMaterial3D.new()
+	abyss_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	abyss_mat.albedo_color = Color(0.55, 0.58, 0.72)
+	if ResourceLoader.exists("res://assets/ui/arena_sky_bg.png"):
+		abyss_mat.albedo_texture = load("res://assets/ui/arena_sky_bg.png")
+	abyss.material_override = abyss_mat
+	decor_root.add_child(abyss)
 
-	# Raised tactile tabletop board base
+	# Glowing cosmic nebula starfield dots floating around the Helicarrier deck
+	var star_cyan := StandardMaterial3D.new()
+	star_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_cyan.albedo_color = Color(0.45, 0.88, 1.0)
+	star_cyan.emission_enabled = true
+	star_cyan.emission = Color(0.45, 0.88, 1.0)
+	star_cyan.emission_energy_multiplier = 2.6
+
+	var star_gold := StandardMaterial3D.new()
+	star_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_gold.albedo_color = Color(1.0, 0.82, 0.32)
+	star_gold.emission_enabled = true
+	star_gold.emission = Color(1.0, 0.82, 0.32)
+	star_gold.emission_energy_multiplier = 2.4
+
+	var star_violet := StandardMaterial3D.new()
+	star_violet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	star_violet.albedo_color = Color(0.76, 0.36, 1.0)
+	star_violet.emission_enabled = true
+	star_violet.emission = Color(0.76, 0.36, 1.0)
+	star_violet.emission_energy_multiplier = 2.4
+
+	var star_mats := [star_cyan, star_gold, star_violet]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202604
+	for i in range(65):
+		var sx := rng.randf_range(-24.0, 24.0)
+		var sz := rng.randf_range(-22.0, 18.0)
+		if absf(sx) < 8.5 and sz > -8.5 and sz < 9.5:
+			continue
+		var st := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		var r := rng.randf_range(0.08, 0.20)
+		sph.radius = r
+		sph.height = r * 2.0
+		st.mesh = sph
+		st.position = Vector3(sx, rng.randf_range(-3.6, -1.2), sz)
+		st.material_override = star_mats[i % 3]
+		decor_root.add_child(st)
+
+	# Stepped Dark Titanium Avengers Helicarrier Flight Deck surrounding the chessboard
+	var hull_mat := StandardMaterial3D.new()
+	hull_mat.albedo_color = Color(0.09, 0.12, 0.19)
+	hull_mat.metallic = 0.65
+	hull_mat.roughness = 0.42
+
+	var hull_trim_mat := StandardMaterial3D.new()
+	hull_trim_mat.albedo_color = Color(0.15, 0.19, 0.28)
+	hull_trim_mat.metallic = 0.55
+	hull_trim_mat.roughness = 0.48
+
+	var main_hull := MeshInstance3D.new()
+	var mh_box := BoxMesh.new()
+	mh_box.size = Vector3(19.6, 0.7, 21.0)
+	main_hull.mesh = mh_box
+	main_hull.position = Vector3(0.0, -0.78, 0.6)
+	main_hull.material_override = hull_mat
+	decor_root.add_child(main_hull)
+
+	# Flanking Helicarrier Wing Decks (left & right) with glowing cyan Arc-Reactor Turbines!
+	for side in [-1.0, 1.0]:
+		var wing := MeshInstance3D.new()
+		var wbox := BoxMesh.new()
+		wbox.size = Vector3(7.2, 0.45, 16.5)
+		wing.mesh = wbox
+		wing.position = Vector3(side * 12.2, -0.95, 0.2)
+		wing.material_override = hull_trim_mat
+		decor_root.add_child(wing)
+
+		# 2 Glowing Arc-Reactor Helicarrier Turbines per wing
+		for tz in [-4.2, 4.6]:
+			var turb_ring := MeshInstance3D.new()
+			var tor := TorusMesh.new()
+			tor.inner_radius = 1.65
+			tor.outer_radius = 2.15
+			tor.rings = 24
+			tor.ring_segments = 10
+			turb_ring.mesh = tor
+			turb_ring.position = Vector3(side * 12.2, -0.68, tz)
+			turb_ring.material_override = hull_mat
+			decor_root.add_child(turb_ring)
+
+			var glow_ring := MeshInstance3D.new()
+			var gtor := TorusMesh.new()
+			gtor.inner_radius = 1.25
+			gtor.outer_radius = 1.55
+			gtor.rings = 24
+			gtor.ring_segments = 8
+			glow_ring.mesh = gtor
+			glow_ring.position = Vector3(side * 12.2, -0.64, tz)
+			glow_ring.material_override = star_cyan
+			decor_root.add_child(glow_ring)
+
+			var core := MeshInstance3D.new()
+			var ccyl := CylinderMesh.new()
+			ccyl.top_radius = 0.55
+			ccyl.bottom_radius = 0.55
+			ccyl.height = 0.14
+			core.mesh = ccyl
+			core.position = Vector3(side * 12.2, -0.66, tz)
+			core.material_override = star_gold
+			decor_root.add_child(core)
+
+		# Glowing Stark cyan energy conduit strips along hull sides
+		var conduit := MeshInstance3D.new()
+		var cbox := BoxMesh.new()
+		cbox.size = Vector3(0.18, 0.08, 19.8)
+		conduit.mesh = cbox
+		conduit.position = Vector3(side * 9.3, -0.40, 0.6)
+		conduit.material_override = star_cyan
+		decor_root.add_child(conduit)
+
+	# Glowing Bifrost / Sanctum Energy Runway Bridge behind the enemy half (top of screen!)
+	var bridge := MeshInstance3D.new()
+	var br_box := BoxMesh.new()
+	br_box.size = Vector3(9.0, 0.35, 9.0)
+	bridge.mesh = br_box
+	bridge.position = Vector3(0.0, -0.82, -13.5)
+	bridge.material_override = hull_trim_mat
+	decor_root.add_child(bridge)
+
+	for bx in [-3.8, 0.0, 3.8]:
+		var strip := MeshInstance3D.new()
+		var sbox := BoxMesh.new()
+		sbox.size = Vector3(0.16, 0.08, 8.6)
+		strip.mesh = sbox
+		strip.position = Vector3(bx, -0.60, -13.5)
+		strip.material_override = star_gold if bx == 0.0 else star_violet
+		decor_root.add_child(strip)
+
+	# Raised tactile tabletop chessboard base
 	var board_w := BOARD_COLS * TILE_SIZE
 	var board_h := BOARD_ROWS * TILE_SIZE
 	var deck := MeshInstance3D.new()
@@ -258,13 +389,13 @@ func _build_environment_deck() -> void:
 	deck.mesh = deck_box
 	deck.position = Vector3(0.0, -0.26, 0.0)
 	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color(0.18, 0.12, 0.10)
-	deck_mat.metallic = 0.25
-	deck_mat.roughness = 0.6
+	deck_mat.albedo_color = Color(0.14, 0.12, 0.16)
+	deck_mat.metallic = 0.35
+	deck_mat.roughness = 0.55
 	deck.material_override = deck_mat
 	decor_root.add_child(deck)
 
-	# Deep burnished bronze-gold square board frame (4 raised border beams)
+	# Deep burnished bronze-gold square chessboard frame (4 raised border beams)
 	var frame_mat := StandardMaterial3D.new()
 	frame_mat.albedo_color = Color(0.56, 0.38, 0.22)
 	frame_mat.metallic = 0.28
@@ -273,7 +404,6 @@ func _build_environment_deck() -> void:
 	var half_w := board_w * 0.5 + 0.34
 	var half_h := board_h * 0.5 + 0.34
 	for side in [-1.0, 1.0]:
-		# Left & Right border rails
 		var side_rail := MeshInstance3D.new()
 		var sr_box := BoxMesh.new()
 		sr_box.size = Vector3(0.56, 0.22, board_h + 1.24)
@@ -282,7 +412,6 @@ func _build_environment_deck() -> void:
 		side_rail.material_override = frame_mat
 		decor_root.add_child(side_rail)
 
-		# Top & Bottom border rails
 		var tb_rail := MeshInstance3D.new()
 		var tb_box := BoxMesh.new()
 		tb_box.size = Vector3(board_w + 1.24, 0.22, 0.56)
@@ -291,23 +420,16 @@ func _build_environment_deck() -> void:
 		tb_rail.material_override = frame_mat
 		decor_root.add_child(tb_rail)
 
-	# Center glowing tactical divider line between player rows (0..2) and enemy rows (3..5)
-	var gold_trim := StandardMaterial3D.new()
-	gold_trim.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gold_trim.albedo_color = Color(1.0, 0.84, 0.34)
-	gold_trim.emission_enabled = true
-	gold_trim.emission = Color(1.0, 0.82, 0.28)
-	gold_trim.emission_energy_multiplier = 1.2
-
+	# Center glowing gold tactical divider line between player rows (0..2) and enemy rows (3..5)
 	var divider := MeshInstance3D.new()
 	var div_box := BoxMesh.new()
 	div_box.size = Vector3(board_w + 0.1, 0.05, 0.09)
 	divider.mesh = div_box
 	divider.position = Vector3(0.0, 0.025, 0.0)
-	divider.material_override = gold_trim
+	divider.material_override = star_gold
 	decor_root.add_child(divider)
 
-	# Ornate Front Bench Ledge Rail right below the board
+	# Ornate Front Bench Ledge Rail right below the chessboard
 	var bench_ledge := MeshInstance3D.new()
 	var ledge_box := BoxMesh.new()
 	ledge_box.size = Vector3(BENCH_SLOTS * BENCH_SPACING + 0.8, 0.36, 1.72)
@@ -316,7 +438,7 @@ func _build_environment_deck() -> void:
 	bench_ledge.material_override = frame_mat
 	decor_root.add_child(bench_ledge)
 
-	# Corner Helicarrier / Stark pedestals tucked just outside the top corners
+	# 4 Corner Helicarrier / Stark Pylons (using Bob arena_pedestal.glb)
 	var pedestal_scene: PackedScene = null
 	if ResourceLoader.exists("res://assets/models/arena_pedestal.glb"):
 		var res := load("res://assets/models/arena_pedestal.glb")
@@ -324,15 +446,17 @@ func _build_environment_deck() -> void:
 			pedestal_scene = res
 
 	var corners := [
-		Vector3(-7.45, -0.25, -6.95),
-		Vector3(7.45, -0.25, -6.95),
+		Vector3(-7.65, -0.42, -7.15),
+		Vector3(7.65, -0.42, -7.15),
+		Vector3(-7.65, -0.42, 7.65),
+		Vector3(7.65, -0.42, 7.65),
 	]
 	for pos in corners:
 		if pedestal_scene:
 			var p := pedestal_scene.instantiate()
 			if p is Node3D:
 				p.position = pos
-				p.scale = Vector3.ONE * 0.95
+				p.scale = Vector3.ONE * 1.0
 				decor_root.add_child(p)
 
 
