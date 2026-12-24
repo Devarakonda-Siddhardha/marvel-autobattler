@@ -13,6 +13,7 @@ var _synergies_collapsed: bool = false
 var _selected_unit_info: Dictionary = {}
 
 # Top Bar
+var _top_panel: PanelContainer
 var _round_label: Label
 var _wave_label: Label
 var _phase_badge: Label
@@ -78,6 +79,20 @@ func _ready() -> void:
 	_build_ui()
 	_connect_game_manager()
 	_sync_all_from_state()
+	_update_responsive_margins()
+	if get_viewport() != null:
+		get_viewport().size_changed.connect(_update_responsive_margins)
+
+
+func _update_responsive_margins() -> void:
+	if get_viewport() == null:
+		return
+	var vp_w := get_viewport().get_visible_rect().size.x
+	var side_margin := maxf(6.0, (vp_w - 780.0) * 0.5)
+	for panel in [_top_panel, _synergy_panel, _shop_dock, _combat_bar, _sell_overlay]:
+		if panel != null:
+			panel.offset_left = side_margin
+			panel.offset_right = -side_margin
 
 
 func bind_arena(arena: Node3D) -> void:
@@ -178,18 +193,18 @@ func _build_ui() -> void:
 
 
 func _build_top_bar(parent: Control) -> void:
-	var top_panel := PanelContainer.new()
-	top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_panel.offset_left = 6
-	top_panel.offset_right = -6
-	top_panel.offset_top = 6
-	top_panel.offset_bottom = 58
-	top_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.08, 0.15, 0.95), Color(0.96, 0.77, 0.26, 0.9), 2, 5))
-	parent.add_child(top_panel)
+	_top_panel = PanelContainer.new()
+	_top_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_top_panel.offset_left = 6
+	_top_panel.offset_right = -6
+	_top_panel.offset_top = 6
+	_top_panel.offset_bottom = 58
+	_top_panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.06, 0.08, 0.15, 0.95), Color(0.96, 0.77, 0.26, 0.9), 2, 5))
+	parent.add_child(_top_panel)
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 8)
-	top_panel.add_child(hbox)
+	_top_panel.add_child(hbox)
 
 	# Wave & Round (fixed max width + clip_text so long boss names never push buttons off-screen)
 	var round_box := VBoxContainer.new()

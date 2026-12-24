@@ -19,12 +19,10 @@ const BENCH_SPACING := 1.56
 const BENCH_Z := 7.15
 const DRAG_THRESHOLD_PX := 14.0
 
-# Crisp Chessboard Tabletop Camera (keep_aspect = KEEP_WIDTH, hfov = 25 deg)
-# Guarantees all 6 chessboard columns + 8 bench slots fit 100% edge-to-edge on any phone (16:9 to 21:9)
-const CAM_PITCH_RAD := deg_to_rad(56.0)
-const CAM_PREP_TARGET := Vector3(0.0, 0.0, 1.05)
-const CAM_PREP_DIST := 31.4
-const CAM_COMBAT_DIST := 26.8
+# Adaptive Tabletop Camera: fits BOTH full width (board + 8 bench) AND full depth (enemy backline -> bench)
+# on ANY screen aspect ratio (20:9 Android Portrait, 16:9 Portrait, or Maximized 16:9 Windows Landscape!)
+const CAM_PITCH_RAD := deg_to_rad(55.0)
+const CAM_VFOV_DEG := 38.0
 
 @onready var camera: Camera3D = $Camera3D
 @onready var combat_engine: CombatEngine = $CombatEngine
@@ -46,8 +44,8 @@ var _bench_mat_idle: StandardMaterial3D
 var _bench_mat_hover: StandardMaterial3D
 
 # Dynamic camera state
-var _cam_cur_target: Vector3 = CAM_PREP_TARGET
-var _cam_cur_dist: float = CAM_PREP_DIST
+var _cam_cur_target: Vector3 = Vector3(0.0, 0.0, 1.5)
+var _cam_cur_dist: float = 34.0
 
 # Prep-phase visuals
 var _player_visuals: Dictionary = {} # uid -> UnitVisual
@@ -72,12 +70,15 @@ var _ground_plane := Plane(Vector3.UP, 0.0)
 
 func _ready() -> void:
 	if camera:
-		camera.keep_aspect = Camera3D.KEEP_WIDTH
-		camera.fov = 25.0
+		camera.keep_aspect = Camera3D.KEEP_HEIGHT
+		camera.fov = CAM_VFOV_DEG
 	_setup_materials()
 	_build_environment_deck()
 	_build_board_and_bench()
 	_connect_signals()
+	var init_cam := _compute_desired_camera(false)
+	_cam_cur_target = init_cam["target"]
+	_cam_cur_dist = init_cam["dist"]
 	_apply_camera_transform(_cam_cur_target, _cam_cur_dist)
 
 	if hud and hud.has_method("bind_arena"):
@@ -91,34 +92,67 @@ func _ready() -> void:
 			_refresh_all_prep_visuals()
 
 
+func _compute_desired_camera(in_combat: bool) -> Dictionary:
+	var vp_size := Vector2(720.0, 1280.0)
+	if get_viewport() != null:
+		vp_size = get_viewport().get_visible_rect().size
+	var vp_w := maxf(vp_size.x, 320.0)
+	var vp_h := maxf(vp_size.y, 320.0)
+	var aspect := vp_w / vp_h
+	var tan_v := tan(deg_to_rad(CAM_VFOV_DEG * 0.5))
+	var tan_h := tan_v * aspect
+	var sin_p := sin(CAM_PITCH_RAD)
+
+	# Exact UI safe fractions (top bar + synergy strip = ~102px; bottom dock = ~236px in PREP, ~76px in COMBAT)
+	var top_frac := clampf(106.0 / vp_h, 0.06, 0.22)
+	var bot_frac := clampf((78.0 if in_combat else 242.0) / vp_h, 0.07, 0.36)
+	var playable_frac := maxf(0.42, 1.0 - top_frac - bot_frac)
+
+	# Z bounds on ground that MUST remain visible inside the playable gap:
+	# PREP: enemy backline (-6.6) through front bench (+8.4)
+	# COMBAT: full 6x6 combat board (-6.4 to +6.4)
+	var z_min := -6.4 if in_combat else -6.6
+	var z_max := 6.4 if in_combat else 8.4
+	var req_half_w := 6.8 if in_combat else 7.35
+	var z_mid := (z_min + z_max) * 0.5
+	var half_z := (z_max - z_min) * 0.5
+
+	# Distance needed to fit full width AND full height inside playable_frac
+	var dist_w := req_half_w / maxf(tan_h, 0.1)
+	var dist_h := ((half_z * sin_p) / playable_frac) / tan_v
+	var dist := maxf(dist_w, dist_h) * 1.04
+
+	# Shift look target so z_mid sits centered in the OPEN gap between Top Bar and Bottom Dock!
+	# Screen center is at 0.5; open gap center is at top_frac + playable_frac * 0.5.
+	var open_center_frac := top_frac + playable_frac * 0.5
+	var vertical_offset_frac := 0.5 - open_center_frac # positive when bottom dock is taller than top bar
+	var total_ground_z := (2.0 * dist * tan_v) / sin_p
+	var target_z := z_mid + vertical_offset_frac * total_ground_z
+	var target_x := 0.0
+
+	if in_combat and combat_engine:
+		var sum_pos := Vector3.ZERO
+		var alive_count := 0
+		for ent in combat_engine.get_entities():
+			if ent.is_alive:
+				sum_pos += grid_f_to_world(ent.world_pos)
+				alive_count += 1
+		if alive_count > 0:
+			var centroid := sum_pos / float(alive_count)
+			target_x = clampf(centroid.x * 0.25, -0.9, 0.9)
+			target_z += clampf(centroid.z * 0.2, -1.0, 1.0)
+
+	return {"target": Vector3(target_x, 0.0, target_z), "dist": dist}
+
+
 func _process(delta: float) -> void:
 	if camera == null:
 		return
-	var desired_target := CAM_PREP_TARGET
-	var desired_dist := CAM_PREP_DIST
-
-	if GameManager and GameManager.phase == GameManager.Phase.COMBAT:
-		desired_dist = CAM_COMBAT_DIST
-		var sum_pos := Vector3.ZERO
-		var alive_count := 0
-		if combat_engine:
-			for ent in combat_engine.get_entities():
-				if ent.is_alive:
-					sum_pos += grid_f_to_world(ent.world_pos)
-					alive_count += 1
-		if alive_count > 0:
-			var centroid := sum_pos / float(alive_count)
-			desired_target = Vector3(
-				clampf(centroid.x * 0.35, -1.1, 1.1),
-				0.0,
-				clampf(centroid.z * 0.5, -2.0, 1.4)
-			)
-		else:
-			desired_target = Vector3(0.0, 0.0, 0.0)
-
-	var t := clampf(delta * 4.2, 0.0, 1.0)
-	_cam_cur_target = _cam_cur_target.lerp(desired_target, t)
-	_cam_cur_dist = lerpf(_cam_cur_dist, desired_dist, t)
+	var in_combat := GameManager != null and GameManager.phase == GameManager.Phase.COMBAT
+	var desired := _compute_desired_camera(in_combat)
+	var t := clampf(delta * 5.0, 0.0, 1.0)
+	_cam_cur_target = _cam_cur_target.lerp(desired["target"], t)
+	_cam_cur_dist = lerpf(_cam_cur_dist, desired["dist"], t)
 	_apply_camera_transform(_cam_cur_target, _cam_cur_dist)
 
 
@@ -148,70 +182,70 @@ func get_combat_counts() -> Vector2i:
 
 
 func _setup_materials() -> void:
-	# High-contrast Chessboard alternating squares:
-	# Player Half (rows 0..2): Warm Ivory-Gold vs Rich Bronze-Walnut
+	# Rich, balanced Chessboard alternating squares (zero overexposure):
+	# Player Half (rows 0..2): Warm Sandstone vs Rich Bronze-Terracotta
 	_tile_mats_player = StandardMaterial3D.new()
-	_tile_mats_player.albedo_color = Color(0.92, 0.81, 0.64)
-	_tile_mats_player.metallic = 0.08
-	_tile_mats_player.roughness = 0.52
+	_tile_mats_player.albedo_color = Color(0.76, 0.60, 0.42)
+	_tile_mats_player.metallic = 0.06
+	_tile_mats_player.roughness = 0.72
 
 	_tile_mats_player_alt = StandardMaterial3D.new()
-	_tile_mats_player_alt.albedo_color = Color(0.58, 0.39, 0.23)
-	_tile_mats_player_alt.metallic = 0.12
-	_tile_mats_player_alt.roughness = 0.56
+	_tile_mats_player_alt.albedo_color = Color(0.50, 0.34, 0.21)
+	_tile_mats_player_alt.metallic = 0.08
+	_tile_mats_player_alt.roughness = 0.76
 
-	# Enemy Half (rows 3..5): Crisp Silver-Slate vs Deep Obsidian-Indigo
+	# Enemy Half (rows 3..5): Cool Steel-Slate vs Deep Obsidian-Indigo
 	_tile_mats_enemy = StandardMaterial3D.new()
-	_tile_mats_enemy.albedo_color = Color(0.56, 0.59, 0.72)
-	_tile_mats_enemy.metallic = 0.16
-	_tile_mats_enemy.roughness = 0.52
+	_tile_mats_enemy.albedo_color = Color(0.42, 0.46, 0.58)
+	_tile_mats_enemy.metallic = 0.12
+	_tile_mats_enemy.roughness = 0.70
 
 	_tile_mats_enemy_alt = StandardMaterial3D.new()
-	_tile_mats_enemy_alt.albedo_color = Color(0.22, 0.24, 0.34)
-	_tile_mats_enemy_alt.metallic = 0.22
-	_tile_mats_enemy_alt.roughness = 0.56
+	_tile_mats_enemy_alt.albedo_color = Color(0.22, 0.25, 0.35)
+	_tile_mats_enemy_alt.metallic = 0.14
+	_tile_mats_enemy_alt.roughness = 0.74
 
 	_tile_mat_hover = StandardMaterial3D.new()
-	_tile_mat_hover.albedo_color = Color(0.28, 0.82, 1.0)
-	_tile_mat_hover.metallic = 0.2
-	_tile_mat_hover.roughness = 0.25
+	_tile_mat_hover.albedo_color = Color(0.24, 0.74, 0.96)
+	_tile_mat_hover.metallic = 0.15
+	_tile_mat_hover.roughness = 0.35
 	_tile_mat_hover.emission_enabled = true
-	_tile_mat_hover.emission = Color(0.25, 0.85, 1.0)
-	_tile_mat_hover.emission_energy_multiplier = 0.85
+	_tile_mat_hover.emission = Color(0.22, 0.80, 1.0)
+	_tile_mat_hover.emission_energy_multiplier = 0.65
 
 	_tile_mat_valid = StandardMaterial3D.new()
-	_tile_mat_valid.albedo_color = Color(0.96, 0.82, 0.44)
-	_tile_mat_valid.metallic = 0.18
-	_tile_mat_valid.roughness = 0.42
+	_tile_mat_valid.albedo_color = Color(0.86, 0.70, 0.38)
+	_tile_mat_valid.metallic = 0.12
+	_tile_mat_valid.roughness = 0.55
 	_tile_mat_valid.emission_enabled = true
-	_tile_mat_valid.emission = Color(0.95, 0.78, 0.30)
-	_tile_mat_valid.emission_energy_multiplier = 0.35
+	_tile_mat_valid.emission = Color(0.90, 0.72, 0.28)
+	_tile_mat_valid.emission_energy_multiplier = 0.22
 
 	_bench_mat_idle = StandardMaterial3D.new()
-	_bench_mat_idle.albedo_color = Color(0.76, 0.60, 0.42)
-	_bench_mat_idle.metallic = 0.16
-	_bench_mat_idle.roughness = 0.52
+	_bench_mat_idle.albedo_color = Color(0.58, 0.43, 0.29)
+	_bench_mat_idle.metallic = 0.12
+	_bench_mat_idle.roughness = 0.68
 
 	_bench_mat_hover = StandardMaterial3D.new()
-	_bench_mat_hover.albedo_color = Color(0.98, 0.84, 0.34)
-	_bench_mat_hover.metallic = 0.3
-	_bench_mat_hover.roughness = 0.25
+	_bench_mat_hover.albedo_color = Color(0.92, 0.76, 0.30)
+	_bench_mat_hover.metallic = 0.2
+	_bench_mat_hover.roughness = 0.35
 	_bench_mat_hover.emission_enabled = true
-	_bench_mat_hover.emission = Color(1.0, 0.85, 0.25)
-	_bench_mat_hover.emission_energy_multiplier = 0.9
+	_bench_mat_hover.emission = Color(0.95, 0.80, 0.25)
+	_bench_mat_hover.emission_energy_multiplier = 0.65
 
 
 func _build_environment_deck() -> void:
 	# Surrounding warm sandstone/bronze arena courtyard floor
 	var ground := MeshInstance3D.new()
 	var ground_box := BoxMesh.new()
-	ground_box.size = Vector3(34.0, 0.6, 36.0)
+	ground_box.size = Vector3(50.0, 0.6, 50.0)
 	ground.mesh = ground_box
 	ground.position = Vector3(0.0, -0.58, 0.5)
 	var ground_mat := StandardMaterial3D.new()
-	ground_mat.albedo_color = Color(0.38, 0.27, 0.22)
-	ground_mat.metallic = 0.08
-	ground_mat.roughness = 0.85
+	ground_mat.albedo_color = Color(0.24, 0.18, 0.16)
+	ground_mat.metallic = 0.05
+	ground_mat.roughness = 0.9
 	ground.material_override = ground_mat
 	decor_root.add_child(ground)
 
@@ -224,17 +258,17 @@ func _build_environment_deck() -> void:
 	deck.mesh = deck_box
 	deck.position = Vector3(0.0, -0.26, 0.0)
 	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color(0.24, 0.16, 0.14)
-	deck_mat.metallic = 0.35
-	deck_mat.roughness = 0.5
+	deck_mat.albedo_color = Color(0.18, 0.12, 0.10)
+	deck_mat.metallic = 0.25
+	deck_mat.roughness = 0.6
 	deck.material_override = deck_mat
 	decor_root.add_child(deck)
 
-	# Ornate bronze-gold square board frame (4 raised border beams)
+	# Deep burnished bronze-gold square board frame (4 raised border beams)
 	var frame_mat := StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.84, 0.56, 0.32)
-	frame_mat.metallic = 0.32
-	frame_mat.roughness = 0.42
+	frame_mat.albedo_color = Color(0.56, 0.38, 0.22)
+	frame_mat.metallic = 0.28
+	frame_mat.roughness = 0.52
 
 	var half_w := board_w * 0.5 + 0.34
 	var half_h := board_h * 0.5 + 0.34
