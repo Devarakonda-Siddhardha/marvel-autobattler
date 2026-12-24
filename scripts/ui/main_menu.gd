@@ -320,11 +320,24 @@ func _make_codex_trait_card(tdata: Dictionary) -> PanelContainer:
 	for th in tdata.get("thresholds", []):
 		th_strs.append(str(th))
 
+	var title_row := HBoxContainer.new()
+	title_row.add_theme_constant_override("separation", 8)
+	var icon_key := "trait_" + tname.to_lower().replace("-", "")
+	var icon_path := "res://assets/ui/icons/%s.png" % icon_key
+	if ResourceLoader.exists(icon_path):
+		var tr := TextureRect.new()
+		tr.texture = load(icon_path)
+		tr.custom_minimum_size = Vector2(36, 36)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		title_row.add_child(tr)
+
 	var title := Label.new()
 	title.text = "%s   (%s)" % [tname, " / ".join(th_strs)]
 	title.add_theme_font_size_override("font_size", 18)
 	title.add_theme_color_override("font_color", tcol.lightened(0.2))
-	vbox.add_child(title)
+	title_row.add_child(title)
+	vbox.add_child(title_row)
 
 	# Marvel Rivals-style Team-Up hero portrait strip for this synergy
 	if GameData:
