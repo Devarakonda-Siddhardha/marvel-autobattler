@@ -3,13 +3,47 @@ extends Node
 var _ids: Array[String] = [
 	"iron_man", "captain_america", "thor", "hulk", "spider_man",
 	"doctor_strange", "scarlet_witch", "wolverine", "black_panther", "storm",
-	"thanos", "loki", "magneto", "doctor_doom", "ultron", "venom", "minion_drone"
+	"thanos", "loki", "magneto", "doctor_doom", "ultron", "venom", "minion_drone",
+	"blink_runner", "solar_archer", "frost_sentinel", "pyro_nova",
+	"psion_blade", "star_knight", "shadow_reaper", "titan_colossus"
 ]
+
+# Tuned [bust_y, dist, yaw_deg] framing per unit model height & headgear/weapons
+# so horns, crowns, halos, scythe/halberd peaks, and broad shoulders stay inside frame.
+const FRAMING: Dictionary = {
+	"iron_man": [1.59, 2.52, 20.0],
+	"captain_america": [1.68, 2.74, 20.0],
+	"thor": [1.78, 2.82, 20.0],
+	"hulk": [1.74, 3.36, 18.0],
+	"spider_man": [1.46, 2.30, 22.0],
+	"doctor_strange": [1.74, 2.94, 20.0],
+	"scarlet_witch": [1.55, 2.45, 20.0],
+	"wolverine": [1.50, 2.48, 22.0],
+	"black_panther": [1.58, 2.48, 22.0],
+	"storm": [1.78, 3.16, 20.0],
+	"thanos": [1.84, 3.32, 18.0],
+	"loki": [1.91, 3.48, 20.0],
+	"magneto": [1.72, 2.96, 20.0],
+	"doctor_doom": [1.66, 2.74, 20.0],
+	"ultron": [1.67, 2.70, 20.0],
+	"venom": [1.68, 3.08, 18.0],
+	"minion_drone": [0.81, 2.45, 24.0],
+	"blink_runner": [1.52, 2.40, 22.0],
+	"solar_archer": [1.60, 2.56, 20.0],
+	"frost_sentinel": [1.74, 2.92, 20.0],
+	"pyro_nova": [1.86, 3.55, 20.0],
+	"psion_blade": [1.51, 2.38, 22.0],
+	"star_knight": [1.82, 3.32, 20.0],
+	"shadow_reaper": [1.92, 3.55, 20.0],
+	"titan_colossus": [1.84, 3.66, 18.0],
+}
+
 var _idx := 0
 var _frame := 0
 var _holder: Node3D
 var _cam: Camera3D
 var _env: WorldEnvironment
+
 
 func _ready() -> void:
 	get_viewport().transparent_bg = true
@@ -18,20 +52,27 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.0, 0.0, 0.0, 0.0)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.70, 0.78, 0.94)
-	env.ambient_light_energy = 1.05
+	env.ambient_light_color = Color(0.72, 0.80, 0.96)
+	env.ambient_light_energy = 0.86
 	env.glow_enabled = false
 	_env.environment = env
 	add_child(_env)
 
 	var key := DirectionalLight3D.new()
-	key.rotation_degrees = Vector3(-28, 24, 0)
-	key.light_energy = 1.55
+	key.rotation_degrees = Vector3(-26, 26, 0)
+	key.light_color = Color(1.0, 0.97, 0.92)
+	key.light_energy = 1.32
 	add_child(key)
 
+	var fill := DirectionalLight3D.new()
+	fill.rotation_degrees = Vector3(-12, -62, 0)
+	fill.light_color = Color(0.82, 0.90, 1.0)
+	fill.light_energy = 0.48
+	add_child(fill)
+
 	var rim := DirectionalLight3D.new()
-	rim.rotation_degrees = Vector3(-16, -145, 0)
-	rim.light_color = Color(0.55, 0.88, 1.0)
+	rim.rotation_degrees = Vector3(-18, -148, 0)
+	rim.light_color = Color(0.50, 0.88, 1.0)
 	rim.light_energy = 1.35
 	add_child(rim)
 
@@ -44,49 +85,60 @@ func _ready() -> void:
 	add_child(_holder)
 	_load_current()
 
+
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for c in node.get_children():
+		var found := _find_anim_player(c)
+		if found != null:
+			return found
+	return null
+
+
 func _load_current() -> void:
 	for c in _holder.get_children():
 		c.queue_free()
 	if _idx >= _ids.size():
-		print("PORTRAITS_DONE")
+		print("PORTRAITS_DONE count=%d" % _ids.size())
 		get_tree().quit(0)
 		return
+
 	var uid: String = _ids[_idx]
+	var f: Array = FRAMING.get(uid, [1.58, 2.55, 20.0])
+	var bust_y: float = float(f[0])
+	var dist: float = float(f[1])
+	var yaw_deg: float = float(f[2])
 
 	var path := "res://assets/models/%s.glb" % uid
+	var anim_used := "none"
 	if ResourceLoader.exists(path):
 		var sc := load(path) as PackedScene
 		var inst := sc.instantiate() as Node3D
-		inst.rotation_degrees.y = 20.0
+		inst.rotation_degrees.y = yaw_deg
 		_holder.add_child(inst)
+		var ap := _find_anim_player(inst)
+		if ap != null:
+			for candidate in ["idle", "idle_loop"]:
+				if ap.has_animation(candidate):
+					ap.play(candidate)
+					ap.advance(0.30)
+					anim_used = candidate
+					break
+	print("LOAD %s anim=%s bust_y=%.2f dist=%.2f yaw=%.0f" % [uid, anim_used, bust_y, dist, yaw_deg])
 
-	var bust_y := 1.48
-	var dist := 2.25
-	if uid in ["hulk", "thanos"]:
-		bust_y = 1.80
-		dist = 2.85
-	elif uid == "loki":
-		bust_y = 1.62
-		dist = 2.60
-	elif uid in ["venom", "thor", "doctor_doom", "ultron"]:
-		bust_y = 1.60
-		dist = 2.50
-	elif uid == "spider_man":
-		bust_y = 1.42
-		dist = 2.08
-	elif uid == "minion_drone":
-		bust_y = 0.90
-		dist = 2.15
-	_cam.position = Vector3(0.0, bust_y + 0.12, dist)
+	_cam.position = Vector3(0.0, bust_y + 0.10, dist)
 	_cam.look_at(Vector3(0.0, bust_y, 0.0), Vector3.UP)
 	_frame = 0
 
+
 func _process(_delta: float) -> void:
 	_frame += 1
-	if _frame == 4 and _idx < _ids.size():
+	if _frame == 5 and _idx < _ids.size():
 		var uid: String = _ids[_idx]
 		var img := get_viewport().get_texture().get_image()
-		img.save_png("/tmp/portrait_raw_%s.png" % uid)
-		print("SAVED ", uid)
+		var out_path := "/tmp/portrait_raw_%s.png" % uid
+		img.save_png(out_path)
+		print("SAVED ", uid, " size=", img.get_width(), "x", img.get_height())
 		_idx += 1
 		_load_current()

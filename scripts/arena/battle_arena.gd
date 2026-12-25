@@ -43,6 +43,21 @@ var _tile_mat_valid: StandardMaterial3D
 var _bench_mat_idle: StandardMaterial3D
 var _bench_mat_hover: StandardMaterial3D
 
+# Theme-driven environment materials & lighting refs
+var _abyss_mat: StandardMaterial3D
+var _hull_mat: StandardMaterial3D
+var _hull_trim_mat: StandardMaterial3D
+var _deck_mat: StandardMaterial3D
+var _frame_mat: StandardMaterial3D
+var _groove_mat: StandardMaterial3D
+var _accent_glow_mat: StandardMaterial3D
+var _accent_core_mat: StandardMaterial3D
+var _accent_secondary_mat: StandardMaterial3D
+@onready var _world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
+@onready var _rim_light: DirectionalLight3D = get_node_or_null("RimLight")
+@onready var _accent_light_player: OmniLight3D = get_node_or_null("AccentGlowPlayer")
+@onready var _accent_light_enemy: OmniLight3D = get_node_or_null("AccentGlowEnemy")
+
 # Dynamic camera state
 var _cam_cur_target: Vector3 = Vector3(0.0, 0.0, 1.5)
 var _cam_cur_dist: float = 34.0
@@ -75,6 +90,7 @@ func _ready() -> void:
 	_setup_materials()
 	_build_environment_deck()
 	_build_board_and_bench()
+	_apply_arena_theme()
 	_connect_signals()
 	var init_cam := _compute_desired_camera(false)
 	_cam_cur_target = init_cam["target"]
@@ -90,6 +106,13 @@ func _ready() -> void:
 			GameManager.start_new_game()
 		else:
 			_refresh_all_prep_visuals()
+
+
+func _exit_tree() -> void:
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and dm.has_signal("customization_changed"):
+		if dm.customization_changed.is_connected(_on_customization_changed):
+			dm.customization_changed.disconnect(_on_customization_changed)
 
 
 func _compute_desired_camera(in_combat: bool) -> Dictionary:
@@ -186,7 +209,6 @@ func get_combat_counts() -> Vector2i:
 
 func _setup_materials() -> void:
 	# Rich, balanced Chessboard alternating squares (zero overexposure):
-	# Player Half (rows 0..2): Warm Sandstone vs Rich Bronze-Terracotta
 	_tile_mats_player = StandardMaterial3D.new()
 	_tile_mats_player.albedo_color = Color(0.76, 0.60, 0.42)
 	_tile_mats_player.metallic = 0.06
@@ -197,7 +219,6 @@ func _setup_materials() -> void:
 	_tile_mats_player_alt.metallic = 0.08
 	_tile_mats_player_alt.roughness = 0.76
 
-	# Enemy Half (rows 3..5): Cool Steel-Slate vs Deep Obsidian-Indigo
 	_tile_mats_enemy = StandardMaterial3D.new()
 	_tile_mats_enemy.albedo_color = Color(0.42, 0.46, 0.58)
 	_tile_mats_enemy.metallic = 0.12
@@ -222,7 +243,7 @@ func _setup_materials() -> void:
 	_tile_mat_valid.roughness = 0.55
 	_tile_mat_valid.emission_enabled = true
 	_tile_mat_valid.emission = Color(0.90, 0.72, 0.28)
-	_tile_mat_valid.emission_energy_multiplier = 0.22
+	_tile_mat_valid.emission_energy_multiplier = 0.24
 
 	_bench_mat_idle = StandardMaterial3D.new()
 	_bench_mat_idle.albedo_color = Color(0.58, 0.43, 0.29)
@@ -237,45 +258,167 @@ func _setup_materials() -> void:
 	_bench_mat_hover.emission = Color(0.95, 0.80, 0.25)
 	_bench_mat_hover.emission_energy_multiplier = 0.65
 
+	# Shared theme-controlled environment materials
+	_abyss_mat = StandardMaterial3D.new()
+	_abyss_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_abyss_mat.albedo_color = Color(0.55, 0.58, 0.72)
+
+	_hull_mat = StandardMaterial3D.new()
+	_hull_mat.albedo_color = Color(0.09, 0.12, 0.19)
+	_hull_mat.metallic = 0.65
+	_hull_mat.roughness = 0.42
+
+	_hull_trim_mat = StandardMaterial3D.new()
+	_hull_trim_mat.albedo_color = Color(0.15, 0.19, 0.28)
+	_hull_trim_mat.metallic = 0.55
+	_hull_trim_mat.roughness = 0.48
+
+	_deck_mat = StandardMaterial3D.new()
+	_deck_mat.albedo_color = Color(0.14, 0.12, 0.16)
+	_deck_mat.metallic = 0.35
+	_deck_mat.roughness = 0.55
+
+	_frame_mat = StandardMaterial3D.new()
+	_frame_mat.albedo_color = Color(0.56, 0.38, 0.22)
+	_frame_mat.metallic = 0.28
+	_frame_mat.roughness = 0.52
+
+	_groove_mat = StandardMaterial3D.new()
+	_groove_mat.albedo_color = Color(0.28, 0.19, 0.15)
+	_groove_mat.roughness = 0.8
+
+	_accent_glow_mat = StandardMaterial3D.new()
+	_accent_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_accent_glow_mat.albedo_color = Color(0.45, 0.88, 1.0)
+	_accent_glow_mat.emission_enabled = true
+	_accent_glow_mat.emission = Color(0.45, 0.88, 1.0)
+	_accent_glow_mat.emission_energy_multiplier = 2.6
+
+	_accent_core_mat = StandardMaterial3D.new()
+	_accent_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_accent_core_mat.albedo_color = Color(1.0, 0.82, 0.32)
+	_accent_core_mat.emission_enabled = true
+	_accent_core_mat.emission = Color(1.0, 0.82, 0.32)
+	_accent_core_mat.emission_energy_multiplier = 2.4
+
+	_accent_secondary_mat = StandardMaterial3D.new()
+	_accent_secondary_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_accent_secondary_mat.albedo_color = Color(0.76, 0.36, 1.0)
+	_accent_secondary_mat.emission_enabled = true
+	_accent_secondary_mat.emission = Color(0.76, 0.36, 1.0)
+	_accent_secondary_mat.emission_energy_multiplier = 2.4
+
+	_apply_arena_theme()
+
+
+func _get_active_arena_theme() -> Dictionary:
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and dm.has_method("get_arena_theme"):
+		var theme: Variant = dm.get_arena_theme()
+		if theme is Dictionary and not theme.is_empty():
+			return theme
+	return {
+		"player_tile": Color(0.76, 0.60, 0.42),
+		"player_tile_alt": Color(0.50, 0.34, 0.21),
+		"enemy_tile": Color(0.42, 0.46, 0.58),
+		"enemy_tile_alt": Color(0.22, 0.25, 0.35),
+		"bench_tile": Color(0.58, 0.43, 0.29),
+		"hull_color": Color(0.09, 0.12, 0.19),
+		"hull_trim": Color(0.15, 0.19, 0.28),
+		"accent_glow": Color(0.45, 0.88, 1.0),
+		"sky_tint": Color(0.55, 0.58, 0.72),
+		"ambient_color": Color(0.46, 0.52, 0.68),
+	}
+
+
+func _apply_arena_theme() -> void:
+	var theme := _get_active_arena_theme()
+	var p_tile := _safe_color(theme.get("player_tile", Color(0.76, 0.60, 0.42)))
+	var p_alt := _safe_color(theme.get("player_tile_alt", Color(0.50, 0.34, 0.21)))
+	var e_tile := _safe_color(theme.get("enemy_tile", Color(0.42, 0.46, 0.58)))
+	var e_alt := _safe_color(theme.get("enemy_tile_alt", Color(0.22, 0.25, 0.35)))
+	var b_tile := _safe_color(theme.get("bench_tile", Color(0.58, 0.43, 0.29)))
+	var hull_col := _safe_color(theme.get("hull_color", Color(0.09, 0.12, 0.19)))
+	var hull_trim := _safe_color(theme.get("hull_trim", Color(0.15, 0.19, 0.28)))
+	var accent := _safe_color(theme.get("accent_glow", Color(0.45, 0.88, 1.0)))
+	var sky_tint := _safe_color(theme.get("sky_tint", Color(0.55, 0.58, 0.72)))
+	var ambient := _safe_color(theme.get("ambient_color", Color(0.46, 0.52, 0.68)))
+
+	if _tile_mats_player:
+		_tile_mats_player.albedo_color = p_tile
+	if _tile_mats_player_alt:
+		_tile_mats_player_alt.albedo_color = p_alt
+	if _tile_mats_enemy:
+		_tile_mats_enemy.albedo_color = e_tile
+	if _tile_mats_enemy_alt:
+		_tile_mats_enemy_alt.albedo_color = e_alt
+	if _bench_mat_idle:
+		_bench_mat_idle.albedo_color = b_tile
+	if _tile_mat_hover:
+		_tile_mat_hover.albedo_color = accent.lerp(Color.WHITE, 0.12)
+		_tile_mat_hover.emission = accent
+	if _hull_mat:
+		_hull_mat.albedo_color = hull_col
+	if _hull_trim_mat:
+		# Keep large wings & rear bridge dark metallic titanium with a subtle trim tint
+		_hull_trim_mat.albedo_color = hull_col.lerp(hull_trim, 0.14)
+	if _deck_mat:
+		_deck_mat.albedo_color = hull_col.lerp(hull_trim, 0.18)
+	if _frame_mat:
+		# Preserve bright theme trim accent on thin chessboard frame rails, bench ledge & pylon trim
+		_frame_mat.albedo_color = b_tile.lerp(hull_trim, 0.42)
+	if _groove_mat:
+		_groove_mat.albedo_color = hull_col.lerp(p_alt, 0.45)
+	if _abyss_mat:
+		# Lift dark sky_tint values so multiplying arena_sky_bg.png doesn't crush the skyline to black
+		_abyss_mat.albedo_color = sky_tint.lerp(Color(0.88, 0.90, 1.0), 0.72)
+	if _accent_glow_mat:
+		_accent_glow_mat.albedo_color = accent
+		_accent_glow_mat.emission = accent
+	if _accent_core_mat:
+		var core_col := accent.lerp(Color(1.0, 0.88, 0.42), 0.55)
+		_accent_core_mat.albedo_color = core_col
+		_accent_core_mat.emission = core_col
+	if _accent_secondary_mat:
+		var sec_col := accent.lerp(Color(0.76, 0.38, 1.0), 0.45)
+		_accent_secondary_mat.albedo_color = sec_col
+		_accent_secondary_mat.emission = sec_col
+
+	if _world_env and _world_env.environment:
+		_world_env.environment.ambient_light_color = ambient
+		if _world_env.environment.sky and _world_env.environment.sky.sky_material is ProceduralSkyMaterial:
+			var sky_mat := _world_env.environment.sky.sky_material as ProceduralSkyMaterial
+			sky_mat.sky_top_color = sky_tint.lerp(accent, 0.14).darkened(0.18)
+			sky_mat.sky_horizon_color = sky_tint.lerp(accent, 0.34)
+			sky_mat.ground_bottom_color = sky_tint.darkened(0.28)
+			sky_mat.ground_horizon_color = sky_tint.lerp(accent, 0.22)
+	if _rim_light:
+		_rim_light.light_color = accent.lerp(Color.WHITE, 0.35)
+	if _accent_light_player:
+		_accent_light_player.light_color = accent.lerp(p_tile, 0.25)
+	if _accent_light_enemy:
+		_accent_light_enemy.light_color = accent.lerp(e_tile, 0.45)
+
+
+func _on_customization_changed() -> void:
+	_apply_arena_theme()
+	_update_tile_highlights()
+
 
 func _build_environment_deck() -> void:
-	# Deep cosmic nebula & skyline backdrop far below/behind the floating Helicarrier deck
+	# Deep cosmic nebula & skyline backdrop far below/behind the floating Skyforge deck
 	var abyss := MeshInstance3D.new()
 	var abyss_quad := PlaneMesh.new()
 	abyss_quad.size = Vector2(78.0, 52.0)
 	abyss.mesh = abyss_quad
 	abyss.position = Vector3(0.0, -4.2, -3.5)
-	var abyss_mat := StandardMaterial3D.new()
-	abyss_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	abyss_mat.albedo_color = Color(0.55, 0.58, 0.72)
 	if ResourceLoader.exists("res://assets/ui/arena_sky_bg.png"):
-		abyss_mat.albedo_texture = load("res://assets/ui/arena_sky_bg.png")
-	abyss.material_override = abyss_mat
+		_abyss_mat.albedo_texture = load("res://assets/ui/arena_sky_bg.png")
+	abyss.material_override = _abyss_mat
 	decor_root.add_child(abyss)
 
-	# Glowing cosmic nebula starfield dots floating around the Helicarrier deck
-	var star_cyan := StandardMaterial3D.new()
-	star_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_cyan.albedo_color = Color(0.45, 0.88, 1.0)
-	star_cyan.emission_enabled = true
-	star_cyan.emission = Color(0.45, 0.88, 1.0)
-	star_cyan.emission_energy_multiplier = 2.6
-
-	var star_gold := StandardMaterial3D.new()
-	star_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_gold.albedo_color = Color(1.0, 0.82, 0.32)
-	star_gold.emission_enabled = true
-	star_gold.emission = Color(1.0, 0.82, 0.32)
-	star_gold.emission_energy_multiplier = 2.4
-
-	var star_violet := StandardMaterial3D.new()
-	star_violet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	star_violet.albedo_color = Color(0.76, 0.36, 1.0)
-	star_violet.emission_enabled = true
-	star_violet.emission = Color(0.76, 0.36, 1.0)
-	star_violet.emission_energy_multiplier = 2.4
-
-	var star_mats := [star_cyan, star_gold, star_violet]
+	# Glowing cosmic nebula starfield dots floating around the Skyforge deck
+	var star_mats := [_accent_glow_mat, _accent_core_mat, _accent_secondary_mat]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 202604
 	for i in range(65):
@@ -294,35 +437,25 @@ func _build_environment_deck() -> void:
 		decor_root.add_child(st)
 
 	# Stepped Dark Titanium Skyforge Flight Deck surrounding the chessboard
-	var hull_mat := StandardMaterial3D.new()
-	hull_mat.albedo_color = Color(0.09, 0.12, 0.19)
-	hull_mat.metallic = 0.65
-	hull_mat.roughness = 0.42
-
-	var hull_trim_mat := StandardMaterial3D.new()
-	hull_trim_mat.albedo_color = Color(0.15, 0.19, 0.28)
-	hull_trim_mat.metallic = 0.55
-	hull_trim_mat.roughness = 0.48
-
 	var main_hull := MeshInstance3D.new()
 	var mh_box := BoxMesh.new()
 	mh_box.size = Vector3(19.6, 0.7, 21.0)
 	main_hull.mesh = mh_box
 	main_hull.position = Vector3(0.0, -0.78, 0.6)
-	main_hull.material_override = hull_mat
+	main_hull.material_override = _hull_mat
 	decor_root.add_child(main_hull)
 
-	# Flanking Helicarrier Wing Decks (left & right) with glowing cyan Arc-Reactor Turbines!
+	# Flanking Skyforge Wing Decks (left & right) with glowing core turbines
 	for side in [-1.0, 1.0]:
 		var wing := MeshInstance3D.new()
 		var wbox := BoxMesh.new()
 		wbox.size = Vector3(7.2, 0.45, 16.5)
 		wing.mesh = wbox
 		wing.position = Vector3(side * 12.2, -0.95, 0.2)
-		wing.material_override = hull_trim_mat
+		wing.material_override = _hull_trim_mat
 		decor_root.add_child(wing)
 
-		# 2 Glowing Arc-Reactor Helicarrier Turbines per wing
+		# 2 Glowing Core Turbines per wing
 		for tz in [-4.2, 4.6]:
 			var turb_ring := MeshInstance3D.new()
 			var tor := TorusMesh.new()
@@ -332,7 +465,7 @@ func _build_environment_deck() -> void:
 			tor.ring_segments = 10
 			turb_ring.mesh = tor
 			turb_ring.position = Vector3(side * 12.2, -0.68, tz)
-			turb_ring.material_override = hull_mat
+			turb_ring.material_override = _hull_mat
 			decor_root.add_child(turb_ring)
 
 			var glow_ring := MeshInstance3D.new()
@@ -343,7 +476,7 @@ func _build_environment_deck() -> void:
 			gtor.ring_segments = 8
 			glow_ring.mesh = gtor
 			glow_ring.position = Vector3(side * 12.2, -0.64, tz)
-			glow_ring.material_override = star_cyan
+			glow_ring.material_override = _accent_glow_mat
 			decor_root.add_child(glow_ring)
 
 			var core := MeshInstance3D.new()
@@ -353,25 +486,25 @@ func _build_environment_deck() -> void:
 			ccyl.height = 0.14
 			core.mesh = ccyl
 			core.position = Vector3(side * 12.2, -0.66, tz)
-			core.material_override = star_gold
+			core.material_override = _accent_core_mat
 			decor_root.add_child(core)
 
-		# Glowing Stark cyan energy conduit strips along hull sides
+		# Glowing energy conduit edge strips along hull sides
 		var conduit := MeshInstance3D.new()
 		var cbox := BoxMesh.new()
 		cbox.size = Vector3(0.18, 0.08, 19.8)
 		conduit.mesh = cbox
 		conduit.position = Vector3(side * 9.3, -0.40, 0.6)
-		conduit.material_override = star_cyan
+		conduit.material_override = _accent_glow_mat
 		decor_root.add_child(conduit)
 
-	# Glowing Bifrost / Sanctum Energy Runway Bridge behind the enemy half (top of screen!)
+	# Glowing Starway Energy Runway Bridge behind the enemy half (top of screen!)
 	var bridge := MeshInstance3D.new()
 	var br_box := BoxMesh.new()
 	br_box.size = Vector3(9.0, 0.35, 9.0)
 	bridge.mesh = br_box
 	bridge.position = Vector3(0.0, -0.82, -13.5)
-	bridge.material_override = hull_trim_mat
+	bridge.material_override = _hull_trim_mat
 	decor_root.add_child(bridge)
 
 	for bx in [-3.8, 0.0, 3.8]:
@@ -380,7 +513,7 @@ func _build_environment_deck() -> void:
 		sbox.size = Vector3(0.16, 0.08, 8.6)
 		strip.mesh = sbox
 		strip.position = Vector3(bx, -0.60, -13.5)
-		strip.material_override = star_gold if bx == 0.0 else star_violet
+		strip.material_override = _accent_core_mat if bx == 0.0 else _accent_secondary_mat
 		decor_root.add_child(strip)
 
 	# Raised tactile tabletop chessboard base
@@ -391,19 +524,10 @@ func _build_environment_deck() -> void:
 	deck_box.size = Vector3(board_w + 1.1, 0.44, board_h + 1.1)
 	deck.mesh = deck_box
 	deck.position = Vector3(0.0, -0.26, 0.0)
-	var deck_mat := StandardMaterial3D.new()
-	deck_mat.albedo_color = Color(0.14, 0.12, 0.16)
-	deck_mat.metallic = 0.35
-	deck_mat.roughness = 0.55
-	deck.material_override = deck_mat
+	deck.material_override = _deck_mat
 	decor_root.add_child(deck)
 
-	# Deep burnished bronze-gold square chessboard frame (4 raised border beams)
-	var frame_mat := StandardMaterial3D.new()
-	frame_mat.albedo_color = Color(0.56, 0.38, 0.22)
-	frame_mat.metallic = 0.28
-	frame_mat.roughness = 0.52
-
+	# Sculpted square chessboard frame (4 raised border beams)
 	var half_w := board_w * 0.5 + 0.34
 	var half_h := board_h * 0.5 + 0.34
 	for side in [-1.0, 1.0]:
@@ -412,7 +536,7 @@ func _build_environment_deck() -> void:
 		sr_box.size = Vector3(0.56, 0.22, board_h + 1.24)
 		side_rail.mesh = sr_box
 		side_rail.position = Vector3(side * half_w, 0.04, 0.0)
-		side_rail.material_override = frame_mat
+		side_rail.material_override = _frame_mat
 		decor_root.add_child(side_rail)
 
 		var tb_rail := MeshInstance3D.new()
@@ -420,16 +544,16 @@ func _build_environment_deck() -> void:
 		tb_box.size = Vector3(board_w + 1.24, 0.22, 0.56)
 		tb_rail.mesh = tb_box
 		tb_rail.position = Vector3(0.0, 0.04, side * half_h)
-		tb_rail.material_override = frame_mat
+		tb_rail.material_override = _frame_mat
 		decor_root.add_child(tb_rail)
 
-	# Center glowing gold tactical divider line between player rows (0..2) and enemy rows (3..5)
+	# Center glowing tactical divider line between player rows (0..2) and enemy rows (3..5)
 	var divider := MeshInstance3D.new()
 	var div_box := BoxMesh.new()
 	div_box.size = Vector3(board_w + 0.1, 0.05, 0.09)
 	divider.mesh = div_box
 	divider.position = Vector3(0.0, 0.025, 0.0)
-	divider.material_override = star_gold
+	divider.material_override = _accent_core_mat
 	decor_root.add_child(divider)
 
 	# Ornate Front Bench Ledge Rail right below the chessboard
@@ -438,10 +562,10 @@ func _build_environment_deck() -> void:
 	ledge_box.size = Vector3(BENCH_SLOTS * BENCH_SPACING + 0.8, 0.36, 1.72)
 	bench_ledge.mesh = ledge_box
 	bench_ledge.position = Vector3(0.0, -0.18, BENCH_Z)
-	bench_ledge.material_override = frame_mat
+	bench_ledge.material_override = _frame_mat
 	decor_root.add_child(bench_ledge)
 
-	# 4 Corner Helicarrier / Stark Pylons (using Bob arena_pedestal.glb)
+	# 4 Corner Skyforge Pylons (using arena_pedestal.glb) + glowing theme crystals
 	var pedestal_scene: PackedScene = null
 	if ResourceLoader.exists("res://assets/models/arena_pedestal.glb"):
 		var res := load("res://assets/models/arena_pedestal.glb")
@@ -460,15 +584,37 @@ func _build_environment_deck() -> void:
 			if p is Node3D:
 				p.position = pos
 				p.scale = Vector3.ONE * 1.0
+				_apply_pedestal_theme_mats(p)
 				decor_root.add_child(p)
+		# Floating themed pylon crystal above each corner pedestal
+		var crystal := MeshInstance3D.new()
+		var cmesh := SphereMesh.new()
+		cmesh.radius = 0.28
+		cmesh.height = 0.72
+		cmesh.radial_segments = 4
+		cmesh.rings = 2
+		crystal.mesh = cmesh
+		crystal.position = pos + Vector3(0.0, 2.95, 0.0)
+		crystal.material_override = _accent_glow_mat
+		decor_root.add_child(crystal)
+
+
+func _apply_pedestal_theme_mats(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mi := node as MeshInstance3D
+		var lower := mi.name.to_lower()
+		if "conduit" in lower or "neon" in lower or "crystal" in lower:
+			mi.material_override = _accent_glow_mat
+		elif "trim" in lower or "gold" in lower:
+			mi.material_override = _frame_mat
+		elif "pillar" in lower or "body" in lower:
+			mi.material_override = _hull_mat
+	for child in node.get_children():
+		_apply_pedestal_theme_mats(child)
 
 
 func _build_board_and_bench() -> void:
 	# 6x6 crisp square checkerboard tactical tiles
-	var groove_mat := StandardMaterial3D.new()
-	groove_mat.albedo_color = Color(0.28, 0.19, 0.15)
-	groove_mat.roughness = 0.8
-
 	for row in range(BOARD_ROWS):
 		for col in range(BOARD_COLS):
 			var gp := Vector2i(col, row)
@@ -491,7 +637,7 @@ func _build_board_and_bench() -> void:
 			inlay.mesh = ring
 			inlay.position = grid_to_world(gp) + Vector3(0.0, 0.015, 0.0)
 			inlay.scale = Vector3(1.0, 0.25, 1.0)
-			inlay.material_override = groove_mat
+			inlay.material_override = _groove_mat
 			decor_root.add_child(inlay)
 
 	# 8 Bench pads along front ledge
@@ -520,6 +666,11 @@ func _connect_signals() -> void:
 		GameManager.bench_updated.connect(_on_board_or_bench_updated)
 		GameManager.round_changed.connect(_on_round_changed)
 		GameManager.unit_merged.connect(_on_unit_merged)
+
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and dm.has_signal("customization_changed"):
+		if not dm.customization_changed.is_connected(_on_customization_changed):
+			dm.customization_changed.connect(_on_customization_changed)
 
 	if combat_engine:
 		combat_engine.combat_started.connect(_on_combat_started)
@@ -1247,4 +1398,8 @@ var _shake: float = 0.0
 
 
 func add_shake(amount: float) -> void:
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and "camera_shake" in dm and not dm.camera_shake:
+		_shake = 0.0
+		return
 	_shake = clampf(maxf(_shake, amount), 0.0, 1.0)

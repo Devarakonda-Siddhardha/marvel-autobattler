@@ -19,6 +19,7 @@ config/icon="res://assets/ui/app_icon.png"
 [autoload]
 
 GameData="*res://scripts/core/game_data.gd"
+DeckManager="*res://scripts/core/deck_manager.gd"
 GameManager="*res://scripts/core/game_manager.gd"
 AudioManager="*res://scripts/audio/audio_manager.gd"
 

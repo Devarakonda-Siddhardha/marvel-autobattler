@@ -14,6 +14,7 @@ var _selected_unit_info: Dictionary = {}
 
 # Top Bar
 var _top_panel: PanelContainer
+var _commander_emblem_rect: TextureRect
 var _round_label: Label
 var _wave_label: Label
 var _phase_badge: Label
@@ -79,7 +80,11 @@ func _ready() -> void:
 	_build_ui()
 	_connect_game_manager()
 	_sync_all_from_state()
+	_sync_commander_badge()
 	_update_responsive_margins()
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm != null and dm.has_signal("customization_changed") and not dm.customization_changed.is_connected(_sync_commander_badge):
+		dm.customization_changed.connect(_sync_commander_badge)
 	if get_viewport() != null:
 		get_viewport().size_changed.connect(_update_responsive_margins)
 
@@ -87,8 +92,9 @@ func _ready() -> void:
 func _update_responsive_margins() -> void:
 	if get_viewport() == null:
 		return
-	var vp_w := get_viewport().get_visible_rect().size.x
-	var side_margin := maxf(6.0, (vp_w - 780.0) * 0.5)
+	var vp_size := get_viewport().get_visible_rect().size
+	var is_portrait := vp_size.y > vp_size.x
+	var side_margin := 10.0 if is_portrait else maxf(10.0, (vp_size.x - 960.0) * 0.5)
 	for panel in [_top_panel, _synergy_panel, _shop_dock, _combat_bar, _sell_overlay]:
 		if panel != null:
 			panel.offset_left = side_margin
@@ -234,14 +240,24 @@ func _build_top_bar(parent: Control) -> void:
 	hbox.add_theme_constant_override("separation", 8)
 	_top_panel.add_child(hbox)
 
+	# Commander emblem icon (hidden cleanly if DeckManager absent or icon missing)
+	_commander_emblem_rect = TextureRect.new()
+	_commander_emblem_rect.custom_minimum_size = Vector2(26, 26)
+	_commander_emblem_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_commander_emblem_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_commander_emblem_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_commander_emblem_rect.visible = false
+	hbox.add_child(_commander_emblem_rect)
+
 	# Wave & Round (compact left)
 	var round_box := VBoxContainer.new()
-	round_box.custom_minimum_size = Vector2(126, 0)
+	round_box.custom_minimum_size = Vector2(176, 0)
 	round_box.add_theme_constant_override("separation", -2)
 	_wave_label = Label.new()
-	_wave_label.text = "AIM Patrol"
+	_wave_label.text = "Recon Patrol"
 	_wave_label.clip_text = true
-	_wave_label.custom_minimum_size = Vector2(126, 0)
+	_wave_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_wave_label.custom_minimum_size = Vector2(176, 0)
 	_wave_label.add_theme_font_size_override("font_size", 13)
 	_wave_label.add_theme_color_override("font_color", Color(1.0, 0.96, 0.85))
 	round_box.add_child(_wave_label)
@@ -254,7 +270,7 @@ func _build_top_bar(parent: Control) -> void:
 
 	# Phase + Timer + Streak
 	var phase_col := VBoxContainer.new()
-	phase_col.custom_minimum_size = Vector2(72, 0)
+	phase_col.custom_minimum_size = Vector2(84, 0)
 	phase_col.add_theme_constant_override("separation", -2)
 	var phase_row := HBoxContainer.new()
 	phase_row.add_theme_constant_override("separation", 4)
@@ -756,9 +772,9 @@ func _create_shop_card(slot_idx: int) -> Dictionary:
 	# Bottom dark scrim for ultra-crisp hero name & trait tags
 	var scrim := ColorRect.new()
 	scrim.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	scrim.offset_top = -42
+	scrim.offset_top = -50
 	scrim.offset_bottom = 0
-	scrim.color = Color(0.03, 0.05, 0.11, 0.86)
+	scrim.color = Color(0.03, 0.05, 0.11, 0.88)
 	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_root.add_child(scrim)
 
@@ -774,6 +790,7 @@ func _create_shop_card(slot_idx: int) -> Dictionary:
 
 	var name_lbl := Label.new()
 	name_lbl.clip_text = true
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_size_override("font_size", 12)
 	name_lbl.add_theme_color_override("font_color", Color.WHITE)
@@ -783,10 +800,13 @@ func _create_shop_card(slot_idx: int) -> Dictionary:
 	text_box.add_child(name_lbl)
 
 	var traits_lbl := Label.new()
+	traits_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	traits_lbl.max_lines_visible = 2
 	traits_lbl.clip_text = true
+	traits_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	traits_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	traits_lbl.add_theme_font_size_override("font_size", 10)
-	traits_lbl.add_theme_color_override("font_color", Color(0.58, 0.86, 1.0))
+	traits_lbl.add_theme_font_size_override("font_size", 9)
+	traits_lbl.add_theme_color_override("font_color", Color(0.62, 0.88, 1.0))
 	traits_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_box.add_child(traits_lbl)
 
@@ -1388,8 +1408,28 @@ func _build_speech_bubble(parent: Control) -> void:
 		am.voice_line.connect(_on_voice_line)
 
 
+func _sync_commander_badge() -> void:
+	if _commander_emblem_rect == null:
+		return
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm == null:
+		_commander_emblem_rect.visible = false
+		return
+	var emblem_name := String(dm.commander_emblem)
+	var tex := _load_icon(emblem_name)
+	if tex != null:
+		_commander_emblem_rect.texture = tex
+		_commander_emblem_rect.tooltip_text = String(dm.commander_name)
+		_commander_emblem_rect.visible = true
+	else:
+		_commander_emblem_rect.visible = false
+
+
 func _on_voice_line(unit_id: String, text: String) -> void:
 	if _bubble == null:
+		return
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm != null and not bool(dm.speech_bubbles):
 		return
 	var data: Dictionary = GameData.get_unit(unit_id)
 	_bubble_name.text = String(data.get("name", unit_id)).to_upper()

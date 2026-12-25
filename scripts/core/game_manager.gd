@@ -93,11 +93,13 @@ func start_new_game() -> void:
 	win_streak = 0
 	loss_streak = 0
 	shop_locked = false
-	combat_speed = 1.0
+	var dm: Node = get_node_or_null("/root/DeckManager")
+	combat_speed = clampf(float(dm.default_speed), 1.0, 2.0) if dm != null else 1.0
 	_round_end_timer = 0.0
 
-	# Grant a starter hero on the board so the player can jump straight into battle or expand
-	var starter: Dictionary = _create_unit_instance("spider_man", 1, "board", -1, Vector2i(2, 1))
+	# Grant a starter hero from the active deck so the player can jump straight into battle or expand
+	var starter_id: String = _pick_starter_unit_id(dm)
+	var starter: Dictionary = _create_unit_instance(starter_id, 1, "board", -1, Vector2i(2, 1))
 	board[Vector2i(2, 1)] = starter
 
 	_recalculate_synergies()
@@ -111,6 +113,19 @@ func start_new_game() -> void:
 	shop_updated.emit(shop_slots, shop_locked)
 	combat_speed_changed.emit(combat_speed)
 	notification_pushed.emit("Assemble your squad! Round 1 Prep.", Color("#74B9FF"))
+
+
+func _pick_starter_unit_id(dm: Node) -> String:
+	if dm != null:
+		var tier1: Array[String] = dm.get_active_pool_by_cost(1)
+		if "spider_man" in tier1:
+			return "spider_man"
+		if not tier1.is_empty():
+			return tier1[0]
+		var full_pool: Array[String] = dm.get_active_pool_ids()
+		if not full_pool.is_empty():
+			return full_pool[0]
+	return "spider_man"
 
 
 func _set_phase(new_phase: Phase) -> void:
@@ -172,12 +187,37 @@ func get_sell_value(unit_inst: Dictionary) -> int:
 
 func _roll_shop_internal() -> void:
 	var odds: Array = GameData.get_shop_odds(level)
+	var dm: Node = get_node_or_null("/root/DeckManager")
 	for i in range(SHOP_SIZE):
 		var cost_tier: int = _pick_cost_tier(odds)
-		var pool: Array[String] = GameData.get_units_by_cost(cost_tier)
-		if pool.is_empty():
-			pool = GameData.get_shop_unit_ids()
+		var pool: Array[String] = _get_shop_pool_for_cost(dm, cost_tier)
 		shop_slots[i] = pool[randi() % pool.size()]
+
+
+func _get_shop_pool_for_cost(dm: Node, cost_tier: int) -> Array[String]:
+	if dm != null:
+		var exact: Array[String] = dm.get_active_pool_by_cost(cost_tier)
+		if not exact.is_empty():
+			return exact
+		for dist in range(1, 5):
+			var lower: int = cost_tier - dist
+			if lower >= 1:
+				var lower_pool: Array[String] = dm.get_active_pool_by_cost(lower)
+				if not lower_pool.is_empty():
+					return lower_pool
+			var higher: int = cost_tier + dist
+			if higher <= 5:
+				var higher_pool: Array[String] = dm.get_active_pool_by_cost(higher)
+				if not higher_pool.is_empty():
+					return higher_pool
+		var active_full: Array[String] = dm.get_active_pool_ids()
+		if not active_full.is_empty():
+			return active_full
+
+	var fallback: Array[String] = GameData.get_units_by_cost(cost_tier)
+	if fallback.is_empty():
+		fallback = GameData.get_shop_unit_ids()
+	return fallback
 
 
 func _pick_cost_tier(odds: Array) -> int:

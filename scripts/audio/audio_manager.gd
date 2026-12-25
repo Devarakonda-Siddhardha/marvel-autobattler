@@ -55,6 +55,14 @@ const ABILITY_SFX_MAP := {
 	"web_snare": "hit_energy",
 	"berserk_slash": "hit_melee",
 	"symbiote_bite": "hit_melee",
+	"speed_blitz": "hit_energy",
+	"arrow_volley": "hit_energy",
+	"frost_nova": "ability_mystic",
+	"solar_nova": "ability_beam",
+	"psion_blink": "hit_melee",
+	"starfall_aegis": "ability_slam",
+	"soul_siphon": "ability_mystic",
+	"orbital_strike": "ability_snap",
 }
 
 var _bgm_streams: Dictionary = {}

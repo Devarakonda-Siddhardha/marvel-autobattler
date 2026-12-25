@@ -15,6 +15,7 @@ var _model_pivot: Node3D
 var _model_root: Node3D
 var _anim_player: AnimationPlayer = null
 var _team_ring: MeshInstance3D
+var _team_ring_mat: StandardMaterial3D
 var _aura_ring: MeshInstance3D
 var _select_ring: MeshInstance3D
 
@@ -33,6 +34,7 @@ var _bob_phase: float = 0.0
 var _is_ko: bool = false
 var _is_stunned: bool = false
 var _is_dragging: bool = false
+var _is_moving: bool = false
 var _lunge_tween: Tween = null
 var _flash_tween: Tween = null
 var _overlay_tween: Tween = null
@@ -50,6 +52,13 @@ func _init() -> void:
 	_bob_phase = randf() * TAU
 
 
+func _exit_tree() -> void:
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and dm.has_signal("customization_changed"):
+		if dm.customization_changed.is_connected(_on_customization_changed):
+			dm.customization_changed.disconnect(_on_customization_changed)
+
+
 func setup(p_uid: int, p_unit_id: String, p_star: int, p_team: int, p_data: Dictionary) -> void:
 	uid = p_uid
 	unit_id = p_unit_id
@@ -62,12 +71,38 @@ func setup(p_uid: int, p_unit_id: String, p_star: int, p_team: int, p_data: Dict
 	_build_overhead_ui()
 	set_star(star)
 
+	if team == 0:
+		var dm := get_node_or_null("/root/DeckManager")
+		if dm and dm.has_signal("customization_changed"):
+			if not dm.customization_changed.is_connected(_on_customization_changed):
+				dm.customization_changed.connect(_on_customization_changed)
+
 	# Default facing: player units face -Z (toward enemy rows 3..5), enemies face +Z (toward player rows 0..2)
 	if team == 0:
 		_model_pivot.rotation.y = PI
 	else:
 		_model_pivot.rotation.y = 0.0
 	call_deferred("play_spawn_pop")
+
+
+func _get_player_aura_color() -> Color:
+	var dm := get_node_or_null("/root/DeckManager")
+	if dm and dm.has_method("get_aura_color"):
+		var c: Color = dm.get_aura_color()
+		return Color(c.r, c.g, c.b, 0.88)
+	return Color(0.18, 0.85, 1.0, 0.88)
+
+
+func refresh_aura_color() -> void:
+	if team != 0 or _team_ring_mat == null:
+		return
+	var ring_color := _get_player_aura_color()
+	_team_ring_mat.albedo_color = ring_color
+	_team_ring_mat.emission = Color(ring_color.r, ring_color.g, ring_color.b, 1.0)
+
+
+func _on_customization_changed() -> void:
+	refresh_aura_color()
 
 
 func _build_base_rings() -> void:
@@ -80,9 +115,9 @@ func _build_base_rings() -> void:
 	torus.ring_segments = 8
 	_team_ring.mesh = torus
 	_team_ring.position.y = 0.04
-	var ring_color := Color(0.18, 0.85, 1.0, 0.88) if team == 0 else Color(1.0, 0.25, 0.3, 0.88)
-	var mat := _make_emissive_mat(ring_color, 1.8)
-	_team_ring.material_override = mat
+	var ring_color := _get_player_aura_color() if team == 0 else Color(1.0, 0.25, 0.3, 0.88)
+	_team_ring_mat = _make_emissive_mat(ring_color, 1.8)
+	_team_ring.material_override = _team_ring_mat
 	add_child(_team_ring)
 
 	# Golden aura ring for 2-star / 3-star units
@@ -133,6 +168,13 @@ func _build_model() -> void:
 		_normalize_loaded_model(_model_root)
 		_anim_player = _find_animation_player(_model_root)
 		if _anim_player != null:
+			for anim_name in _anim_player.get_animation_list():
+				if "loop" in String(anim_name).to_lower():
+					var anim := _anim_player.get_animation(anim_name)
+					if anim != null:
+						anim.loop_mode = Animation.LOOP_LINEAR
+			if not _anim_player.animation_finished.is_connected(_on_animation_finished):
+				_anim_player.animation_finished.connect(_on_animation_finished)
 			_play_clip_if_exists(["idle_loop", "idle", "Idle", "IDLE"])
 	else:
 		_model_root = _build_fallback_mesh()
@@ -147,10 +189,20 @@ func _normalize_loaded_model(root: Node3D) -> void:
 	var aabb := _compute_hierarchy_aabb(root)
 	if aabb.size.y > 0.001:
 		var target_h := 2.0
-		if unit_id in ["hulk", "thanos"]:
+		if unit_id == "titan_colossus":
+			target_h = 2.40
+		elif unit_id in ["hulk", "thanos"]:
 			target_h = 2.35
-		elif unit_id in ["venom", "thor"]:
+		elif unit_id == "star_knight":
+			target_h = 2.20
+		elif unit_id in ["venom", "thor", "shadow_reaper"]:
 			target_h = 2.15
+		elif unit_id == "frost_sentinel":
+			target_h = 2.10
+		elif unit_id == "pyro_nova":
+			target_h = 2.0
+		elif unit_id in ["blink_runner", "psion_blade", "solar_archer"]:
+			target_h = 1.88
 		elif unit_id == "minion_drone":
 			target_h = 1.45
 		elif unit_id in ["spider_man", "wolverine"]:
@@ -367,7 +419,7 @@ func set_star(new_star: int) -> void:
 	if _model_pivot:
 		_model_pivot.scale = Vector3.ONE * _base_scale
 	if _overhead_root:
-		var extra_h := 0.35 if unit_id in ["hulk", "thanos"] else 0.0
+		var extra_h := 0.35 if unit_id in ["hulk", "thanos", "titan_colossus"] else (0.18 if unit_id == "star_knight" else 0.0)
 		_overhead_root.position.y = (2.45 + extra_h) * _base_scale
 
 
@@ -424,11 +476,13 @@ func set_bars_visible(show_bars: bool) -> void:
 
 
 func set_moving(moving: bool) -> void:
+	_is_moving = moving
 	if _is_ko or _anim_player == null:
 		return
-	var target_clips: Array = ["walk_loop", "walk", "Walk"] if moving else ["idle_loop", "idle", "Idle"]
-	var cur := _anim_player.current_animation
-	if cur == "attack" and _anim_player.is_playing():
+	var target_clips: Array = ["walk_loop", "walk", "Walk"] if moving else ["idle_loop", "idle", "Idle", "IDLE"]
+	var cur := String(_anim_player.current_animation)
+	var cur_lower := cur.to_lower()
+	if _anim_player.is_playing() and cur_lower in ["attack", "cast", "ability", "ult", "punch", "slash"]:
 		return
 	for n in target_clips:
 		if _anim_player.has_animation(n):
@@ -613,11 +667,24 @@ func _find_animation_player(node: Node) -> AnimationPlayer:
 	return null
 
 
+func _on_animation_finished(anim_name: StringName) -> void:
+	if _is_ko or _anim_player == null:
+		return
+	var lower := String(anim_name).to_lower()
+	if lower in ["attack", "cast", "ability", "ult", "punch", "slash"]:
+		if _is_moving:
+			_play_clip_if_exists(["walk_loop", "walk", "Walk"])
+		else:
+			_play_clip_if_exists(["idle_loop", "idle", "Idle", "IDLE"])
+
+
 func _play_clip_if_exists(names: Array[String]) -> void:
 	if _anim_player == null:
 		return
 	for n in names:
 		if _anim_player.has_animation(n):
+			if not ("loop" in n.to_lower()) and String(_anim_player.current_animation) == n:
+				_anim_player.stop()
 			_anim_player.play(n)
 			return
 

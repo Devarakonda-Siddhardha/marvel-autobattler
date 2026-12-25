@@ -14,6 +14,16 @@ func _assert(cond: bool, msg: String) -> void:
 		_failures.append(msg)
 
 
+func _find_anim_player(node: Node) -> AnimationPlayer:
+	if node is AnimationPlayer:
+		return node as AnimationPlayer
+	for c in node.get_children():
+		var found := _find_anim_player(c)
+		if found != null:
+			return found
+	return null
+
+
 func _ready() -> void:
 	call_deferred("_run_all")
 
@@ -21,24 +31,26 @@ func _ready() -> void:
 func _run_all() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core_only := "--core-only" in args
-	print("=== MARVEL AUTOBATTLER HEADLESS VERIFICATION (core_only=%s) ===" % str(core_only))
+	print("=== SKYFORGE TACTICS HEADLESS VERIFICATION (core_only=%s) ===" % str(core_only))
 
 	var gd = get_node_or_null("/root/GameData")
+	var dm = get_node_or_null("/root/DeckManager")
 	var gm = get_node_or_null("/root/GameManager")
 	var am = get_node_or_null("/root/AudioManager")
 
 	_assert(gd != null, "Autoload GameData exists")
+	_assert(dm != null, "Autoload DeckManager exists")
 	_assert(gm != null, "Autoload GameManager exists")
 	_assert(am != null, "Autoload AudioManager exists")
 
-	if gd == null or gm == null or am == null:
+	if gd == null or dm == null or gm == null or am == null:
 		_finish()
 		return
 
-	# 1. Roster & Asset Path Verification
+	# 1. Roster, Portrait PNGs, GLB PackedScenes & AnimationPlayer Verification
 	var shop_ids: Array = gd.get_shop_unit_ids()
-	_assert(shop_ids.size() == 16, "GameData has 16 playable shop units (got %d)" % shop_ids.size())
-	_assert(gd.UNITS.size() >= 17, "GameData.UNITS has >= 17 entries including minion_drone (got %d)" % gd.UNITS.size())
+	_assert(shop_ids.size() == 24, "GameData has 24 playable shop units (got %d)" % shop_ids.size())
+	_assert(gd.UNITS.size() == 25, "GameData.UNITS has 25 total units including minion_drone (got %d)" % gd.UNITS.size())
 	_assert(gd.UNITS.has("minion_drone"), "GameData.UNITS includes minion_drone")
 
 	var missing_portraits: Array[String] = []
@@ -52,34 +64,135 @@ func _run_all() -> void:
 		if not FileAccess.file_exists(mpath):
 			missing_models.append(mpath)
 
-	_assert(missing_portraits.is_empty(), "All %d roster unit portrait_path files exist (missing: %s)" % [gd.UNITS.size(), str(missing_portraits)])
+	_assert(missing_portraits.is_empty(), "All %d roster portrait PNGs exist (missing: %s)" % [gd.UNITS.size(), str(missing_portraits)])
+	_assert(FileAccess.file_exists("res://assets/ui/title_bg.png"), "assets/ui/title_bg.png exists")
+
 	if not core_only:
 		_assert(missing_models.is_empty(), "All %d roster unit model_path GLBs exist (missing: %s)" % [gd.UNITS.size(), str(missing_models)])
 		var failed_glb_loads: Array[String] = []
+		var anim_issues: Array[String] = []
 		var all_glbs: Array[String] = [
 			"res://assets/models/arena_tile.glb",
 			"res://assets/models/arena_pedestal.glb",
 		]
 		for uid in gd.UNITS.keys():
 			all_glbs.append(gd.UNITS[uid].get("model_path", ""))
+
 		for gpath in all_glbs:
 			var res = ResourceLoader.load(gpath)
 			if res == null or not (res is PackedScene):
 				failed_glb_loads.append(gpath)
-		_assert(failed_glb_loads.is_empty(), "All %d GLB models import & load as PackedScene in Godot (failed: %s)" % [all_glbs.size(), str(failed_glb_loads)])
+				continue
+			if gpath.ends_with("arena_tile.glb") or gpath.ends_with("arena_pedestal.glb"):
+				continue
+			var inst: Node = (res as PackedScene).instantiate()
+			var ap := _find_anim_player(inst)
+			if ap == null:
+				anim_issues.append("%s:missing_AnimationPlayer" % gpath)
+			else:
+				var anim_list: PackedStringArray = ap.get_animation_list()
+				var missing_clips: Array[String] = []
+				var req_groups := [
+					["idle", "idle_loop"],
+					["walk", "walk_loop"],
+					["attack"],
+					["cast"],
+					["death"],
+				]
+				for group in req_groups:
+					var found := false
+					for alias in group:
+						if alias in anim_list:
+							found = true
+							break
+					if not found:
+						missing_clips.append(group[0])
+				if not missing_clips.is_empty():
+					anim_issues.append("%s:missing=%s(has=%s)" % [gpath.get_file(), str(missing_clips), str(anim_list)])
+			inst.free()
 
-	# 2. AudioManager Verification
+		_assert(failed_glb_loads.is_empty(), "All %d GLB models import & load as PackedScene in Godot (failed: %s)" % [all_glbs.size(), str(failed_glb_loads)])
+		_assert(anim_issues.is_empty(), "All 25 unit GLBs expose idle/walk/attack/cast/death animations (issues: %s)" % str(anim_issues))
+
+	# 2. DeckManager & Customization Verification
+	var orig_active_deck: String = dm.get_active_deck_id()
+	var orig_theme_id: String = dm.arena_theme_id
+
+	var all_decks: Array[Dictionary] = dm.get_all_decks()
+	var preset_count := 0
+	for d in all_decks:
+		if bool(d.get("is_preset", false)):
+			preset_count += 1
+	_assert(gd.PRESET_DECKS.size() == 5 and preset_count == 5, "DeckManager exposes 5 built-in preset decks (got %d)" % preset_count)
+
+	# Create -> Validate -> Activate -> Shop Pool Filter -> Duplicate -> Delete
+	var custom_units := [
+		"spider_man", "solar_archer", "wolverine", "blink_runner",
+		"frost_sentinel", "pyro_nova", "psion_blade", "star_knight",
+		"shadow_reaper", "titan_colossus"
+	]
+	var created_id: String = dm.create_custom_deck("QA Vanguard", custom_units)
+	_assert(not created_id.is_empty(), "DeckManager.create_custom_deck returns valid id (%s)" % created_id)
+
+	var invalid_check: Dictionary = dm.validate_deck(["iron_man", "thor", "hulk"])
+	_assert(not bool(invalid_check.get("valid", true)), "validate_deck rejects undersized deck (<8 units)")
+
+	var valid_check: Dictionary = dm.validate_deck(custom_units)
+	_assert(bool(valid_check.get("valid", false)), "validate_deck accepts 10-unit valid custom deck")
+
+	var activated: bool = dm.set_active_deck(created_id)
+	_assert(activated and dm.get_active_deck_id() == created_id, "set_active_deck activates custom deck")
+
+	# Verify GameManager shop rolls strictly from custom deck pool
+	gm.start_new_game()
+	gm.gold = 100
+	gm.level = 9
+	var pool_violations: Array[String] = []
+	for _r in range(6):
+		gm.reroll_shop()
+		for slot_uid in gm.shop_slots:
+			if not String(slot_uid).is_empty() and not (String(slot_uid) in custom_units):
+				pool_violations.append(String(slot_uid))
+	_assert(pool_violations.is_empty(), "Shop rolls strictly honor active custom deck pool (violations: %s)" % str(pool_violations))
+
+	var dup_id: String = dm.duplicate_deck(created_id)
+	_assert(not dup_id.is_empty() and dup_id != created_id, "duplicate_deck creates distinct copy (%s)" % dup_id)
+
+	var del_dup: bool = dm.delete_custom_deck(dup_id)
+	var del_main: bool = dm.delete_custom_deck(created_id)
+	_assert(del_dup and del_main, "delete_custom_deck removes both custom decks cleanly")
+	_assert(dm.get_active_deck_id() == "all_stars", "Deleting active custom deck falls back to all_stars")
+
+	# Arena theme switching & get_arena_theme()
+	_assert(gd.ARENA_THEMES.size() == 4, "GameData exposes 4 arena themes (got %d)" % gd.ARENA_THEMES.size())
+	var theme_ok := true
+	for t in gd.ARENA_THEMES:
+		var tid: String = String(t.get("id", ""))
+		dm.arena_theme_id = tid
+		var resolved: Dictionary = dm.get_arena_theme()
+		if String(resolved.get("id", "")) != tid:
+			theme_ok = false
+	_assert(theme_ok, "DeckManager arena_theme_id switching & get_arena_theme() work for all 4 themes")
+
+	# Restore clean defaults
+	dm.arena_theme_id = orig_theme_id if not orig_theme_id.is_empty() else "skyforge_titanium"
+	dm.set_active_deck(orig_active_deck if not orig_active_deck.is_empty() else "all_stars")
+	dm.save_customization()
+
+	# 3. AudioManager Verification
 	var loaded_sfx: Array = am.get_loaded_sfx_names()
 	_assert(loaded_sfx.size() >= 18, "AudioManager loaded >= 18 SFX streams (got %d)" % loaded_sfx.size())
 	am.play_sfx("ui_click")
 	am.play_ability_sfx("infinity_snap")
+	am.play_ability_sfx("orbital_strike")
+	am.play_ability_sfx("starfall_aegis")
 	var vo_res: bool = am.play_voice("iron_man", "ult")
 	_assert(vo_res == false, "AudioManager.play_voice gracefully returns false when optional VO file is absent")
 	var muted_after: bool = am.toggle_mute()
 	_assert(muted_after == true, "AudioManager.toggle_mute toggles mute on")
 	am.set_muted(false)
 
-	# 3. GameManager Economy, Buy, 3-of-a-kind 2-star Merge, Board Placement, Synergies
+	# 4. GameManager Economy, Buy, 3-of-a-kind 2-star Merge, Board Placement, Synergies
 	gm.start_new_game()
 	_assert(gm.phase == gm.Phase.PREP, "start_new_game enters PREP phase")
 	_assert(gm.shop_slots.size() == 5, "Shop has 5 slots")
@@ -89,19 +202,15 @@ func _run_all() -> void:
 		merge_events.append({"id": inst.get("id", ""), "star": new_star})
 	gm.unit_merged.connect(on_merge)
 
-	# Clear starter board/bench for deterministic test, give enough gold
 	gm.gold = 50
-	gm.level = 4 # allow deploying up to 4 units
-	# Force 3 copies of spider_man (Avengers, Striker, cost 1) + 1 iron_man (Avengers, Tech, Striker, cost 3)
+	gm.level = 4
 	gm.shop_slots = ["spider_man", "spider_man", "spider_man", "iron_man", "black_panther"]
 	_assert(gm.buy_shop_slot(0), "Buy spider_man copy #1")
 	_assert(gm.buy_shop_slot(1), "Buy spider_man copy #2")
 	_assert(gm.buy_shop_slot(2), "Buy spider_man copy #3 -> triggers 2-star merge")
 	_assert(merge_events.size() >= 1 and merge_events[0]["star"] == 2, "3-of-a-kind auto-merge triggered 2-star spider_man")
-
 	_assert(gm.buy_shop_slot(3), "Buy iron_man")
 
-	# Find spider_man 2* (may already be on board if starter unit was spider_man!) and iron_man on bench
 	var spidey_on_board := false
 	for pos in gm.board.keys():
 		var b_inst = gm.board[pos]
@@ -133,35 +242,75 @@ func _run_all() -> void:
 		_assert(gm.move_bench_to_board(iron_bench, target_pos2), "Place iron_man on board (2,0)")
 
 	var syn: Dictionary = gm.active_synergies
-	_assert(syn.has("Avengers") and syn["Avengers"].get("tier", 0) >= 1, "Avengers synergy active (tier >= 1) with Spider-Man + Iron Man")
-	_assert(syn.has("Striker") and syn["Striker"].get("tier", 0) >= 1, "Striker synergy active (tier >= 1) with Spider-Man + Iron Man")
+	_assert(syn.has("Avengers") and syn["Avengers"].get("tier", 0) >= 1, "Avengers synergy active (tier >= 1) with Weave + Volt Knight")
+	_assert(syn.has("Striker") and syn["Striker"].get("tier", 0) >= 1, "Striker synergy active (tier >= 1) with Weave + Volt Knight")
 
-	# 4. Automated Combat Simulation to completion
+	# 5. Combat Simulation featuring NEW units & ALL 8 new abilities
 	var engine := CombatEngine.new()
 	add_child(engine)
 
-	var combat_done := [false, false] # [finished, player_won]
+	var cast_abilities: Dictionary = {}
+	var on_cast := func(_caster: UnitEntity, ability_type: String, _targets: Array, _epi: Vector2) -> void:
+		cast_abilities[ability_type] = true
+	engine.unit_ability_cast.connect(on_cast)
+
+	var combat_done := [false, false]
 	var on_combat_done := func(player_won: bool, _surviving: int) -> void:
 		combat_done[0] = true
 		combat_done[1] = player_won
 	engine.combat_finished.connect(on_combat_done)
 
-	var started: bool = gm.start_combat()
-	_assert(started, "GameManager.start_combat() succeeded")
-	_assert(engine.is_running(), "CombatEngine is running after start_combat")
+	var new_heroes := [
+		{"uid": 901, "id": "blink_runner", "star": 2, "grid_pos": Vector2i(0, 2)},
+		{"uid": 902, "id": "frost_sentinel", "star": 2, "grid_pos": Vector2i(2, 2)},
+		{"uid": 903, "id": "star_knight", "star": 2, "grid_pos": Vector2i(4, 2)},
+		{"uid": 904, "id": "psion_blade", "star": 2, "grid_pos": Vector2i(1, 1)},
+		{"uid": 905, "id": "solar_archer", "star": 2, "grid_pos": Vector2i(3, 0)},
+		{"uid": 906, "id": "pyro_nova", "star": 2, "grid_pos": Vector2i(5, 0)},
+	]
+	var new_enemies := [
+		{"id": "shadow_reaper", "star": 2, "grid_pos": Vector2i(1, 3)},
+		{"id": "titan_colossus", "star": 2, "grid_pos": Vector2i(3, 3)},
+		{"id": "shadow_reaper", "star": 2, "grid_pos": Vector2i(4, 4)},
+		{"id": "titan_colossus", "star": 1, "grid_pos": Vector2i(2, 5)},
+	]
+	engine.start_combat(new_heroes, new_enemies, {})
+	_assert(engine.is_running(), "CombatEngine started 6v4 clash with all 8 new units")
 
 	var steps := 0
 	while engine.is_running() and steps < 1200:
 		engine._process(0.05)
 		steps += 1
 
-	_assert(combat_done[0], "Combat simulation ran to completion in %d steps (player_won=%s)" % [steps, str(combat_done[1])])
+	_assert(combat_done[0], "New-roster combat simulation ran to completion in %d steps (player_won=%s)" % [steps, str(combat_done[1])])
+	var expected_abilities := [
+		"speed_blitz", "arrow_volley", "frost_nova", "solar_nova",
+		"psion_blink", "starfall_aegis", "soul_siphon", "orbital_strike"
+	]
+	var missing_casts: Array[String] = []
+	for ab in expected_abilities:
+		if not cast_abilities.has(ab):
+			missing_casts.append(ab)
+	_assert(missing_casts.is_empty(), "All 8 new abilities cast during simulation (cast=%s, missing=%s)" % [str(cast_abilities.keys()), str(missing_casts)])
+
+	# Also verify GameManager full round transition
+	var gm_done := [false]
+	var on_gm_done := func(_won: bool, _surv: int) -> void:
+		gm_done[0] = true
+	engine.combat_finished.connect(on_gm_done)
+	var started: bool = gm.start_combat()
+	_assert(started, "GameManager.start_combat() succeeded")
+	var gm_steps := 0
+	while engine.is_running() and gm_steps < 1200:
+		engine._process(0.05)
+		gm_steps += 1
+	_assert(gm_done[0], "GameManager combat completed in %d steps" % gm_steps)
 	_assert(gm.phase == gm.Phase.ROUND_END or gm.phase == gm.Phase.PREP or gm.phase == gm.Phase.VICTORY or gm.phase == gm.Phase.GAME_OVER,
 		"GameManager transitioned cleanly after combat (phase=%d)" % gm.phase)
 
 	engine.queue_free()
 
-	# 5. Scene Instantiation Tests (full mode)
+	# 6. Scene Instantiation Tests (full mode)
 	if not core_only:
 		var scenes := [
 			"res://scenes/main_menu.tscn",

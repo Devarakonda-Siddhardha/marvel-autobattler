@@ -90,6 +90,46 @@ const LINES := {
 		"ability": ["Bzzt! Firing!"],
 		"merge": ["Beep boop!"],
 	},
+	"blink_runner": {
+		"buy": ["Blink and you'll miss me.", "Track cleared. Let's fly."],
+		"ability": ["Three strikes before you breathe!", "Mach barrage online!"],
+		"merge": ["Faster than yesterday."],
+	},
+	"solar_archer": {
+		"buy": ["Quiver full of starfire.", "Spot me a clear lane."],
+		"ability": ["Draw, flare, release!", "Light up the volley!"],
+		"merge": ["Brighter shafts, truer aim."],
+	},
+	"frost_sentinel": {
+		"buy": ["Cold steel holds the line.", "Ready to freeze the field."],
+		"ability": ["Lock them in rime!", "Winter closes in!"],
+		"merge": ["Thicker ice, firmer guard."],
+	},
+	"pyro_nova": {
+		"buy": ["Give me room to burn.", "Keep the sun in sight."],
+		"ability": ["Going supernova!", "Brace for the flare!"],
+		"merge": ["The core burns hotter."],
+	},
+	"psion_blade": {
+		"buy": ["I see their weak flank.", "Edge honed, mind quiet."],
+		"ability": ["Cut through the veil!", "Already behind you!"],
+		"merge": ["Sharper focus, cleaner strike."],
+	},
+	"star_knight": {
+		"buy": ["Stand beneath the banner.", "The watch endures."],
+		"ability": ["Starlight, shield my allies!", "Hold beneath the fall!"],
+		"merge": ["The warden stands taller."],
+	},
+	"shadow_reaper": {
+		"buy": ["Dusk pays well.", "Point me at the weary."],
+		"ability": ["Harvest their vigor!", "Night takes its tithe!"],
+		"merge": ["The shadow deepens."],
+	},
+	"titan_colossus": {
+		"buy": ["Artillery standing by.", "Walls fall when I step."],
+		"ability": ["Locking orbital grid!", "Skyfall incoming!"],
+		"merge": ["Heavy caliber engaged."],
+	},
 }
 
 static func pick_index(unit_id: String, cue: String) -> int:
