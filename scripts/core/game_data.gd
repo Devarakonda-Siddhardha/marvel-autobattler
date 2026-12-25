@@ -713,6 +713,13 @@ func get_units_by_cost(cost: int) -> Array[String]:
 	return result
 
 
+func trait_names(trait_ids: Array) -> Array:
+	var out: Array = []
+	for t in trait_ids:
+		out.append(String(TRAITS.get(String(t), {}).get("name", t)))
+	return out
+
+
 func get_trait(trait_id: String) -> Dictionary:
 	return TRAITS.get(trait_id, {})
 

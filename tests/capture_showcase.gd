@@ -24,6 +24,8 @@ func _ready() -> void:
 			GameManager.buy_shop_slot(0)
 			GameManager.buy_shop_slot(1)
 			GameManager.buy_shop_slot(2)
+			if _mode == "combat":
+				call_deferred("_start_fight")
 			if _mode == "vfx":
 				# Place iconic Avengers vs Thanos/Villains lineup for showcase screenshot!
 				GameManager.board.clear()
@@ -46,6 +48,11 @@ func _ready() -> void:
 				GameManager.board_updated.emit(GameManager.board)
 				GameManager.round_changed.emit(12, GameData.get_wave(12))
 
+func _start_fight() -> void:
+	await get_tree().create_timer(0.5).timeout
+	print("START_COMBAT ", GameManager.start_combat(), " phase=", GameManager.phase)
+
+
 func _process(_delta: float) -> void:
 	_frame += 1
 	if _mode == "vfx" and _frame == 8 and _arena != null:
@@ -56,7 +63,7 @@ func _process(_delta: float) -> void:
 		vfx.spawn_lightning_strike(_arena.grid_to_world(Vector2i(4, 4)), Color(0.55, 0.92, 1.0))
 		vfx.spawn_infinity_snap(_arena.grid_to_world(Vector2i(3, 5)))
 		AudioManager.play_voice("wolverine", "ability")
-	var target_frame := 9 if _mode == "vfx" else 10
+	var target_frame := 9 if _mode == "vfx" else (260 if _mode == "combat" else 10)
 	if _frame == target_frame:
 		get_viewport().get_texture().get_image().save_png(_out)
 		get_tree().quit(0)

@@ -207,6 +207,7 @@ func stop_music(fade_time: float = 0.5) -> void:
 
 
 func play_sfx(sfx_name: String, pitch_variance: float = 0.06, volume_db: float = 0.0) -> void:
+	Haptics.for_sfx(sfx_name)
 	if _muted:
 		return
 	if not _sfx_streams.has(sfx_name):

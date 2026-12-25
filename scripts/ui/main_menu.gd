@@ -4,6 +4,7 @@ extends Control
 ## How to Play overlay, and Sound toggle.
 
 var _sound_btn: Button
+var _haptics_btn: Button
 var _codex_overlay: ColorRect
 var _how_to_overlay: ColorRect
 var _codex_roster_scroll: ScrollContainer
@@ -147,6 +148,14 @@ func _build_ui() -> void:
 	_sound_btn.pressed.connect(_on_toggle_sound)
 	sub_row.add_child(_sound_btn)
 
+	if Haptics.is_available():
+		_haptics_btn = Button.new()
+		_haptics_btn.custom_minimum_size = Vector2(204, 54)
+		_style_btn(_haptics_btn, Color(0.2, 0.16, 0.26, 0.94), Color(0.75, 0.55, 1.0), 17)
+		_haptics_btn.pressed.connect(_on_toggle_haptics)
+		sub_row.add_child(_haptics_btn)
+		_sync_haptics_button()
+
 	# Build Modals
 	_build_codex_modal()
 	_build_how_to_modal()
@@ -288,7 +297,7 @@ func _make_codex_unit_card(udata: Dictionary) -> PanelContainer:
 	info.add_child(top)
 
 	var traits := Label.new()
-	traits.text = " · ".join(udata.get("traits", [])) + ("   |   HP %d  ATK %d  RNG %d" % [
+	traits.text = " · ".join(GameData.trait_names(udata.get("traits", []))) + ("   |   HP %d  ATK %d  RNG %d" % [
 		int(udata.get("max_hp", 0)), int(udata.get("atk", 0)), int(udata.get("range", 1))
 	])
 	traits.add_theme_font_size_override("font_size", 12)
@@ -468,6 +477,17 @@ func _on_toggle_sound() -> void:
 	if am and am.has_method("toggle_mute"):
 		am.toggle_mute()
 	_sync_sound_button()
+
+
+func _on_toggle_haptics() -> void:
+	Haptics.set_enabled(not Haptics.enabled)
+	_sync_haptics_button()
+
+
+func _sync_haptics_button() -> void:
+	if _haptics_btn:
+		Haptics._ensure_loaded()
+		_haptics_btn.text = "VIBRATION: ON" if Haptics.enabled else "VIBRATION: OFF"
 
 
 func _sync_sound_button() -> void:

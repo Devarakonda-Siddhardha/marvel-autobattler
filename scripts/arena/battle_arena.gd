@@ -150,6 +150,7 @@ func _process(delta: float) -> void:
 		return
 	var in_combat := GameManager != null and GameManager.phase == GameManager.Phase.COMBAT
 	var desired := _compute_desired_camera(in_combat)
+	_shake = move_toward(_shake, 0.0, delta * 2.4)
 	var t := clampf(delta * 5.0, 0.0, 1.0)
 	_cam_cur_target = _cam_cur_target.lerp(desired["target"], t)
 	_cam_cur_dist = lerpf(_cam_cur_dist, desired["dist"], t)
@@ -164,6 +165,8 @@ func _apply_camera_transform(target: Vector3, dist: float) -> void:
 		dist * sin(CAM_PITCH_RAD),
 		target.z + dist * cos(CAM_PITCH_RAD)
 	)
+	if _shake > 0.001:
+		cam_pos += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0) * 0.6, randf_range(-1.0, 1.0) * 0.4) * (_shake * 0.14)
 	camera.position = cam_pos
 	camera.look_at(target, Vector3.UP)
 
@@ -765,20 +768,22 @@ func _on_combat_unit_moved(entity: UnitEntity, world_pos: Vector2, facing_dir: V
 	var vis: UnitVisual = _combat_visuals.get(entity.uid, null)
 	if vis and is_instance_valid(vis):
 		var new_pos := grid_f_to_world(world_pos)
-		var moved := vis.position.distance_squared_to(new_pos) > 0.0004
-		vis.position = new_pos
+		var moved := vis.move_smooth(new_pos)
 		vis.face_direction(Vector2(facing_dir.x, -facing_dir.y))
 		vis.set_stunned(entity.stun_timer > 0.0)
 		vis.set_moving(moved)
 
 
-func _on_combat_unit_attacked(attacker: UnitEntity, target: UnitEntity, _damage: float, is_ranged: bool, _is_crit: bool) -> void:
+func _on_combat_unit_attacked(attacker: UnitEntity, target: UnitEntity, _damage: float, is_ranged: bool, is_crit: bool) -> void:
 	var avis: UnitVisual = _combat_visuals.get(attacker.uid, null)
 	var tvis: UnitVisual = _combat_visuals.get(target.uid, null)
 	var from_pos := grid_f_to_world(attacker.world_pos)
 	var to_pos := grid_f_to_world(target.world_pos)
 	if avis and is_instance_valid(avis):
-		avis.play_attack_lunge(to_pos)
+		avis.play_attack_lunge(to_pos, is_ranged)
+	if is_crit:
+		add_shake(0.3)
+		Haptics.pulse(22, 0.6)
 	var col: Color = _safe_color(attacker.data.get("color_accent", Color(0.3, 0.88, 1.0)))
 	if vfx_manager:
 		vfx_manager.spawn_unit_basic_attack(attacker.id, from_pos, to_pos, is_ranged, col)
@@ -824,6 +829,7 @@ func _on_combat_unit_ability_cast(caster: UnitEntity, ability_type: String, targ
 		cvis.play_ability_pulse()
 		cvis.update_bars(caster.hp, caster.max_hp, caster.shield, caster.mana, caster.max_mana)
 
+	add_shake(0.55)
 	var caster_pos := grid_f_to_world(caster.world_pos)
 	var epi_pos := grid_f_to_world(epicenter)
 	var tgt_positions: Array[Vector3] = []
@@ -857,6 +863,7 @@ func _on_combat_unit_died(entity: UnitEntity, _killer: UnitEntity) -> void:
 	var vis: UnitVisual = _combat_visuals.get(entity.uid, null)
 	if vis and is_instance_valid(vis):
 		vis.play_ko_fade()
+	add_shake(0.2)
 	_play_sfx("unit_ko")
 	var counts := get_combat_counts()
 	combat_counts_changed.emit(counts.x, counts.y)
@@ -870,6 +877,11 @@ func _on_combat_unit_stats_changed(entity: UnitEntity) -> void:
 
 
 func _on_combat_finished(player_won: bool, surviving_enemies: int) -> void:
+	if player_won:
+		for uid in _combat_visuals.keys():
+			var v: UnitVisual = _combat_visuals[uid]
+			if is_instance_valid(v) and v.team == 0:
+				v.play_victory_hop()
 	if GameManager:
 		GameManager.on_combat_finished(player_won, surviving_enemies)
 
@@ -1229,3 +1241,10 @@ func _safe_color(val: Variant) -> Color:
 	if val is String:
 		return Color.from_string(val, Color(0.3, 0.85, 1.0))
 	return Color(0.3, 0.85, 1.0)
+
+
+var _shake: float = 0.0
+
+
+func add_shake(amount: float) -> void:
+	_shake = clampf(maxf(_shake, amount), 0.0, 1.0)

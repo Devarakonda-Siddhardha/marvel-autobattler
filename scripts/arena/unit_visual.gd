@@ -35,6 +35,10 @@ var _is_stunned: bool = false
 var _is_dragging: bool = false
 var _lunge_tween: Tween = null
 var _flash_tween: Tween = null
+var _overlay_tween: Tween = null
+var _overlay_mat: StandardMaterial3D = null
+var _target_pos: Vector3 = Vector3.ZERO
+var _has_target: bool = false
 var _mesh_nodes: Array[MeshInstance3D] = []
 
 const BAR_WIDTH := 1.48
@@ -63,6 +67,7 @@ func setup(p_uid: int, p_unit_id: String, p_star: int, p_team: int, p_data: Dict
 		_model_pivot.rotation.y = PI
 	else:
 		_model_pivot.rotation.y = 0.0
+	call_deferred("play_spawn_pop")
 
 
 func _build_base_rings() -> void:
@@ -441,7 +446,46 @@ func face_direction(dir_2d: Vector2) -> void:
 	_model_pivot.rotation.y = lerp_angle(_model_pivot.rotation.y, target_yaw, 0.35)
 
 
-func play_attack_lunge(target_world_pos: Vector3) -> void:
+func move_smooth(new_pos: Vector3) -> bool:
+	## Smoothly glide toward a combat position. Returns true if the target changed.
+	if not _has_target:
+		_has_target = true
+		_target_pos = new_pos
+		position = new_pos
+		return false
+	var changed := _target_pos.distance_squared_to(new_pos) > 0.0004
+	_target_pos = new_pos
+	return changed
+
+
+func play_spawn_pop() -> void:
+	if _model_pivot == null or _is_ko:
+		return
+	var end_scale := Vector3.ONE * _base_scale
+	_model_pivot.scale = end_scale * 0.15
+	var tw := create_tween()
+	tw.tween_property(_model_pivot, "scale", end_scale * 1.14, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_model_pivot, "scale", end_scale, 0.12).set_ease(Tween.EASE_IN_OUT)
+
+
+func _flash_overlay(col: Color, alpha: float, dur: float) -> void:
+	if _is_ko or _mesh_nodes.is_empty():
+		return
+	if _overlay_mat == null:
+		_overlay_mat = StandardMaterial3D.new()
+		_overlay_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_overlay_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		for m in _mesh_nodes:
+			if is_instance_valid(m):
+				m.material_overlay = _overlay_mat
+	_overlay_mat.albedo_color = Color(col.r, col.g, col.b, alpha)
+	if _overlay_tween and _overlay_tween.is_running():
+		_overlay_tween.kill()
+	_overlay_tween = create_tween()
+	_overlay_tween.tween_property(_overlay_mat, "albedo_color:a", 0.0, dur)
+
+
+func play_attack_lunge(target_world_pos: Vector3, ranged: bool = false) -> void:
 	if _is_ko or _model_pivot == null:
 		return
 	_play_clip_if_exists(["attack", "Attack", "ATTACK", "punch", "slash"])
@@ -453,30 +497,61 @@ func play_attack_lunge(target_world_pos: Vector3) -> void:
 
 	if _lunge_tween and _lunge_tween.is_running():
 		_lunge_tween.kill()
+	_model_pivot.rotation_degrees.x = 0.0
 	_lunge_tween = create_tween()
-	var lunge_offset := dir * 0.38
-	_lunge_tween.tween_property(_model_pivot, "position", Vector3(lunge_offset.x, 0.12, lunge_offset.z), 0.09).set_ease(Tween.EASE_OUT)
-	_lunge_tween.tween_property(_model_pivot, "position", Vector3.ZERO, 0.14).set_ease(Tween.EASE_IN_OUT)
+	if ranged:
+		# Cast style: lean back to charge, snap forward to fire, small hop.
+		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", -14.0, 0.08).set_ease(Tween.EASE_OUT)
+		_lunge_tween.parallel().tween_property(_model_pivot, "position:y", 0.16, 0.08)
+		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", 9.0, 0.06).set_ease(Tween.EASE_IN)
+		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", 0.0, 0.12).set_ease(Tween.EASE_OUT)
+		_lunge_tween.parallel().tween_property(_model_pivot, "position:y", 0.0, 0.12)
+	else:
+		# Melee: wind up, dash in with a forward tilt, recover.
+		var wind := -dir * 0.12
+		var lunge_offset := dir * 0.42
+		_lunge_tween.tween_property(_model_pivot, "position", Vector3(wind.x, 0.04, wind.z), 0.06).set_ease(Tween.EASE_OUT)
+		_lunge_tween.tween_property(_model_pivot, "position", Vector3(lunge_offset.x, 0.14, lunge_offset.z), 0.08).set_ease(Tween.EASE_IN)
+		_lunge_tween.parallel().tween_property(_model_pivot, "rotation_degrees:x", 12.0, 0.08)
+		_lunge_tween.tween_property(_model_pivot, "position", Vector3.ZERO, 0.16).set_ease(Tween.EASE_OUT)
+		_lunge_tween.parallel().tween_property(_model_pivot, "rotation_degrees:x", 0.0, 0.16)
 
 
 func play_ability_pulse() -> void:
 	if _is_ko or _model_pivot == null:
 		return
 	_play_clip_if_exists(["cast", "Cast", "ability", "Ability", "ult", "attack", "Attack"])
+	var accent := _parse_color(unit_data.get("color_accent", Color(0.4, 0.9, 1.0)))
+	_flash_overlay(accent, 0.55, 0.45)
 	var tween := create_tween()
-	var big := Vector3.ONE * (_base_scale * 1.24)
-	tween.tween_property(_model_pivot, "scale", big, 0.14).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.22).set_ease(Tween.EASE_IN_OUT)
+	var big := Vector3.ONE * (_base_scale * 1.28)
+	tween.tween_property(_model_pivot, "scale", big, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_model_pivot, "position:y", 0.3, 0.16).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.24).set_ease(Tween.EASE_IN_OUT)
+	tween.parallel().tween_property(_model_pivot, "position:y", 0.0, 0.24).set_ease(Tween.EASE_IN)
 
 
 func play_hit_flash() -> void:
 	if _is_ko or _model_pivot == null:
 		return
+	_flash_overlay(Color(1, 1, 1), 0.6, 0.18)
 	if _flash_tween and _flash_tween.is_running():
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(_model_pivot, "scale", Vector3(_base_scale * 1.12, _base_scale * 0.9, _base_scale * 1.12), 0.06)
+	_flash_tween.tween_property(_model_pivot, "scale", Vector3(_base_scale * 1.12, _base_scale * 0.88, _base_scale * 1.12), 0.05)
 	_flash_tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.12)
+
+
+func play_victory_hop() -> void:
+	if _is_ko or _model_pivot == null:
+		return
+	if _lunge_tween and _lunge_tween.is_running():
+		_lunge_tween.kill()
+	_lunge_tween = create_tween()
+	for i in range(3):
+		_lunge_tween.tween_property(_model_pivot, "position:y", 0.5, 0.17).set_ease(Tween.EASE_OUT).set_delay(randf() * 0.05 if i == 0 else 0.0)
+		_lunge_tween.tween_property(_model_pivot, "position:y", 0.0, 0.17).set_ease(Tween.EASE_IN)
+	_lunge_tween.tween_callback(func(): _model_pivot.rotation_degrees.x = 0.0)
 
 
 func play_ko_fade() -> void:
@@ -496,6 +571,7 @@ func play_ko_fade() -> void:
 	var tween := create_tween()
 	tween.set_parallel(true)
 	tween.tween_property(_model_pivot, "rotation_degrees:x", -82.0, 0.35).set_ease(Tween.EASE_IN)
+	tween.tween_property(_model_pivot, "rotation_degrees:y", _model_pivot.rotation_degrees.y + 200.0, 0.45).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_model_pivot, "position:y", -0.35, 0.45).set_ease(Tween.EASE_IN)
 	tween.tween_property(_model_pivot, "scale", Vector3.ONE * 0.05, 0.48).set_delay(0.18)
 	tween.chain().tween_callback(func(): visible = false)
@@ -509,6 +585,9 @@ func _process(delta: float) -> void:
 
 	if _is_ko:
 		return
+
+	if _has_target and not _is_dragging:
+		position = position.lerp(_target_pos, 1.0 - exp(-14.0 * delta))
 
 	_bob_time += delta
 	if _aura_ring and _aura_ring.visible:

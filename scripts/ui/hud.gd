@@ -1066,7 +1066,7 @@ func _refresh_shop_cards() -> void:
 		card["name_lbl"].text = String(udata.get("name", uid_str))
 		card["cost_lbl"].text = "%dg" % cost
 		var traits: Array = udata.get("traits", [])
-		card["traits_lbl"].text = " · ".join(traits)
+		card["traits_lbl"].text = " · ".join(GameData.trait_names(traits))
 
 		var p_path := String(udata.get("portrait_path", "res://assets/portraits/%s.png" % uid_str))
 		if ResourceLoader.exists(p_path):
@@ -1193,7 +1193,7 @@ func _on_arena_unit_selected(info: Dictionary) -> void:
 	_insp_name.text = String(udata.get("name", info.get("id", "Hero")))
 	_insp_stars.text = "★".repeat(star) + ("  (Cost %dg)" % int(udata.get("cost", 1)))
 	var traits: Array = udata.get("traits", [])
-	_insp_traits.text = " · ".join(traits)
+	_insp_traits.text = " · ".join(GameData.trait_names(traits))
 
 	var p_path := String(udata.get("portrait_path", ""))
 	if ResourceLoader.exists(p_path):
