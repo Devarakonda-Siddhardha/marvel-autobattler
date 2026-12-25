@@ -1,6 +1,6 @@
 extends CanvasLayer
 
-## Responsive TFT-style HUD for Skyforge Tactics.
+## Responsive TFT-style HUD for Marvel Autobattler.
 ## Works cleanly at 1280x720 Desktop AND Android phone aspect ratios.
 
 const PREP_DURATION := 35.0
@@ -254,7 +254,7 @@ func _build_top_bar(parent: Control) -> void:
 	round_box.custom_minimum_size = Vector2(176, 0)
 	round_box.add_theme_constant_override("separation", -2)
 	_wave_label = Label.new()
-	_wave_label.text = "Recon Patrol"
+	_wave_label.text = "A.I.M. Recon Patrol"
 	_wave_label.clip_text = true
 	_wave_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_wave_label.custom_minimum_size = Vector2(176, 0)
@@ -1274,7 +1274,7 @@ func _on_game_over(victory: bool, final_round: int) -> void:
 	if victory:
 		_end_title.text = "UNIVERSE SAVED!"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
-		_end_sub.text = "You defeated Overlord Krath & the Hollow Court across all %d Rounds!" % final_round
+		_end_sub.text = "You defeated Thanos & the Cabal across all %d Rounds!" % final_round
 	else:
 		_end_title.text = "DEFEATED"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.32, 0.32))

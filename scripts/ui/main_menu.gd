@@ -100,14 +100,14 @@ func _build_ui() -> void:
 	vbox.add_child(badge_panel)
 
 	var badge_lbl := Label.new()
-	badge_lbl.text = "  3D  COMIC  TACTICAL  ARENA  "
+	badge_lbl.text = "  MARVEL  3D  TACTICAL  ARENA  "
 	badge_lbl.add_theme_font_size_override("font_size", 13)
 	badge_lbl.add_theme_color_override("font_color", Color.WHITE)
 	badge_panel.add_child(badge_lbl)
 
 	# Main Title
 	var title := Label.new()
-	title.text = "SKYFORGE\nTACTICS"
+	title.text = "MARVEL\nAUTOBATTLER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_constant_override("line_spacing", -12)
 	title.add_theme_font_size_override("font_size", 42)
@@ -117,7 +117,7 @@ func _build_ui() -> void:
 	vbox.add_child(title)
 
 	_subtitle_lbl = Label.new()
-	_subtitle_lbl.text = "Draft 24 Original Comic Heroes & Villains • Custom Decks • 3D Blender Arena"
+	_subtitle_lbl.text = "Draft 24 Marvel Heroes & Villains • Custom Decks • 3D Blender Arena"
 	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle_lbl.custom_minimum_size = Vector2(680, 0)
@@ -129,7 +129,7 @@ func _build_ui() -> void:
 
 	# Live Active Deck & Theme Status Pill (clickable to open Decks & Customize)
 	_status_pill_btn = Button.new()
-	_status_pill_btn.text = "Deck: All-Stars (24)  •  Arena: Skyforge Titanium"
+	_status_pill_btn.text = "Deck: All-Stars (24)  •  Arena: Helicarrier Deck"
 	_status_pill_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_status_pill_btn.custom_minimum_size = Vector2(0, 30)
 	_status_pill_btn.tooltip_text = "Click to customize your deck, arena theme, and commander profile"
@@ -228,7 +228,7 @@ func _build_codex_modal() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "HERO CODEX"
+	title.text = "MARVEL CODEX"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.add_theme_font_size_override("font_size", 22)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
@@ -481,7 +481,7 @@ func _build_how_to_modal() -> void:
 	_how_to_panel.add_child(vbox)
 
 	var title := Label.new()
-	title.text = "HOW TO PLAY SKYFORGE TACTICS"
+	title.text = "HOW TO PLAY MARVEL AUTOBATTLER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
@@ -498,7 +498,7 @@ func _build_how_to_modal() -> void:
 		+ "2. POSITION YOUR SQUAD (DESKTOP & MOBILE):\n"
 		+ "   Drag units between your 8 Bench pads and 3 front Player Board rows — OR tap to select, then tap any highlighted tile to move/swap. Drag to the bottom dock or tap Sell to refund gold.\n\n"
 		+ "3. ACTIVATE SYNERGIES:\n"
-		+ "   Field unique units sharing traits (Aegis Order, Wildborn, Hollow Court, Mystic, Tech, Cosmic, Vanguard, Striker, Arcanist) to unlock powerful team-wide combat bonuses.\n\n"
+		+ "   Field unique units sharing traits (Avengers, X-Men, Cabal, Mystic, Tech, Cosmic, Vanguard, Striker, Arcanist) to unlock powerful team-wide combat bonuses.\n\n"
 		+ "4. ECONOMY, STYLE & VICTORY:\n"
 		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to expand squad size, customize your 3D Arena Theme & Aura in Decks & Customize, and conquer all 12 waves!"
 	)
@@ -531,7 +531,7 @@ func _sync_status_pill() -> void:
 		return
 	var dm := get_node_or_null("/root/DeckManager")
 	var deck_label := "All-Stars (24)"
-	var arena_label := "Skyforge Titanium"
+	var arena_label := "Helicarrier Deck"
 	if dm != null:
 		var adeck: Dictionary = dm.get_active_deck()
 		if not adeck.is_empty():

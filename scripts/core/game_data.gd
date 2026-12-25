@@ -47,7 +47,7 @@ const XP_TO_LEVEL: Dictionary = {
 const TRAITS: Dictionary = {
 	"Avengers": {
 		"id": "Avengers",
-		"name": "Aegis Order",
+		"name": "Avengers",
 		"desc": "Aegis champions gain bonus Attack Damage and Attack Speed.",
 		"color": Color("#2E86DE"),
 		"thresholds": [2, 4, 6],
@@ -59,7 +59,7 @@ const TRAITS: Dictionary = {
 	},
 	"Cabal": {
 		"id": "Cabal",
-		"name": "Hollow Court",
+		"name": "Cabal",
 		"desc": "Villains gain Lifesteal and bonus Ability Power.",
 		"color": Color("#8E44AD"),
 		"thresholds": [2, 4, 6],
@@ -71,7 +71,7 @@ const TRAITS: Dictionary = {
 	},
 	"X-Men": {
 		"id": "X-Men",
-		"name": "Wildborn",
+		"name": "X-Men",
 		"desc": "Wildborn regenerate Max HP every second during combat.",
 		"color": Color("#F39C12"),
 		"thresholds": [2, 3],
@@ -153,7 +153,7 @@ const UNITS: Dictionary = {
 	# ==================== HEROES (16) ====================
 	"spider_man": {
 		"id": "spider_man",
-		"name": "Weave",
+		"name": "Spider-Man",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["Avengers", "Striker"],
@@ -163,7 +163,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.95,
 		"range": 1,
 		"max_mana": 60.0,
-		"ability_name": "Thread Snare",
+		"ability_name": "Web Snare",
 		"ability_desc": "Fires impact threads at the target, dealing damage and stunning them for 1.6s.",
 		"ability_type": "web_snare",
 		"ability_power": 150.0,
@@ -175,7 +175,7 @@ const UNITS: Dictionary = {
 	},
 	"wolverine": {
 		"id": "wolverine",
-		"name": "Claw Rook",
+		"name": "Wolverine",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["X-Men", "Vanguard"],
@@ -197,7 +197,7 @@ const UNITS: Dictionary = {
 	},
 	"solar_archer": {
 		"id": "solar_archer",
-		"name": "Flarebow",
+		"name": "Hawkeye",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["Avengers", "X-Men", "Striker"],
@@ -219,7 +219,7 @@ const UNITS: Dictionary = {
 	},
 	"black_panther": {
 		"id": "black_panther",
-		"name": "Nightpaw",
+		"name": "Black Panther",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["Avengers", "Tech", "Striker"],
@@ -241,7 +241,7 @@ const UNITS: Dictionary = {
 	},
 	"captain_america": {
 		"id": "captain_america",
-		"name": "Bulwark",
+		"name": "Captain America",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["Avengers", "Vanguard"],
@@ -251,7 +251,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.78,
 		"range": 1,
 		"max_mana": 70.0,
-		"ability_name": "Kinetic Aegis",
+		"ability_name": "Vibranium Shield",
 		"ability_desc": "Raises his shield to gain a massive barrier, taunt nearby foes, and hurl a ricochet strike.",
 		"ability_type": "shield_taunt",
 		"ability_power": 280.0,
@@ -263,7 +263,7 @@ const UNITS: Dictionary = {
 	},
 	"storm": {
 		"id": "storm",
-		"name": "Gale Matron",
+		"name": "Storm",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["X-Men", "Arcanist"],
@@ -285,7 +285,7 @@ const UNITS: Dictionary = {
 	},
 	"blink_runner": {
 		"id": "blink_runner",
-		"name": "Quasar Dash",
+		"name": "Quicksilver",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["Avengers", "Striker", "Cosmic"],
@@ -307,7 +307,7 @@ const UNITS: Dictionary = {
 	},
 	"frost_sentinel": {
 		"id": "frost_sentinel",
-		"name": "Cryo Guard",
+		"name": "Iceman",
 		"faction": "hero",
 		"cost": 2,
 		"traits": ["X-Men", "Vanguard"],
@@ -329,7 +329,7 @@ const UNITS: Dictionary = {
 	},
 	"iron_man": {
 		"id": "iron_man",
-		"name": "Volt Knight",
+		"name": "Iron Man",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["Avengers", "Tech", "Striker"],
@@ -351,7 +351,7 @@ const UNITS: Dictionary = {
 	},
 	"hulk": {
 		"id": "hulk",
-		"name": "Brute Mossback",
+		"name": "Hulk",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["Avengers", "Vanguard"],
@@ -361,7 +361,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.68,
 		"range": 1,
 		"max_mana": 80.0,
-		"ability_name": "Emerald Thunderclap",
+		"ability_name": "Gamma Smash",
 		"ability_desc": "Smashes the arena, dealing heavy AoE damage and stunning nearby enemies for 1.8s.",
 		"ability_type": "stun_slam",
 		"ability_power": 240.0,
@@ -373,7 +373,7 @@ const UNITS: Dictionary = {
 	},
 	"pyro_nova": {
 		"id": "pyro_nova",
-		"name": "Solar Flare",
+		"name": "Human Torch",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["Cosmic", "Arcanist"],
@@ -395,7 +395,7 @@ const UNITS: Dictionary = {
 	},
 	"psion_blade": {
 		"id": "psion_blade",
-		"name": "Mindblade",
+		"name": "Psylocke",
 		"faction": "hero",
 		"cost": 3,
 		"traits": ["X-Men", "Mystic", "Striker"],
@@ -417,7 +417,7 @@ const UNITS: Dictionary = {
 	},
 	"doctor_strange": {
 		"id": "doctor_strange",
-		"name": "Warden Ilex",
+		"name": "Doctor Strange",
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Mystic", "Arcanist"],
@@ -439,7 +439,7 @@ const UNITS: Dictionary = {
 	},
 	"thor": {
 		"id": "thor",
-		"name": "Stormcaller Aska",
+		"name": "Thor",
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Avengers", "Cosmic", "Vanguard"],
@@ -461,7 +461,7 @@ const UNITS: Dictionary = {
 	},
 	"star_knight": {
 		"id": "star_knight",
-		"name": "Star Warden",
+		"name": "Nova",
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Avengers", "Cosmic", "Vanguard"],
@@ -483,7 +483,7 @@ const UNITS: Dictionary = {
 	},
 	"scarlet_witch": {
 		"id": "scarlet_witch",
-		"name": "Ember Seer",
+		"name": "Scarlet Witch",
 		"faction": "hero",
 		"cost": 5,
 		"traits": ["Avengers", "Mystic", "Arcanist"],
@@ -507,7 +507,7 @@ const UNITS: Dictionary = {
 	# ==================== VILLAINS (8) ====================
 	"venom": {
 		"id": "venom",
-		"name": "Gloomfang",
+		"name": "Venom",
 		"faction": "villain",
 		"cost": 1,
 		"traits": ["Cabal", "Vanguard"],
@@ -517,7 +517,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.78,
 		"range": 1,
 		"max_mana": 65.0,
-		"ability_name": "Shadowmaw Devour",
+		"ability_name": "Symbiote Bite",
 		"ability_desc": "Bites the target with shadow tendrils, dealing heavy damage and healing himself.",
 		"ability_type": "symbiote_bite",
 		"ability_power": 175.0,
@@ -529,7 +529,7 @@ const UNITS: Dictionary = {
 	},
 	"loki": {
 		"id": "loki",
-		"name": "Trickster Vesh",
+		"name": "Loki",
 		"faction": "villain",
 		"cost": 2,
 		"traits": ["Cabal", "Mystic", "Arcanist"],
@@ -551,7 +551,7 @@ const UNITS: Dictionary = {
 	},
 	"ultron": {
 		"id": "ultron",
-		"name": "Cinder Engine",
+		"name": "Ultron",
 		"faction": "villain",
 		"cost": 3,
 		"traits": ["Cabal", "Tech", "Striker"],
@@ -573,7 +573,7 @@ const UNITS: Dictionary = {
 	},
 	"magneto": {
 		"id": "magneto",
-		"name": "Magnar",
+		"name": "Magneto",
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["X-Men", "Cabal", "Arcanist"],
@@ -595,7 +595,7 @@ const UNITS: Dictionary = {
 	},
 	"doctor_doom": {
 		"id": "doctor_doom",
-		"name": "Iron Regent",
+		"name": "Doctor Doom",
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["Cabal", "Tech", "Mystic"],
@@ -617,7 +617,7 @@ const UNITS: Dictionary = {
 	},
 	"shadow_reaper": {
 		"id": "shadow_reaper",
-		"name": "Dusk Wraith",
+		"name": "Hela",
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["Cabal", "Mystic", "Striker"],
@@ -639,7 +639,7 @@ const UNITS: Dictionary = {
 	},
 	"thanos": {
 		"id": "thanos",
-		"name": "Overlord Krath",
+		"name": "Thanos",
 		"faction": "villain",
 		"cost": 5,
 		"traits": ["Cabal", "Cosmic", "Vanguard"],
@@ -649,7 +649,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.78,
 		"range": 1,
 		"max_mana": 90.0,
-		"ability_name": "Void Collapse",
+		"ability_name": "Infinity Snap",
 		"ability_desc": "Clenches a void fist, unleashing cosmic shockwaves across the entire battlefield.",
 		"ability_type": "infinity_snap",
 		"ability_power": 360.0,
@@ -661,7 +661,7 @@ const UNITS: Dictionary = {
 	},
 	"titan_colossus": {
 		"id": "titan_colossus",
-		"name": "Siegebreaker",
+		"name": "Sentinel",
 		"faction": "villain",
 		"cost": 5,
 		"traits": ["Cabal", "Tech", "Vanguard"],
@@ -685,7 +685,7 @@ const UNITS: Dictionary = {
 	# ==================== PVE MINION (1) ====================
 	"minion_drone": {
 		"id": "minion_drone",
-		"name": "Engine Drone",
+		"name": "Ultron Drone",
 		"faction": "villain",
 		"cost": 1,
 		"traits": ["Tech"],
@@ -711,7 +711,7 @@ const UNITS: Dictionary = {
 const ARENA_THEMES: Array = [
 	{
 		"id": "skyforge_titanium",
-		"name": "Skyforge Titanium",
+		"name": "Helicarrier Deck",
 		"desc": "Classic carrier deck with cobalt & gold trim.",
 		"player_tile": Color("#21344D"),
 		"player_tile_alt": Color("#1A2A3F"),
@@ -782,19 +782,19 @@ const AURA_STYLES: Array = [
 
 ## 6 selectable commander emblems backed by existing assets/ui/icons/ PNGs.
 const COMMANDER_EMBLEMS: Array = [
-	{"id": "trait_avengers", "name": "Aegis Order", "icon": "res://assets/ui/icons/trait_avengers.png"},
+	{"id": "trait_avengers", "name": "Avengers", "icon": "res://assets/ui/icons/trait_avengers.png"},
 	{"id": "trait_cosmic", "name": "Cosmic Star", "icon": "res://assets/ui/icons/trait_cosmic.png"},
 	{"id": "trait_mystic", "name": "Mystic Seal", "icon": "res://assets/ui/icons/trait_mystic.png"},
 	{"id": "trait_tech", "name": "Tech Core", "icon": "res://assets/ui/icons/trait_tech.png"},
 	{"id": "trait_xmen", "name": "Wildborn Crest", "icon": "res://assets/ui/icons/trait_xmen.png"},
-	{"id": "trait_cabal", "name": "Hollow Court", "icon": "res://assets/ui/icons/trait_cabal.png"},
+	{"id": "trait_cabal", "name": "Cabal", "icon": "res://assets/ui/icons/trait_cabal.png"},
 ]
 
 ## 5 built-in preset decks (playable shop rosters).
 const PRESET_DECKS: Array = [
 	{
 		"id": "all_stars",
-		"name": "All-Stars",
+		"name": "Marvel All-Stars",
 		"desc": "All 24 heroes and villains for limitless synergy builds.",
 		"unit_ids": [
 			"spider_man", "wolverine", "solar_archer", "black_panther",
@@ -808,7 +808,7 @@ const PRESET_DECKS: Array = [
 	},
 	{
 		"id": "aegis_vanguard",
-		"name": "Aegis Vanguard",
+		"name": "Avengers Assemble",
 		"desc": "Frontline shields, fast strikers, and Aegis Order synergy.",
 		"unit_ids": [
 			"spider_man", "solar_archer", "wolverine",
@@ -820,7 +820,7 @@ const PRESET_DECKS: Array = [
 	},
 	{
 		"id": "wildborn_fury",
-		"name": "Wildborn Fury",
+		"name": "Uncanny X-Men",
 		"desc": "Regenerating brawlers, critical strikers, and arcane storms.",
 		"unit_ids": [
 			"wolverine", "solar_archer", "spider_man",
@@ -832,7 +832,7 @@ const PRESET_DECKS: Array = [
 	},
 	{
 		"id": "cosmic_overdrive",
-		"name": "Cosmic Overdrive",
+		"name": "Cosmic Titans",
 		"desc": "Early mana surges powering explosive cosmic ultimates.",
 		"unit_ids": [
 			"solar_archer", "spider_man", "venom",
@@ -845,7 +845,7 @@ const PRESET_DECKS: Array = [
 	},
 	{
 		"id": "hollow_court",
-		"name": "Hollow Court",
+		"name": "Cabal",
 		"desc": "All 8 villains reinforced by Wildborn and mystic allies.",
 		"unit_ids": [
 			"venom", "wolverine",
@@ -862,7 +862,7 @@ const PRESET_DECKS: Array = [
 const WAVES: Array = [
 	{
 		"round": 1,
-		"name": "Recon Patrol",
+		"name": "A.I.M. Recon Patrol",
 		"subtitle": "Clear the perimeter drones",
 		"is_boss": false,
 		"reward_gold": 5,
@@ -873,7 +873,7 @@ const WAVES: Array = [
 	},
 	{
 		"round": 2,
-		"name": "Engine Sentry Squad",
+		"name": "Ultron Sentry Squad",
 		"subtitle": "Automated defense formation",
 		"is_boss": false,
 		"reward_gold": 5,
@@ -885,8 +885,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 3,
-		"name": "Gloom Ambush",
-		"subtitle": "Gloomfang leads a vanguard raid",
+		"name": "Symbiote Ambush",
+		"subtitle": "Venom leads a symbiote raid",
 		"is_boss": false,
 		"reward_gold": 6,
 		"enemies": [
@@ -897,8 +897,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 4,
-		"name": "Trickster's Gambit",
-		"subtitle": "Trickster Vesh joins the fray",
+		"name": "Asgardian Trickery",
+		"subtitle": "Loki joins the fray",
 		"is_boss": false,
 		"reward_gold": 6,
 		"enemies": [
@@ -909,8 +909,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 5,
-		"name": "Age of Engines",
-		"subtitle": "MINI-BOSS: Cinder Engine & Swarm",
+		"name": "Age of Ultron",
+		"subtitle": "MINI-BOSS: Ultron Prime & Swarm",
 		"is_boss": true,
 		"reward_gold": 8,
 		"enemies": [
@@ -922,8 +922,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 6,
-		"name": "Magnetic Strike",
-		"subtitle": "Magnar commands the field",
+		"name": "Brotherhood Strike",
+		"subtitle": "Magneto commands the field",
 		"is_boss": false,
 		"reward_gold": 7,
 		"enemies": [
@@ -935,8 +935,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 7,
-		"name": "Regent's Legion",
-		"subtitle": "Iron Regent enters the arena",
+		"name": "Latverian Legion",
+		"subtitle": "Doctor Doom enters the arena",
 		"is_boss": false,
 		"reward_gold": 7,
 		"enemies": [
@@ -948,8 +948,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 8,
-		"name": "Masters of Hollow",
-		"subtitle": "Dusk Wraith stalks the alliance",
+		"name": "Masters of Evil",
+		"subtitle": "Hela stalks the villain alliance",
 		"is_boss": false,
 		"reward_gold": 8,
 		"enemies": [
@@ -961,8 +961,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 9,
-		"name": "Wildborn & Machine",
-		"subtitle": "Magnar, Cinder Engine & Siegebreaker",
+		"name": "Mutant & Machine",
+		"subtitle": "Magneto, Ultron & Sentinel",
 		"is_boss": false,
 		"reward_gold": 8,
 		"enemies": [
@@ -975,8 +975,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 10,
-		"name": "The Dark Court",
-		"subtitle": "BOSS: Overlord Krath Arrives",
+		"name": "The Dark Cabal",
+		"subtitle": "BOSS: Thanos Arrives",
 		"is_boss": true,
 		"reward_gold": 10,
 		"enemies": [
@@ -989,7 +989,7 @@ const WAVES: Array = [
 	{
 		"round": 11,
 		"name": "Void Vanguard",
-		"subtitle": "Krath rallies Dusk Wraith & the Court",
+		"subtitle": "Thanos rallies Hela & the Cabal",
 		"is_boss": false,
 		"reward_gold": 10,
 		"enemies": [
@@ -1002,8 +1002,8 @@ const WAVES: Array = [
 	},
 	{
 		"round": 12,
-		"name": "THE VOID THRONE",
-		"subtitle": "FINAL BOSS: Defeat the Full Hollow Court",
+		"name": "THE INFINITY GAUNTLET",
+		"subtitle": "FINAL BOSS: Defeat the Full Cabal",
 		"is_boss": true,
 		"reward_gold": 15,
 		"enemies": [

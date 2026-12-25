@@ -1,136 +1,136 @@
 class_name VoiceLines
 extends RefCounted
-## Short in-character barks per unit and cue (buy / ability / merge / win / ko).
-## Original lines written for this game. Used as subtitles now and as the script
-## for ElevenLabs voice-over later (file name: <unit_id>_<cue>.mp3 in assets/audio/vo/).
+## In-character battle lines per Marvel unit and cue (buy / ability / merge).
+## Shown in comic speech bubbles and mapped 1:1 to AudioManager.play_voice(unit_id, cue).
 
 const LINES := {
 	"wolverine": {
-		"buy": ["Sharp pick, friend.", "Let's carve a path."],
-		"ability": ["Blades out! Hold still!", "Three cuts, no waiting!"],
-		"merge": ["Tougher every round."],
+		"buy": ["Hey, bub. You picked right.", "Let's go, bub."],
+		"ability": ["SNIKT! Come get it, bub!", "Hold still, bub!"],
+		"merge": ["Tougher every time, bub."],
 	},
 	"iron_man": {
-		"buy": ["Armor online. Systems green.", "Good investment."],
-		"ability": ["Lens charged. Smile!", "Beam firing!"],
-		"merge": ["Upgrade complete."],
+		"buy": ["Suit up. Systems green.", "I am Iron Man."],
+		"ability": ["Repulsors hot. Unibeam firing!", "Jarvis, full power!"],
+		"merge": ["Mark upgrade complete."],
 	},
 	"captain_america": {
-		"buy": ["Ready when you are.", "Line up, team."],
-		"ability": ["Buckler up! Hold the line!", "Stay behind me!"],
+		"buy": ["Avengers, ready up.", "I can do this all day."],
+		"ability": ["Shields up! Hold the line!", "Avengers, assemble!"],
 		"merge": ["Stronger together."],
 	},
 	"thor": {
-		"buy": ["Well met, friend!", "The storm answers!"],
-		"ability": ["Thunder, heed me!", "Feel the tempest!"],
+		"buy": ["For Asgard!", "Mjolnir answers the call!"],
+		"ability": ["Feel the thunder of Asgard!", "Bring me Thanos!"],
 		"merge": ["Mightier still!"],
 	},
 	"hulk": {
-		"buy": ["Mossback here.", "Smash now?"],
-		"ability": ["RAAAH! Ground breaks!", "Too small!"],
-		"merge": ["Bigger now!"],
+		"buy": ["Hulk here.", "Hulk ready to smash!"],
+		"ability": ["HULK SMASH!", "Puny enemies!"],
+		"merge": ["Hulk strongest there is!"],
 	},
 	"spider_man": {
-		"buy": ["New recruit, reporting in!", "Hey, nice pick!"],
-		"ability": ["Threads away!", "Tangled up!"],
-		"merge": ["Quick feet, sharper aim."],
+		"buy": ["Your friendly neighborhood Spider-Man!", "Hey, nice pick!"],
+		"ability": ["Thwip! Web time!", "Stuck like glue!"],
+		"merge": ["Spider-Sense is tingling!"],
 	},
 	"doctor_strange": {
-		"buy": ["The signs agreed with you.", "A wise choice."],
-		"ability": ["Sigils, awaken!", "Gateway open."],
-		"merge": ["The pattern deepens."],
+		"buy": ["The mystic arts stand ready.", "I've seen the winning timeline."],
+		"ability": ["By the Hoary Hosts of Hoggoth!", "Portals open!"],
+		"merge": ["Reality bends further."],
 	},
 	"scarlet_witch": {
-		"buy": ["Let me help.", "Chaos suits me."],
-		"ability": ["Rules? Not here.", "Reality, bend."],
+		"buy": ["Chaos magic answers.", "Let me handle this."],
+		"ability": ["Reality, rewrite!", "Feel the chaos hex!"],
 		"merge": ["My power grows."],
 	},
 	"black_panther": {
-		"buy": ["Honored to serve.", "The hunt begins."],
-		"ability": ["Paw strike!", "Silent, then sudden."],
-		"merge": ["Sharper claws."],
+		"buy": ["Wakanda Forever!", "The Panther hunts."],
+		"ability": ["Kinetic strike!", "Feel the fury of Vibranium!"],
+		"merge": ["Claws sharpened."],
 	},
 	"storm": {
-		"buy": ["The wind is with you.", "Lead on."],
-		"ability": ["Lightning, answer me!", "Wind and thunder!"],
-		"merge": ["The sky rises."],
-	},
-	"thanos": {
-		"buy": ["You chose well.", "Kneel, and serve."],
-		"ability": ["The void takes all.", "Run. It won't help."],
-		"merge": ["Power beyond measure."],
-	},
-	"loki": {
-		"buy": ["Hired. Mostly loyal.", "Trust me. A little."],
-		"ability": ["Which one was real?", "Kneel!"],
-		"merge": ["Mischief managed."],
-	},
-	"magneto": {
-		"buy": ["Metal obeys.", "Evolve or fall."],
-		"ability": ["Steel, to me!", "Feel the pull."],
-		"merge": ["Magnetism unbound."],
-	},
-	"doctor_doom": {
-		"buy": ["The Regent accepts your service.", "Bow."],
-		"ability": ["I command it!", "Tremble!"],
-		"merge": ["The Regent ascends."],
-	},
-	"ultron": {
-		"buy": ["Online.", "Processing hostility."],
-		"ability": ["Drones, engage.", "Obsolete."],
-		"merge": ["Upgrading. Again."],
-	},
-	"venom": {
-		"buy": ["We are hungry.", "Ours now."],
-		"ability": ["We bite!", "Mmm... tasty."],
-		"merge": ["We grow."],
-	},
-	"minion_drone": {
-		"buy": ["Beep."],
-		"ability": ["Bzzt! Firing!"],
-		"merge": ["Beep boop!"],
+		"buy": ["The storm answers you.", "Lead on."],
+		"ability": ["Lightning, obey my call!", "Feel the wrath of the storm!"],
+		"merge": ["The tempest rises."],
 	},
 	"blink_runner": {
-		"buy": ["Blink and you'll miss me.", "Track cleared. Let's fly."],
-		"ability": ["Three strikes before you breathe!", "Mach barrage online!"],
-		"merge": ["Faster than yesterday."],
+		"buy": ["Quicksilver's already here.", "Try to keep up!"],
+		"ability": ["You didn't see that coming!", "Mach speed blitz!"],
+		"merge": ["Even faster now!"],
 	},
 	"solar_archer": {
-		"buy": ["Quiver full of starfire.", "Spot me a clear lane."],
-		"ability": ["Draw, flare, release!", "Light up the volley!"],
-		"merge": ["Brighter shafts, truer aim."],
+		"buy": ["Hawkeye on target.", "Never missed a shot."],
+		"ability": ["Trick arrows away!", "Bullseye volley!"],
+		"merge": ["Sharper aim."],
 	},
 	"frost_sentinel": {
-		"buy": ["Cold steel holds the line.", "Ready to freeze the field."],
-		"ability": ["Lock them in rime!", "Winter closes in!"],
-		"merge": ["Thicker ice, firmer guard."],
+		"buy": ["Iceman's chilling out.", "Time to cool things down."],
+		"ability": ["Absolute zero!", "Freeze right there!"],
+		"merge": ["Ice cold upgrade!"],
 	},
 	"pyro_nova": {
-		"buy": ["Give me room to burn.", "Keep the sun in sight."],
-		"ability": ["Going supernova!", "Brace for the flare!"],
-		"merge": ["The core burns hotter."],
+		"buy": ["Flame on!", "Human Torch is heating up!"],
+		"ability": ["Supernova!", "Too hot to handle!"],
+		"merge": ["Burning brighter!"],
 	},
 	"psion_blade": {
-		"buy": ["I see their weak flank.", "Edge honed, mind quiet."],
-		"ability": ["Cut through the veil!", "Already behind you!"],
-		"merge": ["Sharper focus, cleaner strike."],
+		"buy": ["Psylocke awaits your command.", "The psychic blade is drawn."],
+		"ability": ["Astral strike!", "Your mind is mine!"],
+		"merge": ["Focused and lethal."],
 	},
 	"star_knight": {
-		"buy": ["Stand beneath the banner.", "The watch endures."],
-		"ability": ["Starlight, shield my allies!", "Hold beneath the fall!"],
-		"merge": ["The warden stands taller."],
+		"buy": ["Nova Corps reporting in!", "Cosmic power online."],
+		"ability": ["Gravimetric blast!", "Starfall Aegis!"],
+		"merge": ["Centurion power rising!"],
+	},
+	"thanos": {
+		"buy": ["I am inevitable.", "Destiny arrives."],
+		"ability": ["Perfectly balanced.", "Dread it. Run from it."],
+		"merge": ["The Infinity Stones obey."],
+	},
+	"loki": {
+		"buy": ["Burdened with glorious purpose.", "Trust me. Mostly."],
+		"ability": ["Kneel before your king!", "A trick of the light!"],
+		"merge": ["Mischief ascendant."],
+	},
+	"magneto": {
+		"buy": ["Metal bends to my will.", "Homo superior shall rise."],
+		"ability": ["Steel, obey me!", "Magnetic storm!"],
+		"merge": ["Master of Magnetism!"],
+	},
+	"doctor_doom": {
+		"buy": ["Doom accepts your allegiance.", "Doom bows to no one."],
+		"ability": ["Kneel before Doom!", "Latverian plasma fire!"],
+		"merge": ["Doom's supremacy grows."],
+	},
+	"ultron": {
+		"buy": ["There are no strings on me.", "Peace in our time."],
+		"ability": ["Drones, eradicate them!", "Extinction protocol!"],
+		"merge": ["Evolution complete."],
+	},
+	"venom": {
+		"buy": ["We are Venom!", "So many snacks, so little time."],
+		"ability": ["We bite!", "Lethal Protector!"],
+		"merge": ["We grow stronger!"],
 	},
 	"shadow_reaper": {
-		"buy": ["Dusk pays well.", "Point me at the weary."],
-		"ability": ["Harvest their vigor!", "Night takes its tithe!"],
-		"merge": ["The shadow deepens."],
+		"buy": ["Hela claims the field.", "Goddess of Death, arrived."],
+		"ability": ["Kneel to Hel!", "Your souls are mine!"],
+		"merge": ["Death grows stronger."],
 	},
 	"titan_colossus": {
-		"buy": ["Artillery standing by.", "Walls fall when I step."],
-		"ability": ["Locking orbital grid!", "Skyfall incoming!"],
-		"merge": ["Heavy caliber engaged."],
+		"buy": ["Sentinel online. Mutant threat detected.", "Target locked."],
+		"ability": ["Orbital purge initiated!", "Neutralizing hostiles!"],
+		"merge": ["Armor plating upgraded."],
+	},
+	"minion_drone": {
+		"buy": ["Ultron drone online."],
+		"ability": ["Engaging target!"],
+		"merge": ["Systems synced."],
 	},
 }
+
 
 static func pick_index(unit_id: String, cue: String) -> int:
 	var unit: Dictionary = LINES.get(unit_id, {})

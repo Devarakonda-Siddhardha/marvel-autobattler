@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="Skyforge Tactics"
-config/description="3D hero-and-villain tactical autobattler"
+config/name="Marvel Autobattler"
+config/description="3D Marvel Heroes & Villains Tactical Autobattler"
 run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.3", "GL Compatibility")
 config/icon="res://assets/ui/app_icon.png"
