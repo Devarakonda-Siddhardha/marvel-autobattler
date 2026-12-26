@@ -950,7 +950,8 @@ func _on_phase_changed(new_phase: int) -> void:
 			_fight_btn.visible = false
 			_shop_dock.visible = false
 			_combat_bar.visible = true
-			_combat_shop_btn.text = "SHOP"
+			_combat_shop_btn.text = ""
+			_combat_shop_btn.tooltip_text = "Toggle Shop"
 			_trait_tooltip.visible = false
 			if _arena and _arena.has_method("get_combat_counts"):
 				var c: Vector2i = _arena.get_combat_counts()

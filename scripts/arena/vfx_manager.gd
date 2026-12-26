@@ -9,6 +9,7 @@ var _active_effects: Array[Node3D] = []
 
 
 func clear_all() -> void:
+	_pending_dmg.clear()
 	for node in _active_effects:
 		if is_instance_valid(node):
 			node.queue_free()
@@ -48,27 +49,66 @@ func _orient_towards(node: Node3D, target: Vector3) -> void:
 	node.look_at(target, up)
 
 
+var _pending_dmg: Dictionary = {} ## uid -> {pos, total, is_ability, is_crit, timer}
+
+
+func _process(delta: float) -> void:
+	if _pending_dmg.is_empty():
+		return
+	var flush_ids: Array = []
+	for uid in _pending_dmg.keys():
+		_pending_dmg[uid]["timer"] -= delta
+		if float(_pending_dmg[uid]["timer"]) <= 0.0:
+			flush_ids.append(uid)
+	for uid in flush_ids:
+		var entry: Dictionary = _pending_dmg[uid]
+		_pending_dmg.erase(uid)
+		var amt: float = float(entry["total"])
+		var crit: bool = bool(entry["is_crit"])
+		var abil: bool = bool(entry["is_ability"])
+		var col := Color(1.0, 0.92, 0.28) if crit else (Color(0.76, 0.94, 1.0) if abil else Color(0.98, 0.98, 1.0))
+		var txt := "%d!" % int(round(amt)) if crit else "%d" % int(round(amt))
+		spawn_floating_text(entry["pos"], txt, col, crit)
+
+
+func queue_damage_number(target_uid: int, world_pos: Vector3, amount: float, is_ability: bool, is_crit: bool) -> void:
+	if _pending_dmg.has(target_uid):
+		var entry: Dictionary = _pending_dmg[target_uid]
+		entry["total"] = float(entry["total"]) + amount
+		entry["pos"] = world_pos
+		entry["is_ability"] = bool(entry["is_ability"]) or is_ability
+		entry["is_crit"] = bool(entry["is_crit"]) or is_crit
+	else:
+		_pending_dmg[target_uid] = {
+			"pos": world_pos,
+			"total": amount,
+			"is_ability": is_ability,
+			"is_crit": is_crit,
+			"timer": 0.12,
+		}
+
+
 ## Floating 3D damage / heal / shield / crit / ability name text
 func spawn_floating_text(world_pos: Vector3, text: String, color: Color = Color.WHITE, is_crit: bool = false) -> void:
 	var lbl := Label3D.new()
 	lbl.text = text
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.no_depth_test = true
-	lbl.font_size = 46 if is_crit else 34
-	lbl.outline_size = 10
-	lbl.outline_modulate = Color(0.05, 0.05, 0.08, 0.95)
+	lbl.font_size = 120 if is_crit else 88
+	lbl.outline_size = 26
+	lbl.outline_modulate = Color(0.03, 0.03, 0.06, 0.98)
 	lbl.modulate = color
-	var jitter := Vector3(randf_range(-0.32, 0.32), 0.0, randf_range(-0.22, 0.22))
-	lbl.position = world_pos + Vector3(0.0, 2.45, 0.0) + jitter
-	lbl.scale = Vector3.ONE * (1.35 if is_crit else 0.95)
+	var jitter := Vector3(randf_range(-0.34, 0.34), 0.0, randf_range(-0.22, 0.22))
+	lbl.position = world_pos + Vector3(0.0, 3.25, 0.0) + jitter
+	lbl.scale = Vector3.ONE * (1.18 if is_crit else 0.96)
 	_register(lbl)
 
-	var tween := create_tween()
+	var tween := lbl.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(lbl, "position:y", lbl.position.y + (1.35 if is_crit else 0.95), 0.78).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(lbl, "position:y", lbl.position.y + (1.45 if is_crit else 1.05), 0.85).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	if is_crit:
-		tween.tween_property(lbl, "scale", Vector3.ONE * 1.05, 0.22).set_ease(Tween.EASE_OUT)
-	tween.tween_property(lbl, "modulate:a", 0.0, 0.45).set_delay(0.35)
+		tween.tween_property(lbl, "scale", Vector3.ONE * 0.98, 0.22).set_ease(Tween.EASE_OUT)
+	tween.tween_property(lbl, "modulate:a", 0.0, 0.42).set_delay(0.42)
 	tween.chain().tween_callback(_cleanup_node.bind(lbl))
 
 
@@ -444,23 +484,11 @@ func spawn_debris_burst(world_pos: Vector3, color: Color, count: int = 6) -> voi
 
 
 ## Expanding translucent energy dome (Scarlet Witch Hex, Black Panther Kinetic, Cap Shield)
-func spawn_energy_dome(world_pos: Vector3, color: Color, max_radius: float = 3.0, duration: float = 0.55) -> void:
-	var dome := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = 1.0
-	sph.height = 2.0
-	dome.mesh = sph
-	var mat := _make_unshaded_mat(Color(color.r, color.g, color.b, 0.45), 2.8, true)
-	dome.material_override = mat
-	dome.position = world_pos + Vector3(0.0, 0.4, 0.0)
-	dome.scale = Vector3.ONE * 0.2
-	_register(dome)
-
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(dome, "scale", Vector3(max_radius, max_radius * 0.72, max_radius), duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tween.tween_property(mat, "albedo_color:a", 0.0, duration)
-	tween.chain().tween_callback(_cleanup_node.bind(dome))
+func spawn_energy_dome(world_pos: Vector3, color: Color, max_radius: float = 2.6, duration: float = 0.42) -> void:
+	# Step 2.5: thin crisp ring instead of a large board-covering sphere
+	var clamped_r := minf(max_radius, 2.6)
+	var clamped_d := minf(duration, 0.45)
+	spawn_shockwave(world_pos, color, clamped_r, clamped_d)
 
 
 ## Jagged point-to-point lightning arc (Thor / Storm chain lightning)
@@ -640,24 +668,26 @@ func spawn_lightning_strike(target_pos: Vector3, color: Color = Color(0.55, 0.9,
 
 
 ## Expanding ground shockwave ring
-func spawn_shockwave(world_pos: Vector3, color: Color = Color(0.25, 1.0, 0.4), max_radius: float = 3.2, duration: float = 0.45) -> void:
+func spawn_shockwave(world_pos: Vector3, color: Color = Color(0.25, 1.0, 0.4), max_radius: float = 2.6, duration: float = 0.42) -> void:
+	var clamped_r := minf(max_radius, 2.6)
+	var clamped_d := minf(duration, 0.45)
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.72
+	torus.inner_radius = 0.88
 	torus.outer_radius = 1.0
-	torus.rings = 18
-	torus.ring_segments = 10
+	torus.rings = 22
+	torus.ring_segments = 8
 	ring.mesh = torus
-	var mat := _make_unshaded_mat(color, 3.2, true)
+	var mat := _make_unshaded_mat(Color(color.r, color.g, color.b, 0.72), 1.8, true)
 	ring.material_override = mat
-	ring.position = world_pos + Vector3(0.0, 0.18, 0.0)
-	ring.scale = Vector3(0.25, 0.45, 0.25)
+	ring.position = world_pos + Vector3(0.0, 0.14, 0.0)
+	ring.scale = Vector3(0.35, 0.25, 0.35)
 	_register(ring)
 
-	var tween := create_tween()
+	var tween := ring.create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(ring, "scale", Vector3(max_radius, 0.12, max_radius), duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tween.tween_property(mat, "albedo_color:a", 0.0, duration)
+	tween.tween_property(ring, "scale", Vector3(clamped_r, 0.10, clamped_r), clamped_d).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	tween.tween_property(mat, "albedo_color:a", 0.0, clamped_d)
 	tween.chain().tween_callback(_cleanup_node.bind(ring))
 
 

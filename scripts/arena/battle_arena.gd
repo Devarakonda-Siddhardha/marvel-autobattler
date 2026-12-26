@@ -81,6 +81,7 @@ var _hovered_board_tile: Vector2i = Vector2i(-1, -1)
 var _hovered_bench_slot: int = -1
 var _over_sell_zone: bool = false
 var _ground_plane := Plane(Vector3.UP, 0.0)
+var _bench_ledge: MeshInstance3D = null
 
 
 func _ready() -> void:
@@ -126,44 +127,62 @@ func _compute_desired_camera(in_combat: bool) -> Dictionary:
 	var tan_h := tan_v * aspect
 	var sin_p := sin(CAM_PITCH_RAD)
 
-	# Exact UI safe fractions (top bar + synergy strip = ~102px; bottom dock = ~236px in PREP, ~76px in COMBAT)
+	# Exact UI safe fractions (top bar + synergy strip = ~106px; bottom dock = ~242px in PREP, ~78px in COMBAT)
 	var top_frac := clampf(106.0 / vp_h, 0.06, 0.22)
 	var bot_frac := clampf((78.0 if in_combat else 242.0) / vp_h, 0.07, 0.36)
 	var playable_frac := maxf(0.42, 1.0 - top_frac - bot_frac)
 
-	# Z bounds on ground that MUST remain visible inside the playable gap:
-	# PREP: enemy backline (-6.6) through front bench (+8.4)
-	# COMBAT: full 6x6 combat board (-6.4 to +6.4)
-	var z_min := -6.4 if in_combat else -6.6
-	var z_max := 6.4 if in_combat else 8.4
-	var req_half_w := 6.8 if in_combat else 7.35
-	var z_mid := (z_min + z_max) * 0.5
-	var half_z := (z_max - z_min) * 0.5
+	# Baseline full-board framing
+	var full_z_min := -6.4 if in_combat else -6.6
+	var full_z_max := 6.4 if in_combat else 8.4
+	var full_half_w := 6.8 if in_combat else 7.35
+	var full_half_z := (full_z_max - full_z_min) * 0.5
+	var full_dist_w := full_half_w / maxf(tan_h, 0.1)
+	var full_dist_h := ((full_half_z * sin_p) / playable_frac) / tan_v
+	var full_dist := maxf(full_dist_w, full_dist_h) * 1.04
 
-	# Distance needed to fit full width AND full height inside playable_frac
-	var dist_w := req_half_w / maxf(tan_h, 0.1)
-	var dist_h := ((half_z * sin_p) / playable_frac) / tan_v
-	var dist := maxf(dist_w, dist_h) * 1.04
-
-	# Shift look target so z_mid sits centered in the OPEN gap between Top Bar and Bottom Dock!
-	# Screen center is at 0.5; open gap center is at top_frac + playable_frac * 0.5.
-	var open_center_frac := top_frac + playable_frac * 0.5
-	var vertical_offset_frac := 0.5 - open_center_frac # positive when bottom dock is taller than top bar
-	var total_ground_z := (2.0 * dist * tan_v) / sin_p
-	var target_z := z_mid + vertical_offset_frac * total_ground_z
+	var z_min := full_z_min
+	var z_max := full_z_max
+	var req_half_w := full_half_w
 	var target_x := 0.0
+	var dist := full_dist
 
 	if in_combat and combat_engine:
-		var sum_pos := Vector3.ZERO
+		var min_x := 999.0
+		var max_x := -999.0
+		var min_z := 999.0
+		var max_z := -999.0
 		var alive_count := 0
 		for ent in combat_engine.get_entities():
 			if ent.is_alive:
-				sum_pos += grid_f_to_world(ent.world_pos)
+				var p := grid_f_to_world(ent.world_pos)
+				var vis: UnitVisual = _combat_visuals.get(ent.uid, null)
+				if vis and is_instance_valid(vis):
+					p = vis.position
+				min_x = minf(min_x, p.x)
+				max_x = maxf(max_x, p.x)
+				min_z = minf(min_z, p.z)
+				max_z = maxf(max_z, p.z)
 				alive_count += 1
 		if alive_count > 0:
-			var centroid := sum_pos / float(alive_count)
-			target_x = clampf(centroid.x * 0.25, -0.9, 0.9)
-			target_z += clampf(centroid.z * 0.2, -1.0, 1.0)
+			# Fit smallest box around all living fighters with >= 2.4 side padding & >= 3.0 behind back row
+			target_x = (min_x + max_x) * 0.5
+			req_half_w = (max_x - min_x) * 0.5 + 2.4
+			z_min = min_z - 3.0
+			z_max = max_z + 2.4
+			var half_z_live := (z_max - z_min) * 0.5
+			var fit_w := req_half_w / maxf(tan_h, 0.1)
+			var fit_h := ((half_z_live * sin_p) / playable_frac) / tan_v
+			var fit_dist := maxf(fit_w, fit_h) * 1.02
+			dist = clampf(fit_dist, full_dist * 0.60, full_dist)
+
+	var z_mid := (z_min + z_max) * 0.5
+
+	# Shift look target so z_mid sits centered in the OPEN gap between Top Bar and Bottom Dock
+	var open_center_frac := top_frac + playable_frac * 0.5
+	var vertical_offset_frac := 0.5 - open_center_frac
+	var total_ground_z := (2.0 * dist * tan_v) / sin_p
+	var target_z := z_mid + vertical_offset_frac * total_ground_z
 
 	return {"target": Vector3(target_x, 0.0, target_z), "dist": dist}
 
@@ -174,7 +193,8 @@ func _process(delta: float) -> void:
 	var in_combat := GameManager != null and GameManager.phase == GameManager.Phase.COMBAT
 	var desired := _compute_desired_camera(in_combat)
 	_shake = move_toward(_shake, 0.0, delta * 2.4)
-	var t := clampf(delta * 5.0, 0.0, 1.0)
+	var lerp_rate := 3.6 if in_combat else 5.0
+	var t := clampf(delta * lerp_rate, 0.0, 1.0)
 	_cam_cur_target = _cam_cur_target.lerp(desired["target"], t)
 	_cam_cur_dist = lerpf(_cam_cur_dist, desired["dist"], t)
 	_apply_camera_transform(_cam_cur_target, _cam_cur_dist)
@@ -365,8 +385,8 @@ func _apply_arena_theme() -> void:
 	if _deck_mat:
 		_deck_mat.albedo_color = hull_col.lerp(hull_trim, 0.18)
 	if _frame_mat:
-		# Preserve bright theme trim accent on thin chessboard frame rails, bench ledge & pylon trim
-		_frame_mat.albedo_color = b_tile.lerp(hull_trim, 0.42)
+		# Calm, darker warm-brown board frame so it never competes with heroes
+		_frame_mat.albedo_color = b_tile.darkened(0.45)
 	if _groove_mat:
 		_groove_mat.albedo_color = hull_col.lerp(p_alt, 0.45)
 	if _abyss_mat:
@@ -385,7 +405,8 @@ func _apply_arena_theme() -> void:
 		_accent_secondary_mat.emission = sec_col
 
 	if _world_env and _world_env.environment:
-		_world_env.environment.ambient_light_color = ambient
+		# Keep neutral near-white ambient so red, green, and gold heroes stay true to colour
+		_world_env.environment.ambient_light_color = Color(0.8, 0.84, 0.95)
 		if _world_env.environment.sky and _world_env.environment.sky.sky_material is ProceduralSkyMaterial:
 			var sky_mat := _world_env.environment.sky.sky_material as ProceduralSkyMaterial
 			sky_mat.sky_top_color = sky_tint.lerp(accent, 0.14).darkened(0.18)
@@ -393,11 +414,11 @@ func _apply_arena_theme() -> void:
 			sky_mat.ground_bottom_color = sky_tint.darkened(0.28)
 			sky_mat.ground_horizon_color = sky_tint.lerp(accent, 0.22)
 	if _rim_light:
-		_rim_light.light_color = accent.lerp(Color.WHITE, 0.35)
+		_rim_light.light_color = Color(0.78, 0.85, 0.96)
 	if _accent_light_player:
-		_accent_light_player.light_color = accent.lerp(p_tile, 0.25)
+		_accent_light_player.light_energy = 0.0
 	if _accent_light_enemy:
-		_accent_light_enemy.light_color = accent.lerp(e_tile, 0.45)
+		_accent_light_enemy.light_energy = 0.0
 
 
 func _on_customization_changed() -> void:
@@ -564,6 +585,7 @@ func _build_environment_deck() -> void:
 	bench_ledge.position = Vector3(0.0, -0.18, BENCH_Z)
 	bench_ledge.material_override = _frame_mat
 	decor_root.add_child(bench_ledge)
+	_bench_ledge = bench_ledge
 
 	# 4 Corner Skyforge Pylons (using arena_pedestal.glb) + glowing theme crystals
 	var pedestal_scene: PackedScene = null
@@ -734,17 +756,32 @@ func _world_to_bench_slot(wpos: Vector3) -> int:
 # Prep Visual Sync
 # ------------------------------------------------------------------------------
 
+func _set_bench_visible(show_bench: bool) -> void:
+	if _bench_ledge and is_instance_valid(_bench_ledge):
+		_bench_ledge.visible = show_bench
+	for pad in _bench_pads:
+		if is_instance_valid(pad):
+			pad.visible = show_bench
+	if not show_bench:
+		for uid in _player_visuals.keys():
+			var vis: UnitVisual = _player_visuals[uid]
+			if is_instance_valid(vis):
+				vis.visible = false
+
+
 func _on_phase_changed(new_phase: int) -> void:
 	_cancel_drag()
 	if new_phase == GameManager.Phase.PREP:
 		_clear_combat_visuals()
 		if vfx_manager:
 			vfx_manager.clear_all()
+		_set_bench_visible(true)
 		_refresh_all_prep_visuals()
 		_play_music("prep")
 	elif new_phase == GameManager.Phase.COMBAT:
 		_clear_selection()
 		_clear_enemy_preview_visuals()
+		_set_bench_visible(false)
 		_play_music("combat")
 		_play_sfx("round_start")
 	elif new_phase == GameManager.Phase.VICTORY:
@@ -761,6 +798,9 @@ func _on_round_changed(_round_num: int, _wave_data: Dictionary) -> void:
 func _on_board_or_bench_updated(_arg = null) -> void:
 	if GameManager and GameManager.phase == GameManager.Phase.PREP:
 		_refresh_player_prep_visuals()
+	elif GameManager and (GameManager.phase == GameManager.Phase.COMBAT or GameManager.phase == GameManager.Phase.ROUND_END):
+		# Trap guard: buying/merging a unit during combat must never reveal bench heroes
+		_set_bench_visible(false)
 
 
 func _refresh_all_prep_visuals() -> void:
@@ -771,6 +811,7 @@ func _refresh_all_prep_visuals() -> void:
 func _refresh_player_prep_visuals() -> void:
 	if GameManager == null:
 		return
+	var in_battle := GameManager.phase == GameManager.Phase.COMBAT or GameManager.phase == GameManager.Phase.ROUND_END
 
 	var live_uids: Dictionary = {}
 
@@ -800,6 +841,8 @@ func _refresh_player_prep_visuals() -> void:
 			if _selected_uid == uid:
 				_clear_selection()
 
+	if in_battle:
+		_set_bench_visible(false)
 	_update_tile_highlights()
 
 
@@ -819,7 +862,8 @@ func _ensure_prep_visual(inst: Dictionary, target_pos: Vector3) -> void:
 		if vis.star != star:
 			vis.set_star(star)
 
-	vis.visible = true
+	var in_battle := GameManager != null and (GameManager.phase == GameManager.Phase.COMBAT or GameManager.phase == GameManager.Phase.ROUND_END)
+	vis.visible = not in_battle
 	if not (_is_dragging and _dragging_uid == uid):
 		vis.position = target_pos
 	var mult := GameData.get_star_multiplier(star)
@@ -888,17 +932,8 @@ func _clear_combat_visuals() -> void:
 
 
 func _on_combat_started(entities: Array) -> void:
-	# Hide board prep visuals (keep bench visuals visible!)
-	for uid in _player_visuals.keys():
-		var vis: UnitVisual = _player_visuals[uid]
-		if not is_instance_valid(vis):
-			continue
-		var on_bench := false
-		for b in GameManager.bench:
-			if b is Dictionary and int(b.get("uid", -1)) == uid:
-				on_bench = true
-				break
-		vis.visible = on_bench
+	# Hide bench pads, bench ledge, and ALL prep/bench visuals during battle
+	_set_bench_visible(false)
 
 	_clear_enemy_preview_visuals()
 	_clear_combat_visuals()
@@ -953,9 +988,12 @@ func _on_combat_unit_damaged(entity: UnitEntity, amount: float, is_ability: bool
 		vis.play_hit_flash()
 	if vfx_manager and amount >= 1.0:
 		var pos := grid_f_to_world(entity.world_pos)
-		var col := Color(1.0, 0.86, 0.2) if is_crit else (Color(0.65, 0.82, 1.0) if is_ability else Color(1.0, 0.36, 0.34))
-		var txt := "%d!" % int(round(amount)) if is_crit else "%d" % int(round(amount))
-		vfx_manager.spawn_floating_text(pos, txt, col, is_crit)
+		if vfx_manager.has_method("queue_damage_number"):
+			vfx_manager.queue_damage_number(entity.uid, pos, amount, is_ability, is_crit)
+		else:
+			var col := Color(1.0, 0.92, 0.28) if is_crit else (Color(0.76, 0.94, 1.0) if is_ability else Color(0.98, 0.98, 1.0))
+			var txt := "%d!" % int(round(amount)) if is_crit else "%d" % int(round(amount))
+			vfx_manager.spawn_floating_text(pos, txt, col, is_crit)
 
 
 func _on_combat_unit_healed(entity: UnitEntity, amount: float) -> void:

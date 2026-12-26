@@ -106,17 +106,18 @@ func _on_customization_changed() -> void:
 
 
 func _build_base_rings() -> void:
-	# Team ring under feet
+	# Subtle team ring under feet (quieter than the hero)
 	_team_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.56
-	torus.outer_radius = 0.68
-	torus.rings = 18
+	torus.inner_radius = 0.62
+	torus.outer_radius = 0.69
+	torus.rings = 20
 	torus.ring_segments = 8
 	_team_ring.mesh = torus
-	_team_ring.position.y = 0.04
-	var ring_color := _get_player_aura_color() if team == 0 else Color(1.0, 0.25, 0.3, 0.88)
-	_team_ring_mat = _make_emissive_mat(ring_color, 1.8)
+	_team_ring.position.y = 0.03
+	var ring_color := _get_player_aura_color() if team == 0 else Color(0.95, 0.28, 0.32, 0.62)
+	ring_color.a = 0.62
+	_team_ring_mat = _make_emissive_mat(ring_color, 0.35)
 	_team_ring.material_override = _team_ring_mat
 	add_child(_team_ring)
 
@@ -182,6 +183,35 @@ func _build_model() -> void:
 
 	_mesh_nodes.clear()
 	_collect_meshes(_model_root, _mesh_nodes)
+	_tune_loaded_materials()
+
+
+func _tune_loaded_materials() -> void:
+	for mi in _mesh_nodes:
+		if not is_instance_valid(mi) or mi.mesh == null:
+			continue
+		var surf_count := mi.mesh.get_surface_count()
+		for si in range(surf_count):
+			var orig := mi.get_active_material(si)
+			if orig is StandardMaterial3D:
+				var mat := orig.duplicate() as StandardMaterial3D
+				mat.metallic = mat.metallic * 0.3
+				mat.roughness = maxf(mat.roughness, 0.5)
+				# Gently lift only near-black surfaces so dark heroes don't turn washed-out grey
+				var c := mat.albedo_color
+				var lum := 0.299 * c.r + 0.587 * c.g + 0.114 * c.b
+				if lum < 0.09:
+					var lift := 0.11 - lum
+					mat.albedo_color = Color(
+						clampf(c.r + lift * 0.85, 0.0, 1.0),
+						clampf(c.g + lift * 0.90, 0.0, 1.0),
+						clampf(c.b + lift * 1.05, 0.0, 1.0),
+						c.a
+					)
+				mat.rim_enabled = true
+				mat.rim = 0.42
+				mat.rim_tint = 0.25
+				mi.set_surface_override_material(si, mat)
 
 
 func _normalize_loaded_model(root: Node3D) -> void:
@@ -345,23 +375,24 @@ func _build_overhead_ui() -> void:
 	# Star badge above bar
 	_star_label = Label3D.new()
 	_star_label.text = "★"
-	_star_label.font_size = 36
-	_star_label.outline_size = 8
+	_star_label.font_size = 84
+	_star_label.outline_size = 14
 	_star_label.outline_modulate = Color(0.08, 0.05, 0.0, 0.95)
 	_star_label.modulate = Color(1.0, 0.86, 0.22)
-	_star_label.position = Vector3(0.0, 0.28, 0.0)
+	_star_label.position = Vector3(0.0, 0.34, 0.0)
 	_star_label.no_depth_test = true
 	_overhead_root.add_child(_star_label)
 
-	# Subtle unit name
+	# Hide tiny 3px name label on board (hero is identified by silhouette/portrait/inspector)
 	_name_label = Label3D.new()
 	_name_label.text = str(unit_data.get("name", unit_id))
 	_name_label.font_size = 20
 	_name_label.outline_size = 6
 	_name_label.outline_modulate = Color(0.04, 0.04, 0.07, 0.9)
 	_name_label.modulate = Color(0.92, 0.95, 1.0, 0.92)
-	_name_label.position = Vector3(0.0, 0.52, 0.0)
+	_name_label.position = Vector3(0.0, 0.56, 0.0)
 	_name_label.no_depth_test = true
+	_name_label.visible = false
 	_overhead_root.add_child(_name_label)
 
 
@@ -399,22 +430,20 @@ func set_star(new_star: int) -> void:
 	star = clampi(new_star, 1, 3)
 	match star:
 		1:
-			_base_scale = 1.16
+			_base_scale = 1.45
 			_star_label.text = "★"
-			_star_label.modulate = Color(0.92, 0.92, 0.98)
-			_aura_ring.visible = false
+			_star_label.modulate = Color(0.95, 0.95, 1.0)
 		2:
-			_base_scale = 1.32
+			_base_scale = 1.58
 			_star_label.text = "★★"
 			_star_label.modulate = Color(1.0, 0.86, 0.22)
-			_aura_ring.visible = true
-			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.82, 0.18, 0.9), 2.4)
 		3:
-			_base_scale = 1.48
+			_base_scale = 1.75
 			_star_label.text = "★★★"
-			_star_label.modulate = Color(1.0, 0.56, 0.14)
-			_aura_ring.visible = true
-			_aura_ring.material_override = _make_emissive_mat(Color(1.0, 0.48, 0.1, 0.98), 3.6)
+			_star_label.modulate = Color(1.0, 0.58, 0.16)
+	# Keep the loud gold second ring hidden so heroes stand out cleanly
+	if _aura_ring:
+		_aura_ring.visible = false
 
 	if _model_pivot:
 		_model_pivot.scale = Vector3.ONE * _base_scale
@@ -542,26 +571,30 @@ func _flash_overlay(col: Color, alpha: float, dur: float) -> void:
 func play_attack_lunge(target_world_pos: Vector3, ranged: bool = false) -> void:
 	if _is_ko or _model_pivot == null:
 		return
-	_play_clip_if_exists(["attack", "Attack", "ATTACK", "punch", "slash"])
 	var dir := target_world_pos - global_position
 	dir.y = 0.0
 	if dir.length_squared() > 0.001:
 		dir = dir.normalized()
 		_model_pivot.rotation.y = atan2(dir.x, dir.z)
 
+	var attack_clips: Array[String] = ["attack", "Attack", "ATTACK", "punch", "slash"]
+	if _has_clip(attack_clips):
+		# Play only the model's attack animation — no extra code push, tilt, or lift
+		_play_clip_if_exists(attack_clips)
+		return
+
+	# Fallback for models without an attack clip
 	if _lunge_tween and _lunge_tween.is_running():
 		_lunge_tween.kill()
 	_model_pivot.rotation_degrees.x = 0.0
 	_lunge_tween = create_tween()
 	if ranged:
-		# Cast style: lean back to charge, snap forward to fire, small hop.
 		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", -14.0, 0.08).set_ease(Tween.EASE_OUT)
 		_lunge_tween.parallel().tween_property(_model_pivot, "position:y", 0.16, 0.08)
 		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", 9.0, 0.06).set_ease(Tween.EASE_IN)
 		_lunge_tween.tween_property(_model_pivot, "rotation_degrees:x", 0.0, 0.12).set_ease(Tween.EASE_OUT)
 		_lunge_tween.parallel().tween_property(_model_pivot, "position:y", 0.0, 0.12)
 	else:
-		# Melee: wind up, dash in with a forward tilt, recover.
 		var wind := -dir * 0.12
 		var lunge_offset := dir * 0.42
 		_lunge_tween.tween_property(_model_pivot, "position", Vector3(wind.x, 0.04, wind.z), 0.06).set_ease(Tween.EASE_OUT)
@@ -574,13 +607,16 @@ func play_attack_lunge(target_world_pos: Vector3, ranged: bool = false) -> void:
 func play_ability_pulse() -> void:
 	if _is_ko or _model_pivot == null:
 		return
-	_play_clip_if_exists(["cast", "Cast", "ability", "Ability", "ult", "attack", "Attack"])
+	var cast_clips: Array[String] = ["cast", "Cast", "ability", "Ability", "ult", "attack", "Attack"]
 	var accent := _parse_color(unit_data.get("color_accent", Color(0.4, 0.9, 1.0)))
-	_flash_overlay(accent, 0.55, 0.45)
+	_flash_overlay(accent, 0.45, 0.4)
+	if _has_clip(cast_clips):
+		_play_clip_if_exists(cast_clips)
+		return
 	var tween := create_tween()
-	var big := Vector3.ONE * (_base_scale * 1.28)
+	var big := Vector3.ONE * (_base_scale * 1.24)
 	tween.tween_property(_model_pivot, "scale", big, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tween.parallel().tween_property(_model_pivot, "position:y", 0.3, 0.16).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(_model_pivot, "position:y", 0.25, 0.16).set_ease(Tween.EASE_OUT)
 	tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.24).set_ease(Tween.EASE_IN_OUT)
 	tween.parallel().tween_property(_model_pivot, "position:y", 0.0, 0.24).set_ease(Tween.EASE_IN)
 
@@ -588,12 +624,12 @@ func play_ability_pulse() -> void:
 func play_hit_flash() -> void:
 	if _is_ko or _model_pivot == null:
 		return
-	_flash_overlay(Color(1, 1, 1), 0.6, 0.18)
+	_flash_overlay(Color(1, 1, 1), 0.55, 0.16)
 	if _flash_tween and _flash_tween.is_running():
 		_flash_tween.kill()
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(_model_pivot, "scale", Vector3(_base_scale * 1.12, _base_scale * 0.88, _base_scale * 1.12), 0.05)
-	_flash_tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.12)
+	_flash_tween.tween_property(_model_pivot, "scale", Vector3(_base_scale * 1.08, _base_scale * 0.93, _base_scale * 1.08), 0.05)
+	_flash_tween.tween_property(_model_pivot, "scale", Vector3.ONE * _base_scale, 0.11)
 
 
 func play_victory_hop() -> void:
@@ -603,7 +639,7 @@ func play_victory_hop() -> void:
 		_lunge_tween.kill()
 	_lunge_tween = create_tween()
 	for i in range(3):
-		_lunge_tween.tween_property(_model_pivot, "position:y", 0.5, 0.17).set_ease(Tween.EASE_OUT).set_delay(randf() * 0.05 if i == 0 else 0.0)
+		_lunge_tween.tween_property(_model_pivot, "position:y", 0.45, 0.17).set_ease(Tween.EASE_OUT).set_delay(randf() * 0.05 if i == 0 else 0.0)
 		_lunge_tween.tween_property(_model_pivot, "position:y", 0.0, 0.17).set_ease(Tween.EASE_IN)
 	_lunge_tween.tween_callback(func(): _model_pivot.rotation_degrees.x = 0.0)
 
@@ -612,6 +648,10 @@ func play_ko_fade() -> void:
 	if _is_ko:
 		return
 	_is_ko = true
+	if _lunge_tween and _lunge_tween.is_running():
+		_lunge_tween.kill()
+	if _flash_tween and _flash_tween.is_running():
+		_flash_tween.kill()
 	if _overhead_root:
 		_overhead_root.visible = false
 	if _team_ring:
@@ -620,15 +660,26 @@ func play_ko_fade() -> void:
 		_aura_ring.visible = false
 	if _select_ring:
 		_select_ring.visible = false
-	_play_clip_if_exists(["death", "Death", "ko", "KO"])
 
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(_model_pivot, "rotation_degrees:x", -82.0, 0.35).set_ease(Tween.EASE_IN)
-	tween.tween_property(_model_pivot, "rotation_degrees:y", _model_pivot.rotation_degrees.y + 200.0, 0.45).set_ease(Tween.EASE_OUT)
-	tween.tween_property(_model_pivot, "position:y", -0.35, 0.45).set_ease(Tween.EASE_IN)
-	tween.tween_property(_model_pivot, "scale", Vector3.ONE * 0.05, 0.48).set_delay(0.18)
-	tween.chain().tween_callback(func(): visible = false)
+	var death_clips: Array[String] = ["death", "Death", "ko", "KO"]
+	if _has_clip(death_clips):
+		# Play the full death clip, wait 0.25s, then sink gently over 0.4s (no spin, no shrink)
+		_play_clip_if_exists(death_clips)
+		var clip_len := _get_clip_length(death_clips)
+		var wait_dur := maxf(clip_len, 0.65) + 0.25
+		var tween := create_tween()
+		tween.tween_interval(wait_dur)
+		tween.tween_property(_model_pivot, "position:y", -1.4, 0.4).set_ease(Tween.EASE_IN)
+		tween.tween_callback(func(): visible = false)
+		return
+
+	# Fallback for models without a death clip
+	var fb_tween := create_tween()
+	fb_tween.set_parallel(true)
+	fb_tween.tween_property(_model_pivot, "rotation_degrees:x", -82.0, 0.35).set_ease(Tween.EASE_IN)
+	fb_tween.tween_property(_model_pivot, "position:y", -0.35, 0.45).set_ease(Tween.EASE_IN)
+	fb_tween.tween_property(_model_pivot, "scale", Vector3.ONE * 0.05, 0.48).set_delay(0.18)
+	fb_tween.chain().tween_callback(func(): visible = false)
 
 
 func _process(delta: float) -> void:
@@ -644,17 +695,19 @@ func _process(delta: float) -> void:
 		position = position.lerp(_target_pos, 1.0 - exp(-14.0 * delta))
 
 	_bob_time += delta
-	if _aura_ring and _aura_ring.visible:
-		_aura_ring.rotation.y += delta * 1.6
 	if _select_ring and _select_ring.visible:
 		_select_ring.rotation.y -= delta * 2.2
 
 	if _model_pivot and not _is_dragging and (_lunge_tween == null or not _lunge_tween.is_running()):
 		if _is_stunned:
-			_model_pivot.rotation_degrees.z = sin(_bob_time * 24.0) * 8.0
+			_model_pivot.rotation_degrees.z = sin(_bob_time * 24.0) * 6.0
 		else:
 			_model_pivot.rotation_degrees.z = 0.0
-			_model_pivot.position.y = sin(_bob_time * 3.2 + _bob_phase) * 0.045
+			# Only bob procedurally when the model has no rigged idle animation
+			if _anim_player == null:
+				_model_pivot.position.y = sin(_bob_time * 3.2 + _bob_phase) * 0.045
+			else:
+				_model_pivot.position.y = 0.0
 
 
 func _find_animation_player(node: Node) -> AnimationPlayer:
@@ -676,6 +729,26 @@ func _on_animation_finished(anim_name: StringName) -> void:
 			_play_clip_if_exists(["walk_loop", "walk", "Walk"])
 		else:
 			_play_clip_if_exists(["idle_loop", "idle", "Idle", "IDLE"])
+
+
+func _has_clip(names: Array[String]) -> bool:
+	if _anim_player == null:
+		return false
+	for n in names:
+		if _anim_player.has_animation(n):
+			return true
+	return false
+
+
+func _get_clip_length(names: Array[String]) -> float:
+	if _anim_player == null:
+		return 0.0
+	for n in names:
+		if _anim_player.has_animation(n):
+			var anim := _anim_player.get_animation(n)
+			if anim != null:
+				return anim.length
+	return 0.0
 
 
 func _play_clip_if_exists(names: Array[String]) -> void:
