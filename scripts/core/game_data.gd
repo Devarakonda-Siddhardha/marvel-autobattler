@@ -1,6 +1,6 @@
 extends Node
 
-## Static game database for Skyforge Tactics.
+## Static game database for Marvel Autobattler.
 ## Autoloaded as `GameData`.
 
 const STAR_MULTIPLIERS: Dictionary = {
@@ -16,6 +16,24 @@ const COST_COLORS: Dictionary = {
 	4: Color("#9B59B6"),
 	5: Color("#F1C40F"),
 }
+
+const SHARD_COST_BY_TIER: Dictionary = {
+	1: 10,
+	2: 15,
+	3: 25,
+	4: 40,
+	5: 60,
+}
+
+const GEM_UNLOCK_MULT: int = 40
+
+const STARTER_UNLOCKED_UNITS: Array = [
+	"spider_man", "wolverine", "solar_archer", "black_panther",
+	"captain_america", "storm", "blink_runner", "frost_sentinel",
+	"iron_man", "hulk", "pyro_nova", "psion_blade",
+	"doctor_strange", "thor", "scarlet_witch",
+	"venom", "loki", "ultron",
+]
 
 ## Shop tier odds by player level (1..9). Each array has 5 floats for Cost 1..5.
 const SHOP_ODDS: Dictionary = {
@@ -48,7 +66,7 @@ const TRAITS: Dictionary = {
 	"Avengers": {
 		"id": "Avengers",
 		"name": "Avengers",
-		"desc": "Aegis champions gain bonus Attack Damage and Attack Speed.",
+		"desc": "Avengers gain bonus Attack Damage and Attack Speed.",
 		"color": Color("#2E86DE"),
 		"thresholds": [2, 4, 6],
 		"bonuses": [
@@ -72,12 +90,13 @@ const TRAITS: Dictionary = {
 	"X-Men": {
 		"id": "X-Men",
 		"name": "X-Men",
-		"desc": "Wildborn regenerate Max HP every second during combat.",
+		"desc": "X-Men regenerate Max HP every second and gain Critical Chance during combat.",
 		"color": Color("#F39C12"),
-		"thresholds": [2, 3],
+		"thresholds": [2, 4, 6],
 		"bonuses": [
-			{"hp_regen_pct": 0.025, "crit_chance": 0.15},
-			{"hp_regen_pct": 0.055, "crit_chance": 0.30},
+			{"hp_regen_pct": 0.025, "crit_chance": 0.12},
+			{"hp_regen_pct": 0.050, "crit_chance": 0.25},
+			{"hp_regen_pct": 0.085, "crit_chance": 0.42},
 		],
 	},
 	"Cosmic": {
@@ -85,9 +104,10 @@ const TRAITS: Dictionary = {
 		"name": "Cosmic",
 		"desc": "Cosmic titans start combat with bonus Mana and massive Max HP.",
 		"color": Color("#F1C40F"),
-		"thresholds": [2],
+		"thresholds": [2, 4],
 		"bonuses": [
-			{"start_mana": 35.0, "hp_pct": 0.25, "atk_pct": 0.20},
+			{"start_mana": 35.0, "hp_pct": 0.22, "atk_pct": 0.18},
+			{"start_mana": 60.0, "hp_pct": 0.42, "atk_pct": 0.36},
 		],
 	},
 	"Mystic": {
@@ -129,10 +149,11 @@ const TRAITS: Dictionary = {
 		"name": "Striker",
 		"desc": "Agile damage dealers gain Critical Strike Chance and Attack Speed.",
 		"color": Color("#E74C3C"),
-		"thresholds": [2, 4],
+		"thresholds": [2, 4, 6],
 		"bonuses": [
 			{"crit_chance": 0.20, "atk_speed_pct": 0.15},
 			{"crit_chance": 0.42, "atk_speed_pct": 0.35},
+			{"crit_chance": 0.60, "atk_speed_pct": 0.55},
 		],
 	},
 	"Arcanist": {
@@ -140,31 +161,32 @@ const TRAITS: Dictionary = {
 		"name": "Arcanist",
 		"desc": "Spellcasters amplify Ability Power and start with extra Mana.",
 		"color": Color("#6C5CE7"),
-		"thresholds": [2, 4],
+		"thresholds": [2, 4, 6],
 		"bonuses": [
 			{"ability_power_pct": 0.25, "start_mana": 15.0},
 			{"ability_power_pct": 0.55, "start_mana": 30.0},
+			{"ability_power_pct": 0.85, "start_mana": 45.0},
 		],
 	},
 }
 
-## Complete unit roster: 16 Heroes + 8 Villains + 1 PvE Minion (25 total).
+## Complete unit roster: 20 Heroes + 10 Villains + 1 PvE Minion (31 total).
 const UNITS: Dictionary = {
-	# ==================== HEROES (16) ====================
+	# ==================== HEROES (20) ====================
 	"spider_man": {
 		"id": "spider_man",
 		"name": "Spider-Man",
 		"faction": "hero",
 		"cost": 1,
 		"traits": ["Avengers", "Striker"],
-		"max_hp": 580.0,
+		"max_hp": 560.0,
 		"atk": 54.0,
 		"armor": 20.0,
-		"atk_speed": 0.95,
-		"range": 1,
+		"atk_speed": 0.96,
+		"range": 3,
 		"max_mana": 60.0,
 		"ability_name": "Web Snare",
-		"ability_desc": "Fires impact threads at the target, dealing damage and stunning them for 1.6s.",
+		"ability_desc": "Fires impact webbing at the target, dealing damage and stunning them for 1.6s.",
 		"ability_type": "web_snare",
 		"ability_power": 150.0,
 		"color_primary": Color("#D63031"),
@@ -186,7 +208,7 @@ const UNITS: Dictionary = {
 		"range": 1,
 		"max_mana": 65.0,
 		"ability_name": "Berserker Barrage",
-		"ability_desc": "Unleashes ferocious alloy slashes and regenerates HP.",
+		"ability_desc": "Unleashes ferocious Adamantium slashes and regenerates HP.",
 		"ability_type": "berserk_slash",
 		"ability_power": 165.0,
 		"color_primary": Color("#F1C40F"),
@@ -200,15 +222,15 @@ const UNITS: Dictionary = {
 		"name": "Hawkeye",
 		"faction": "hero",
 		"cost": 1,
-		"traits": ["Avengers", "X-Men", "Striker"],
+		"traits": ["Avengers", "Tech", "Striker"],
 		"max_hp": 540.0,
 		"atk": 58.0,
 		"armor": 16.0,
 		"atk_speed": 0.96,
-		"range": 3,
+		"range": 4,
 		"max_mana": 60.0,
-		"ability_name": "Starburst Volley",
-		"ability_desc": "Looses radiant arrows at up to 3 nearest enemies with critical chance on the primary target.",
+		"ability_name": "Trick Arrow Volley",
+		"ability_desc": "Fires trick arrows at up to 3 nearest enemies with critical chance on the primary target.",
 		"ability_type": "arrow_volley",
 		"ability_power": 155.0,
 		"color_primary": Color("#0984E3"),
@@ -288,7 +310,7 @@ const UNITS: Dictionary = {
 		"name": "Quicksilver",
 		"faction": "hero",
 		"cost": 2,
-		"traits": ["Avengers", "Striker", "Cosmic"],
+		"traits": ["Avengers", "X-Men", "Striker"],
 		"max_hp": 640.0,
 		"atk": 64.0,
 		"armor": 22.0,
@@ -299,8 +321,8 @@ const UNITS: Dictionary = {
 		"ability_desc": "Delivers a rapid 3-hit lightning barrage ending in a critical strike and resets attack rhythm.",
 		"ability_type": "speed_blitz",
 		"ability_power": 175.0,
-		"color_primary": Color("#D63031"),
-		"color_accent": Color("#F1C40F"),
+		"color_primary": Color("#0984E3"),
+		"color_accent": Color("#74B9FF"),
 		"model_path": "res://assets/models/blink_runner.glb",
 		"portrait_path": "res://assets/portraits/blink_runner.png",
 		"is_pve_only": false,
@@ -310,21 +332,43 @@ const UNITS: Dictionary = {
 		"name": "Iceman",
 		"faction": "hero",
 		"cost": 2,
-		"traits": ["X-Men", "Vanguard"],
-		"max_hp": 880.0,
-		"atk": 54.0,
-		"armor": 38.0,
-		"atk_speed": 0.78,
-		"range": 1,
+		"traits": ["X-Men", "Arcanist"],
+		"max_hp": 700.0,
+		"atk": 60.0,
+		"armor": 22.0,
+		"atk_speed": 0.84,
+		"range": 3,
 		"max_mana": 70.0,
 		"ability_name": "Glacier Prison",
-		"ability_desc": "Erupts in a crystalline frost nova around himself, damaging and freezing nearby foes for 1.7s.",
+		"ability_desc": "Erupts a crystalline frost nova on the target, damaging and freezing nearby foes for 1.7s.",
 		"ability_type": "frost_nova",
 		"ability_power": 190.0,
 		"color_primary": Color("#74B9FF"),
 		"color_accent": Color("#E8F8FF"),
 		"model_path": "res://assets/models/frost_sentinel.glb",
 		"portrait_path": "res://assets/portraits/frost_sentinel.png",
+		"is_pve_only": false,
+	},
+	"daredevil": {
+		"id": "daredevil",
+		"name": "Daredevil",
+		"faction": "hero",
+		"cost": 2,
+		"traits": ["Avengers", "Striker"],
+		"max_hp": 680.0,
+		"atk": 66.0,
+		"armor": 26.0,
+		"atk_speed": 1.08,
+		"range": 1,
+		"max_mana": 60.0,
+		"ability_name": "Radar Lock Strike",
+		"ability_desc": "Hurls ricocheting billy clubs at 2 foes, dealing a critical blow and stunning the primary target.",
+		"ability_type": "radar_strike",
+		"ability_power": 210.0,
+		"color_primary": Color("#B71C1C"),
+		"color_accent": Color("#FF5252"),
+		"model_path": "res://assets/models/daredevil.glb",
+		"portrait_path": "res://assets/portraits/daredevil.png",
 		"is_pve_only": false,
 	},
 	"iron_man": {
@@ -339,8 +383,8 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.92,
 		"range": 3,
 		"max_mana": 75.0,
-		"ability_name": "Voltlens Overdrive",
-		"ability_desc": "Blasts an explosive fusion-core beam dealing heavy AoE damage.",
+		"ability_name": "Unibeam Overdrive",
+		"ability_desc": "Blasts a blazing Arc Reactor Unibeam dealing heavy AoE damage.",
 		"ability_type": "aoe_blast",
 		"ability_power": 265.0,
 		"color_primary": Color("#C0392B"),
@@ -415,6 +459,28 @@ const UNITS: Dictionary = {
 		"portrait_path": "res://assets/portraits/psion_blade.png",
 		"is_pve_only": false,
 	},
+	"deadpool": {
+		"id": "deadpool",
+		"name": "Deadpool",
+		"faction": "hero",
+		"cost": 3,
+		"traits": ["X-Men", "Striker"],
+		"max_hp": 800.0,
+		"atk": 78.0,
+		"armor": 26.0,
+		"atk_speed": 1.06,
+		"range": 1,
+		"max_mana": 65.0,
+		"ability_name": "Katana Frenzy",
+		"ability_desc": "Slices up to 3 nearby foes with twin katanas and triggers his healing factor.",
+		"ability_type": "katana_frenzy",
+		"ability_power": 245.0,
+		"color_primary": Color("#C62828"),
+		"color_accent": Color("#2C3E50"),
+		"model_path": "res://assets/models/deadpool.glb",
+		"portrait_path": "res://assets/portraits/deadpool.png",
+		"is_pve_only": false,
+	},
 	"doctor_strange": {
 		"id": "doctor_strange",
 		"name": "Doctor Strange",
@@ -427,7 +493,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.82,
 		"range": 4,
 		"max_mana": 80.0,
-		"ability_name": "Halo Ring Restoration",
+		"ability_name": "Eye of Agamotto",
 		"ability_desc": "Opens mystic portals to heal wounded allies and blast nearby enemies.",
 		"ability_type": "heal_portal",
 		"ability_power": 270.0,
@@ -449,8 +515,8 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.85,
 		"range": 1,
 		"max_mana": 80.0,
-		"ability_name": "Skygate Runehammer Storm",
-		"ability_desc": "Unleashes Nordic lightning chaining across up to 5 enemies with high damage.",
+		"ability_name": "Mjolnir Thunderstrike",
+		"ability_desc": "Unleashes Asgardian lightning chaining across up to 5 enemies with high damage.",
 		"ability_type": "chain_lightning",
 		"ability_power": 285.0,
 		"color_primary": Color("#34495E"),
@@ -465,13 +531,13 @@ const UNITS: Dictionary = {
 		"faction": "hero",
 		"cost": 4,
 		"traits": ["Avengers", "Cosmic", "Vanguard"],
-		"max_hp": 1120.0,
+		"max_hp": 1080.0,
 		"atk": 76.0,
-		"armor": 46.0,
-		"atk_speed": 0.84,
-		"range": 1,
+		"armor": 44.0,
+		"atk_speed": 0.86,
+		"range": 2,
 		"max_mana": 80.0,
-		"ability_name": "Starfall Aegis",
+		"ability_name": "Gravimetric Surge",
 		"ability_desc": "Calls down starlight to heal 2 wounded allies, shield himself, and scorch nearby enemies.",
 		"ability_type": "starfall_aegis",
 		"ability_power": 270.0,
@@ -479,6 +545,28 @@ const UNITS: Dictionary = {
 		"color_accent": Color("#F9E79F"),
 		"model_path": "res://assets/models/star_knight.glb",
 		"portrait_path": "res://assets/portraits/star_knight.png",
+		"is_pve_only": false,
+	},
+	"ghost_rider": {
+		"id": "ghost_rider",
+		"name": "Ghost Rider",
+		"faction": "hero",
+		"cost": 4,
+		"traits": ["Mystic", "Vanguard"],
+		"max_hp": 1080.0,
+		"atk": 82.0,
+		"armor": 40.0,
+		"atk_speed": 0.82,
+		"range": 2,
+		"max_mana": 75.0,
+		"ability_name": "Penance Chain",
+		"ability_desc": "Whips a blazing hellfire chain, burning and stunning foes while gaining a flaming shield.",
+		"ability_type": "penance_chain",
+		"ability_power": 275.0,
+		"color_primary": Color("#343A40"),
+		"color_accent": Color("#FF6D00"),
+		"model_path": "res://assets/models/ghost_rider.glb",
+		"portrait_path": "res://assets/portraits/ghost_rider.png",
 		"is_pve_only": false,
 	},
 	"scarlet_witch": {
@@ -503,22 +591,44 @@ const UNITS: Dictionary = {
 		"portrait_path": "res://assets/portraits/scarlet_witch.png",
 		"is_pve_only": false,
 	},
+	"silver_surfer": {
+		"id": "silver_surfer",
+		"name": "Silver Surfer",
+		"faction": "hero",
+		"cost": 5,
+		"traits": ["Cosmic", "Arcanist"],
+		"max_hp": 880.0,
+		"atk": 86.0,
+		"armor": 30.0,
+		"atk_speed": 0.92,
+		"range": 4,
+		"max_mana": 80.0,
+		"ability_name": "Power Cosmic Wave",
+		"ability_desc": "Rides a blazing cosmic surge hitting up to 4 foes with armor-ignoring force and healing the lowest ally.",
+		"ability_type": "power_cosmic_wave",
+		"ability_power": 360.0,
+		"color_primary": Color("#CFD8DC"),
+		"color_accent": Color("#40C4FF"),
+		"model_path": "res://assets/models/silver_surfer.glb",
+		"portrait_path": "res://assets/portraits/silver_surfer.png",
+		"is_pve_only": false,
+	},
 
-	# ==================== VILLAINS (8) ====================
+	# ==================== VILLAINS (10) ====================
 	"venom": {
 		"id": "venom",
 		"name": "Venom",
 		"faction": "villain",
 		"cost": 1,
 		"traits": ["Cabal", "Vanguard"],
-		"max_hp": 760.0,
-		"atk": 55.0,
+		"max_hp": 740.0,
+		"atk": 56.0,
 		"armor": 26.0,
-		"atk_speed": 0.78,
-		"range": 1,
+		"atk_speed": 0.80,
+		"range": 2,
 		"max_mana": 65.0,
 		"ability_name": "Symbiote Bite",
-		"ability_desc": "Bites the target with shadow tendrils, dealing heavy damage and healing himself.",
+		"ability_desc": "Lashes enemies with symbiote tendrils, dealing heavy damage and healing himself.",
 		"ability_type": "symbiote_bite",
 		"ability_power": 175.0,
 		"color_primary": Color("#1E272E"),
@@ -540,7 +650,7 @@ const UNITS: Dictionary = {
 		"range": 3,
 		"max_mana": 65.0,
 		"ability_name": "Scepter Illusion",
-		"ability_desc": "Strikes the weakest enemy with astral-shard energy and grants himself a mystic shield.",
+		"ability_desc": "Strikes the weakest enemy with Chitauri Scepter magic and grants himself a mystic shield.",
 		"ability_type": "illusion_strike",
 		"ability_power": 215.0,
 		"color_primary": Color("#1E8449"),
@@ -561,7 +671,7 @@ const UNITS: Dictionary = {
 		"atk_speed": 0.94,
 		"range": 3,
 		"max_mana": 70.0,
-		"ability_name": "Overclock Barrage",
+		"ability_name": "Encephalo Beam Salvo",
 		"ability_desc": "Fires a crimson laser salvo hitting up to 3 enemies.",
 		"ability_type": "drone_barrage",
 		"ability_power": 235.0,
@@ -569,6 +679,28 @@ const UNITS: Dictionary = {
 		"color_accent": Color("#E74C3C"),
 		"model_path": "res://assets/models/ultron.glb",
 		"portrait_path": "res://assets/portraits/ultron.png",
+		"is_pve_only": false,
+	},
+	"green_goblin": {
+		"id": "green_goblin",
+		"name": "Green Goblin",
+		"faction": "villain",
+		"cost": 3,
+		"traits": ["Cabal", "Tech", "Striker"],
+		"max_hp": 720.0,
+		"atk": 74.0,
+		"armor": 24.0,
+		"atk_speed": 0.96,
+		"range": 3,
+		"max_mana": 68.0,
+		"ability_name": "Pumpkin Bomb Barrage",
+		"ability_desc": "Hurls 3 explosive pumpkin bombs from his glider dealing splash damage.",
+		"ability_type": "pumpkin_barrage",
+		"ability_power": 240.0,
+		"color_primary": Color("#2E7D32"),
+		"color_accent": Color("#8E24AA"),
+		"model_path": "res://assets/models/green_goblin.glb",
+		"portrait_path": "res://assets/portraits/green_goblin.png",
 		"is_pve_only": false,
 	},
 	"magneto": {
@@ -599,14 +731,14 @@ const UNITS: Dictionary = {
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["Cabal", "Tech", "Mystic"],
-		"max_hp": 960.0,
+		"max_hp": 920.0,
 		"atk": 78.0,
-		"armor": 42.0,
-		"atk_speed": 0.84,
-		"range": 2,
+		"armor": 38.0,
+		"atk_speed": 0.86,
+		"range": 3,
 		"max_mana": 75.0,
-		"ability_name": "Arcane Plasma Beam",
-		"ability_desc": "Fires a devastating green plasma blast and reinforces his Regent armor with a shield.",
+		"ability_name": "Latverian Plasma Beam",
+		"ability_desc": "Fires a devastating Latverian plasma blast and reinforces his armor with an arcane shield.",
 		"ability_type": "doom_beam",
 		"ability_power": 290.0,
 		"color_primary": Color("#196F3D"),
@@ -621,20 +753,42 @@ const UNITS: Dictionary = {
 		"faction": "villain",
 		"cost": 4,
 		"traits": ["Cabal", "Mystic", "Striker"],
-		"max_hp": 860.0,
+		"max_hp": 840.0,
 		"atk": 86.0,
 		"armor": 28.0,
 		"atk_speed": 0.98,
-		"range": 2,
+		"range": 3,
 		"max_mana": 70.0,
-		"ability_name": "Soul Siphon",
-		"ability_desc": "Reaps energy from up to 2 nearest foes, healing for 55% of total damage dealt.",
+		"ability_name": "Necrosword Siphon",
+		"ability_desc": "Hurls Necroswords at up to 2 nearest foes, healing for 55% of total damage dealt.",
 		"ability_type": "soul_siphon",
 		"ability_power": 280.0,
 		"color_primary": Color("#1E272E"),
 		"color_accent": Color("#00E676"),
 		"model_path": "res://assets/models/shadow_reaper.glb",
 		"portrait_path": "res://assets/portraits/shadow_reaper.png",
+		"is_pve_only": false,
+	},
+	"juggernaut": {
+		"id": "juggernaut",
+		"name": "Juggernaut",
+		"faction": "villain",
+		"cost": 4,
+		"traits": ["Cabal", "X-Men", "Vanguard"],
+		"max_hp": 1340.0,
+		"atk": 84.0,
+		"armor": 52.0,
+		"atk_speed": 0.72,
+		"range": 1,
+		"max_mana": 80.0,
+		"ability_name": "Unstoppable Charge",
+		"ability_desc": "Gains a massive Cyttorak shield and unleashes a wide stun shockwave.",
+		"ability_type": "unstoppable_charge",
+		"ability_power": 265.0,
+		"color_primary": Color("#8D3A2A"),
+		"color_accent": Color("#B0BEC5"),
+		"model_path": "res://assets/models/juggernaut.glb",
+		"portrait_path": "res://assets/portraits/juggernaut.png",
 		"is_pve_only": false,
 	},
 	"thanos": {
@@ -650,7 +804,7 @@ const UNITS: Dictionary = {
 		"range": 1,
 		"max_mana": 90.0,
 		"ability_name": "Infinity Snap",
-		"ability_desc": "Clenches a void fist, unleashing cosmic shockwaves across the entire battlefield.",
+		"ability_desc": "Snaps the Infinity Gauntlet, unleashing cosmic shockwaves across the entire battlefield.",
 		"ability_type": "infinity_snap",
 		"ability_power": 360.0,
 		"color_primary": Color("#6C3483"),
@@ -786,7 +940,7 @@ const COMMANDER_EMBLEMS: Array = [
 	{"id": "trait_cosmic", "name": "Cosmic Star", "icon": "res://assets/ui/icons/trait_cosmic.png"},
 	{"id": "trait_mystic", "name": "Mystic Seal", "icon": "res://assets/ui/icons/trait_mystic.png"},
 	{"id": "trait_tech", "name": "Tech Core", "icon": "res://assets/ui/icons/trait_tech.png"},
-	{"id": "trait_xmen", "name": "Wildborn Crest", "icon": "res://assets/ui/icons/trait_xmen.png"},
+	{"id": "trait_xmen", "name": "X-Men Crest", "icon": "res://assets/ui/icons/trait_xmen.png"},
 	{"id": "trait_cabal", "name": "Cabal", "icon": "res://assets/ui/icons/trait_cabal.png"},
 ]
 
@@ -795,23 +949,23 @@ const PRESET_DECKS: Array = [
 	{
 		"id": "all_stars",
 		"name": "Marvel All-Stars",
-		"desc": "All 24 heroes and villains for limitless synergy builds.",
+		"desc": "All 30 heroes and villains for limitless synergy builds.",
 		"unit_ids": [
 			"spider_man", "wolverine", "solar_archer", "black_panther",
-			"captain_america", "storm", "blink_runner", "frost_sentinel",
-			"iron_man", "hulk", "pyro_nova", "psion_blade",
-			"doctor_strange", "thor", "star_knight", "scarlet_witch",
-			"venom", "loki", "ultron", "magneto",
-			"doctor_doom", "shadow_reaper", "thanos", "titan_colossus",
+			"captain_america", "storm", "blink_runner", "frost_sentinel", "daredevil",
+			"iron_man", "hulk", "pyro_nova", "psion_blade", "deadpool",
+			"doctor_strange", "thor", "star_knight", "ghost_rider", "scarlet_witch", "silver_surfer",
+			"venom", "loki", "ultron", "green_goblin", "magneto",
+			"doctor_doom", "shadow_reaper", "juggernaut", "thanos", "titan_colossus",
 		],
 		"is_preset": true,
 	},
 	{
 		"id": "aegis_vanguard",
 		"name": "Avengers Assemble",
-		"desc": "Frontline shields, fast strikers, and Aegis Order synergy.",
+		"desc": "Frontline shields, fast strikers, and Avengers synergy.",
 		"unit_ids": [
-			"spider_man", "solar_archer", "wolverine",
+			"spider_man", "solar_archer", "wolverine", "daredevil",
 			"captain_america", "blink_runner", "black_panther",
 			"iron_man", "hulk", "psion_blade",
 			"thor", "star_knight", "scarlet_witch",
@@ -821,12 +975,11 @@ const PRESET_DECKS: Array = [
 	{
 		"id": "wildborn_fury",
 		"name": "Uncanny X-Men",
-		"desc": "Regenerating brawlers, critical strikers, and arcane storms.",
+		"desc": "Regenerating brawlers, critical strikers, and mutant storms.",
 		"unit_ids": [
-			"wolverine", "solar_archer", "spider_man",
-			"frost_sentinel", "storm", "blink_runner",
-			"psion_blade", "hulk", "iron_man",
-			"magneto", "doctor_strange", "scarlet_witch",
+			"wolverine", "spider_man", "frost_sentinel", "storm",
+			"blink_runner", "deadpool", "psion_blade", "juggernaut",
+			"hulk", "magneto", "doctor_strange", "scarlet_witch",
 		],
 		"is_preset": true,
 	},
@@ -835,24 +988,20 @@ const PRESET_DECKS: Array = [
 		"name": "Cosmic Titans",
 		"desc": "Early mana surges powering explosive cosmic ultimates.",
 		"unit_ids": [
-			"solar_archer", "spider_man", "venom",
-			"blink_runner", "storm", "black_panther",
-			"pyro_nova", "iron_man",
-			"thor", "star_knight",
-			"thanos", "scarlet_witch",
+			"solar_archer", "spider_man", "venom", "daredevil",
+			"storm", "black_panther", "pyro_nova", "iron_man",
+			"ghost_rider", "thor", "star_knight", "silver_surfer", "thanos",
 		],
 		"is_preset": true,
 	},
 	{
 		"id": "hollow_court",
 		"name": "Cabal",
-		"desc": "All 8 villains reinforced by Wildborn and mystic allies.",
+		"desc": "All 10 villains reinforced by X-Men and mystic allies.",
 		"unit_ids": [
-			"venom", "wolverine",
-			"loki", "frost_sentinel", "storm",
-			"ultron", "psion_blade",
-			"doctor_doom", "magneto", "shadow_reaper",
-			"thanos", "titan_colossus",
+			"venom", "wolverine", "loki", "ultron", "green_goblin",
+			"deadpool", "doctor_doom", "magneto", "shadow_reaper",
+			"juggernaut", "thanos", "titan_colossus",
 		],
 		"is_preset": true,
 	},
@@ -1038,6 +1187,33 @@ func get_units_by_cost(cost: int) -> Array[String]:
 		if not data.get("is_pve_only", false) and int(data.get("cost", 1)) == cost:
 			result.append(String(uid))
 	return result
+
+
+func get_unlock_shard_cost(unit_id: String) -> int:
+	var u: Dictionary = get_unit(unit_id)
+	var cost: int = int(u.get("cost", 3))
+	return int(SHARD_COST_BY_TIER.get(cost, 40))
+
+
+func get_unlock_gem_cost(unit_id: String) -> int:
+	var u: Dictionary = get_unit(unit_id)
+	return int(u.get("cost", 3)) * GEM_UNLOCK_MULT
+
+
+func get_rank_tier_info(elo: int) -> Dictionary:
+	if elo >= 2200:
+		return {"name": "Cosmic", "color": Color("#FFD166")}
+	if elo >= 1900:
+		return {"name": "Vibranium", "color": Color("#40C4FF")}
+	if elo >= 1650:
+		return {"name": "Diamond", "color": Color("#80DEEA")}
+	if elo >= 1450:
+		return {"name": "Platinum", "color": Color("#A5D6A7")}
+	if elo >= 1250:
+		return {"name": "Gold", "color": Color("#F1C40F")}
+	if elo >= 1100:
+		return {"name": "Silver", "color": Color("#CFD8DC")}
+	return {"name": "Bronze", "color": Color("#CD7F32")}
 
 
 func get_arena_theme(theme_id: String) -> Dictionary:

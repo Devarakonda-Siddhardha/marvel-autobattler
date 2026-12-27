@@ -1364,9 +1364,15 @@ func _refresh_single_unit_card(uid: String, is_included: bool) -> void:
 			match_filter = true
 	btn.visible = match_filter
 
+	var cc := get_node_or_null("/root/CloudClient")
+	var unlocked: bool = true if cc == null else bool(cc.is_unit_unlocked(uid))
 	var port_wrap: Control = ref["port_wrap"]
 	var status_badge: PanelContainer = ref["status_badge"]
-	if is_included:
+	if not unlocked:
+		_style_btn(btn, Color(0.05, 0.06, 0.10, 0.90), Color(0.38, 0.36, 0.44), 16, 1, 9, 0, 0)
+		port_wrap.modulate = Color(0.45, 0.45, 0.55, 0.65)
+		status_badge.visible = false
+	elif is_included:
 		_style_btn(btn, Color(0.1, 0.16, 0.26, 0.98), GOLD, 16, 3, 9, 0, 0)
 		port_wrap.modulate = Color.WHITE
 		status_badge.visible = true
@@ -1638,6 +1644,10 @@ func _on_deck_name_committed(new_text: String) -> void:
 
 
 func _on_unit_card_pressed(uid: String) -> void:
+	var cc := get_node_or_null("/root/CloudClient")
+	if cc != null and not bool(cc.is_unit_unlocked(uid)):
+		_show_notice("Locked! Unlock this hero in Collection & Chests.")
+		return
 	var dm := _dm()
 	if dm == null:
 		return

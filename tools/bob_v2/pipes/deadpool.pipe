@@ -1,0 +1,156 @@
+# Hero: deadpool | Archetype: small_fast | Bob 1.3.1
+clips(idle_loop=1.3, walk_loop=0.68, attack=0.72, cast=1.0, death=1.1, once=["attack", "cast", "death"])
+rig = skeleton("biped", 1.6800, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.5400),
+  spine=(0.0000, -0.0200, 0.7000),
+  chest=(0.0000, -0.0300, 0.9000),
+  neck=(0.0000, -0.0200, 1.1500),
+  head=(0.0000, -0.0200, 1.2400),
+  shoulder_l=(0.0700, -0.0200, 1.0800),
+  arm_l=(0.2300, -0.0200, 1.0700),
+  forearm_l=(0.4000, -0.0600, 0.8500),
+  hand_l=(0.5200, -0.1200, 0.6800),
+  fingers_l=(0.5800, -0.1600, 0.6200),
+  thigh_l=(0.1100, 0.0000, 0.5200),
+  shin_l=(0.1200, -0.0300, 0.2800),
+  foot_l=(0.1200, 0.0100, 0.0700),
+  toes_l=(0.1200, -0.1400, 0.0300)
+)
+
+_w_idle = sin(2*pi*t/1.3)
+_w_walk = sin(2*pi*t/0.68)
+_c_walk = cos(2*pi*t/0.68)
+_atk_p = keys(t, [(0, 0), (0.180, -1), (0.396, 1.35, "spring"), (0.720, 0)])
+_cast_p = keys(t, [(0, 0), (0.350, 1), (0.700, -0.9, "spring"), (1.000, 0)])
+_dead_p = keys(t, [(0, 0), (0.605, 1, "in"), (1.100, 1)])
+
+p = (
+  pose(rig,
+    hips=(12 + 3*_w_idle, 0, 0),
+    chest=(8 + 2*_w_idle, 0, 4*_w_idle),
+    head=(-12 - 2*_w_idle, 0, -4*_w_idle),
+    arm_l=(32 + 6*_w_idle, 14, 0),
+    forearm_l=(48 + 5*_w_idle, 0, 0),
+    arm_r=(24 - 6*_w_idle, -14, 0),
+    forearm_r=(52 - 5*_w_idle, 0, 0),
+    thigh_l=(-22 - 4*_w_idle, 0, 0),
+    shin_l=(32 + 6*_w_idle, 0, 0),
+    thigh_r=(-14 - 4*_w_idle, 0, 0),
+    shin_r=(24 + 6*_w_idle, 0, 0),
+    move=(0, 0, -0.0450 + 0.0280*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(22, 0, 8*_w_walk),
+    chest=(10, 0, -10*_w_walk),
+    head=(-18, 0, 0),
+    arm_l=(42*_w_walk, 12, 0),
+    forearm_l=(55, 0, 0),
+    arm_r=(-42*_w_walk, -12, 0),
+    forearm_r=(55, 0, 0),
+    thigh_l=(-45*_w_walk - 12, 0, 0),
+    shin_l=(35 + 25*max(0, _c_walk), 0, 0),
+    thigh_r=(45*_w_walk - 12, 0, 0),
+    shin_r=(35 + 25*max(0, -_c_walk), 0, 0),
+    move=(0, 0, -0.0400 + 0.0450*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(18 + 14*_atk_p, 0, -24*_atk_p),
+    chest=(12*_atk_p, 0, -28*_atk_p),
+    head=(-12, 0, 20*_atk_p),
+    arm_r=(65*_atk_p + 18, -18, 0),
+    forearm_r=(35 - 25*_atk_p, 0, 0),
+    arm_l=(-30*_atk_p + 20, 18, 0),
+    forearm_l=(55, 0, 0),
+    move=(0, -0.1800*max(0, _atk_p), -0.0300)
+  ) if clip == "attack" else (
+  pose(rig,
+    hips=(10 - 18*_cast_p, 0, 0),
+    chest=(-12*_cast_p, 0, 0),
+    arm_l=(75*_cast_p + 20, -28*_cast_p, 0),
+    arm_r=(75*_cast_p + 20, 28*_cast_p, 0),
+    forearm_l=(30, 0, 0),
+    forearm_r=(30, 0, 0),
+    move=(0, 0, 0.1400*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(88*_dead_p, 0, 14*_dead_p),
+    arm_l=(40*_dead_p, 25*_dead_p, 0),
+    arm_r=(30*_dead_p, -25*_dead_p, 0),
+    move=(0, 0.2200*_dead_p, -0.4600*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: SMALL_FAST (compact agile dasher, oversized gauntlets & boots) ---
+_torso = join(
+  loft([
+    (0.5200, [(0.1400,0.0800), (0,0.1100), (-0.1400,0.0800), (-0.1400,-0.0900), (0,-0.1200), (0.1400,-0.0900)]),
+    (0.7800, [(0.1300,0.0700), (0,0.1000), (-0.1300,0.0700), (-0.1300,-0.1000), (0,-0.1300), (0.1300,-0.1000)]),
+    (1.0800, [(0.2100,0.0900), (0,0.1200), (-0.2100,0.0900), (-0.2100,-0.1200), (0,-0.1500), (0.2100,-0.1200)]),
+    (1.1900, [(0.0900,0.0500), (0,0.0700), (-0.0900,0.0500), (-0.0900,-0.0700), (0,-0.0800), (0.0900,-0.0700)])
+  ], segs=20),
+  tube([(0.1100, 0, 0.5200), (0.1200, -0.0300, 0.2800)], [0.0880, 0.0700], segs=14) | mirror(x),
+  tube([(0.2300, -0.0200, 1.0700), (0.4000, -0.0600, 0.8500)], [0.0680, 0.0580], segs=14) | mirror(x)
+) | remesh(0.0260)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.7600, 0.1400, 0.1600), metallic=0.060, roughness=0.660)
+
+# Oversized speedster gauntlets & chunky boots
+_gaunt_l = join(
+  tube([(0.3900, -0.0600, 0.8600), (0.5200, -0.1200, 0.6800)], [0.0792, 0.1078], segs=16),
+  icosphere(0.1265, 2, at=(0.5500, -0.1400, 0.6400))
+)
+_boot_l = join(
+  tube([(0.1200, -0.0300, 0.3000), (0.1200, 0.0100, 0.0700)], [0.0820, 0.0880], segs=16),
+  box(0.1550, 0.2700, 0.1150, at=(0.1200, -0.0700, 0.0580)) | bevel(all, 0.0350, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0240) | bind(p) | smooth(45) | mat("sec_mat", color=(0.2000, 0.2200, 0.2700), metallic=0.060, roughness=0.660)
+
+# Sleek belt + swept shoulder fins
+_belt = box(0.3200, 0.2500, 0.0800, at=(0, -0.0100, 0.6200)) | bevel(all, 0.0250)
+_pad_l = box(0.1470, 0.1680, 0.1050, at=(0.2500, -0.0100, 1.1200), rot=(0, -18, 0)) | bevel(all, 0.0336)
+body_accent = join(_belt, _pad_l, _pad_l | mirror(x)) | bind(p) | smooth(40) | mat("acc_mat", color=(0.7400, 0.7800, 0.8500), metallic=0.100, roughness=0.610)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0903, 0.3900, at=(0, -0.0120, 1.2650), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2150, 0.2050, 0.2350) | move(0, -0.0200, 1.4400)
+_head_jaw = box(0.2838, 0.2501, 0.2162, at=(0, -0.0569, 1.3413)) | bevel(all, 0.0602, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.7600, 0.1400, 0.1600), metallic=0.060, roughness=0.660)
+_eye_l = box(0.0645, 0.0328, 0.0352, at=(0.0780, -0.2150, 1.4500), rot=(0, 0, -8)) | bevel(all, 0.0086)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.9800, 0.9900, 1.0000))
+
+
+# --- HERO SIGNATURE DETAILS ---
+# Dark oval eye patches framing bright expressive white eyes (head center: 0, -0.02, 1.44)
+dp_patch_l = box(0.115, 0.05, 0.11, at=(0.082, -0.195, 1.45), rot=(0, 12, 0)) | bevel(all, 0.02) | bind(p, "head") | mat("dp_char", color=(0.2000, 0.2200, 0.2700), metallic=0.060, roughness=0.680)
+dp_patch_r = box(0.115, 0.05, 0.11, at=(-0.082, -0.195, 1.45), rot=(0, -12, 0)) | bevel(all, 0.02) | bind(p, "head") | mat("dp_char", color=(0.2000, 0.2200, 0.2700), metallic=0.060, roughness=0.680)
+dp_eye_l = box(0.055, 0.03, 0.032, at=(0.084, -0.222, 1.455), rot=(0, 14, 0)) | bind(p, "head") | mat("neon", color=(0.9700, 0.9800, 1.0000))
+dp_eye_r = box(0.055, 0.03, 0.032, at=(-0.084, -0.222, 1.455), rot=(0, -14, 0)) | bind(p, "head") | mat("neon", color=(0.9700, 0.9800, 1.0000))
+
+# Tactical X chest straps & chunky utility belt buckle
+dp_harness = join(
+  box(0.065, 0.28, 0.42, at=(0, -0.04, 0.90), rot=(0, 34, 0)) | bevel(all, 0.012),
+  box(0.065, 0.28, 0.42, at=(0, -0.04, 0.90), rot=(0, -34, 0)) | bevel(all, 0.012),
+  box(0.38, 0.26, 0.09, at=(0, -0.01, 0.62)) | bevel(all, 0.016)
+) | bind(p, "chest") | mat("dp_belt", color=(0.3600, 0.2400, 0.1800), metallic=0.050, roughness=0.740)
+dp_buckle = box(0.11, 0.06, 0.09, at=(0, -0.15, 0.62)) | bevel(all, 0.014) | bind(p, "hips") | mat("dp_steel", color=(0.7400, 0.7800, 0.8500), metallic=0.140, roughness=0.520)
+
+# Iconic crossed twin scabbards + protruding katana hilts behind back!
+_dp_scab_a = join(
+  box(0.055, 0.038, 0.78, at=(0.0, 0.19, 1.12), rot=(0, 38, 0)) | bevel(all, 0.008),
+  box(0.048, 0.048, 0.22, at=(0.29, 0.19, 1.48), rot=(0, 38, 0)) | bevel(all, 0.008)
+)
+_dp_scab_b = join(
+  box(0.055, 0.038, 0.78, at=(0.0, 0.21, 1.12), rot=(0, -38, 0)) | bevel(all, 0.008),
+  box(0.048, 0.048, 0.22, at=(-0.29, 0.21, 1.48), rot=(0, -38, 0)) | bevel(all, 0.008)
+)
+dp_back_gear = join(_dp_scab_a, _dp_scab_b) | bind(p, "chest") | mat("dp_char", color=(0.2000, 0.2200, 0.2700), metallic=0.060, roughness=0.680)
+
+# Dual held katanas explicitly bound per hand (NO mirror bleed!)
+dp_katana_l = join(
+  cylinder(0.022, 0.20, segs=10) | rot(78, 0, -10) | move(0.54, -0.16, 0.68),
+  box(0.026, 0.06, 0.68, at=(0.60, -0.52, 0.76), rot=(78, 0, -10)) | bevel(all, 0.005)
+) | bind(p, "hand_l") | mat("dp_steel", color=(0.7400, 0.7800, 0.8500), metallic=0.140, roughness=0.520)
+dp_katana_r = join(
+  cylinder(0.022, 0.20, segs=10) | rot(78, 0, 10) | move(-0.54, -0.16, 0.68),
+  box(0.026, 0.06, 0.68, at=(-0.60, -0.52, 0.76), rot=(78, 0, 10)) | bevel(all, 0.005)
+) | bind(p, "hand_r") | mat("dp_steel", color=(0.7400, 0.7800, 0.8500), metallic=0.140, roughness=0.520)

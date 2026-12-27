@@ -81,7 +81,7 @@ const LINES := {
 	},
 	"star_knight": {
 		"buy": ["Nova Corps reporting in!", "Cosmic power online."],
-		"ability": ["Gravimetric blast!", "Starfall Aegis!"],
+		"ability": ["Gravimetric blast!", "Gravimetric Surge!"],
 		"merge": ["Centurion power rising!"],
 	},
 	"thanos": {
@@ -128,6 +128,36 @@ const LINES := {
 		"buy": ["Ultron drone online."],
 		"ability": ["Engaging target!"],
 		"merge": ["Systems synced."],
+	},
+	"deadpool": {
+		"buy": ["Maximum effort!", "Hey, nice squad! Wait — is this a video game?"],
+		"ability": ["Chimichanga time!", "Slice and dice, baby!"],
+		"merge": ["Even prettier now!"],
+	},
+	"daredevil": {
+		"buy": ["The Devil of Hell's Kitchen is here.", "Justice is blind."],
+		"ability": ["Radar lock! Strike!", "No fear!"],
+		"merge": ["Sharper senses!"],
+	},
+	"ghost_rider": {
+		"buy": ["Vengeance rides again.", "The guilty will burn."],
+		"ability": ["Look into my eyes! Penance Stare!", "Hellfire chains!"],
+		"merge": ["The flames burn hotter!"],
+	},
+	"silver_surfer": {
+		"buy": ["I herald the Power Cosmic.", "The stars call me."],
+		"ability": ["Ride the cosmic wave!", "Power Cosmic unleashed!"],
+		"merge": ["A herald ascends!"],
+	},
+	"green_goblin": {
+		"buy": ["Heh heh! Goblin's in town!", "Godspeed, Spider-Man!"],
+		"ability": ["Catch this pumpkin bomb!", "Bombs away, ha ha!"],
+		"merge": ["Glider upgraded!"],
+	},
+	"juggernaut": {
+		"buy": ["Nothing stops the Juggernaut!", "Outta my way!"],
+		"ability": ["UNSTOPPABLE!", "Crimson wrecking ball!"],
+		"merge": ["Even bigger, even harder to stop!"],
 	},
 }
 

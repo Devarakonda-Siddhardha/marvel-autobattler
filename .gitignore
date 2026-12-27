@@ -2,3 +2,6 @@
 builds/
 build/debug.keystore
 *.import
+__pycache__/
+backend/node_modules/
+.env*

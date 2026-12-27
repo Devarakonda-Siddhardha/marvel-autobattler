@@ -1,5 +1,5 @@
 extends Node
-## Autoload AudioManager for Skyforge Tactics.
+## Autoload AudioManager for Marvel Autobattler.
 ## Manages looping BGM crossfades (prep vs combat), pooled SFX with pitch variation,
 ## mute/volume controls, and an ElevenLabs-ready voice-over hook (`play_voice`).
 
@@ -63,6 +63,12 @@ const ABILITY_SFX_MAP := {
 	"starfall_aegis": "ability_slam",
 	"soul_siphon": "ability_mystic",
 	"orbital_strike": "ability_snap",
+	"katana_frenzy": "hit_melee",
+	"radar_strike": "hit_melee",
+	"penance_chain": "ability_thunder",
+	"power_cosmic_wave": "ability_beam",
+	"pumpkin_barrage": "ability_snap",
+	"unstoppable_charge": "ability_slam",
 }
 
 var _bgm_streams: Dictionary = {}

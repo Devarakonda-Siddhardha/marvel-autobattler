@@ -1,0 +1,138 @@
+# Hero: daredevil | Archetype: small_fast | Bob 1.3.1
+clips(idle_loop=1.3, walk_loop=0.68, attack=0.72, cast=1.0, death=1.1, once=["attack", "cast", "death"])
+rig = skeleton("biped", 1.6800, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.5400),
+  spine=(0.0000, -0.0200, 0.7000),
+  chest=(0.0000, -0.0300, 0.9000),
+  neck=(0.0000, -0.0200, 1.1500),
+  head=(0.0000, -0.0200, 1.2400),
+  shoulder_l=(0.0700, -0.0200, 1.0800),
+  arm_l=(0.2300, -0.0200, 1.0700),
+  forearm_l=(0.4000, -0.0600, 0.8500),
+  hand_l=(0.5200, -0.1200, 0.6800),
+  fingers_l=(0.5800, -0.1600, 0.6200),
+  thigh_l=(0.1100, 0.0000, 0.5200),
+  shin_l=(0.1200, -0.0300, 0.2800),
+  foot_l=(0.1200, 0.0100, 0.0700),
+  toes_l=(0.1200, -0.1400, 0.0300)
+)
+
+_w_idle = sin(2*pi*t/1.3)
+_w_walk = sin(2*pi*t/0.68)
+_c_walk = cos(2*pi*t/0.68)
+_atk_p = keys(t, [(0, 0), (0.180, -1), (0.396, 1.35, "spring"), (0.720, 0)])
+_cast_p = keys(t, [(0, 0), (0.350, 1), (0.700, -0.9, "spring"), (1.000, 0)])
+_dead_p = keys(t, [(0, 0), (0.605, 1, "in"), (1.100, 1)])
+
+p = (
+  pose(rig,
+    hips=(12 + 3*_w_idle, 0, 0),
+    chest=(8 + 2*_w_idle, 0, 4*_w_idle),
+    head=(-12 - 2*_w_idle, 0, -4*_w_idle),
+    arm_l=(32 + 6*_w_idle, 14, 0),
+    forearm_l=(48 + 5*_w_idle, 0, 0),
+    arm_r=(24 - 6*_w_idle, -14, 0),
+    forearm_r=(52 - 5*_w_idle, 0, 0),
+    thigh_l=(-22 - 4*_w_idle, 0, 0),
+    shin_l=(32 + 6*_w_idle, 0, 0),
+    thigh_r=(-14 - 4*_w_idle, 0, 0),
+    shin_r=(24 + 6*_w_idle, 0, 0),
+    move=(0, 0, -0.0450 + 0.0280*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(22, 0, 8*_w_walk),
+    chest=(10, 0, -10*_w_walk),
+    head=(-18, 0, 0),
+    arm_l=(42*_w_walk, 12, 0),
+    forearm_l=(55, 0, 0),
+    arm_r=(-42*_w_walk, -12, 0),
+    forearm_r=(55, 0, 0),
+    thigh_l=(-45*_w_walk - 12, 0, 0),
+    shin_l=(35 + 25*max(0, _c_walk), 0, 0),
+    thigh_r=(45*_w_walk - 12, 0, 0),
+    shin_r=(35 + 25*max(0, -_c_walk), 0, 0),
+    move=(0, 0, -0.0400 + 0.0450*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(18 + 14*_atk_p, 0, -24*_atk_p),
+    chest=(12*_atk_p, 0, -28*_atk_p),
+    head=(-12, 0, 20*_atk_p),
+    arm_r=(65*_atk_p + 18, -18, 0),
+    forearm_r=(35 - 25*_atk_p, 0, 0),
+    arm_l=(-30*_atk_p + 20, 18, 0),
+    forearm_l=(55, 0, 0),
+    move=(0, -0.1800*max(0, _atk_p), -0.0300)
+  ) if clip == "attack" else (
+  pose(rig,
+    hips=(10 - 18*_cast_p, 0, 0),
+    chest=(-12*_cast_p, 0, 0),
+    arm_l=(75*_cast_p + 20, -28*_cast_p, 0),
+    arm_r=(75*_cast_p + 20, 28*_cast_p, 0),
+    forearm_l=(30, 0, 0),
+    forearm_r=(30, 0, 0),
+    move=(0, 0, 0.1400*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(88*_dead_p, 0, 14*_dead_p),
+    arm_l=(40*_dead_p, 25*_dead_p, 0),
+    arm_r=(30*_dead_p, -25*_dead_p, 0),
+    move=(0, 0.2200*_dead_p, -0.4600*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: SMALL_FAST (compact agile dasher, oversized gauntlets & boots) ---
+_torso = join(
+  loft([
+    (0.5200, [(0.1400,0.0800), (0,0.1100), (-0.1400,0.0800), (-0.1400,-0.0900), (0,-0.1200), (0.1400,-0.0900)]),
+    (0.7800, [(0.1300,0.0700), (0,0.1000), (-0.1300,0.0700), (-0.1300,-0.1000), (0,-0.1300), (0.1300,-0.1000)]),
+    (1.0800, [(0.2100,0.0900), (0,0.1200), (-0.2100,0.0900), (-0.2100,-0.1200), (0,-0.1500), (0.2100,-0.1200)]),
+    (1.1900, [(0.0900,0.0500), (0,0.0700), (-0.0900,0.0500), (-0.0900,-0.0700), (0,-0.0800), (0.0900,-0.0700)])
+  ], segs=20),
+  tube([(0.1100, 0, 0.5200), (0.1200, -0.0300, 0.2800)], [0.0880, 0.0700], segs=14) | mirror(x),
+  tube([(0.2300, -0.0200, 1.0700), (0.4000, -0.0600, 0.8500)], [0.0680, 0.0580], segs=14) | mirror(x)
+) | remesh(0.0260)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.7200, 0.1400, 0.1600), metallic=0.100, roughness=0.580)
+
+# Oversized speedster gauntlets & chunky boots
+_gaunt_l = join(
+  tube([(0.3900, -0.0600, 0.8600), (0.5200, -0.1200, 0.6800)], [0.0720, 0.0980], segs=16),
+  icosphere(0.1150, 2, at=(0.5500, -0.1400, 0.6400))
+)
+_boot_l = join(
+  tube([(0.1200, -0.0300, 0.3000), (0.1200, 0.0100, 0.0700)], [0.0820, 0.0880], segs=16),
+  box(0.1550, 0.2700, 0.1150, at=(0.1200, -0.0700, 0.0580)) | bevel(all, 0.0350, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0240) | bind(p) | smooth(45) | mat("sec_mat", color=(0.4200, 0.1000, 0.1400), metallic=0.100, roughness=0.580)
+
+# Sleek belt + swept shoulder fins
+_belt = box(0.3200, 0.2500, 0.0800, at=(0, -0.0100, 0.6200)) | bevel(all, 0.0250)
+_pad_l = box(0.1400, 0.1600, 0.1000, at=(0.2500, -0.0100, 1.1200), rot=(0, -18, 0)) | bevel(all, 0.0320)
+body_accent = join(_belt, _pad_l, _pad_l | mirror(x)) | bind(p) | smooth(40) | mat("acc_mat", color=(0.9400, 0.3000, 0.2800), metallic=0.140, roughness=0.530)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0903, 0.3900, at=(0, -0.0120, 1.2650), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2150, 0.2050, 0.2350) | move(0, -0.0200, 1.4400)
+_head_jaw = box(0.2838, 0.2501, 0.2162, at=(0, -0.0569, 1.3413)) | bevel(all, 0.0602, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.7200, 0.1400, 0.1600), metallic=0.100, roughness=0.580)
+_eye_l = box(0.0645, 0.0328, 0.0352, at=(0.0780, -0.2150, 1.4500), rot=(0, 0, -8)) | bevel(all, 0.0086)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.9800, 0.2600, 0.2400))
+
+
+# --- HERO SIGNATURE DETAILS ---
+# Lower jaw skin patch + bold sculpted devil horns on cowl (head center: 0, -0.02, 1.44)
+dd_jaw = box(0.22, 0.12, 0.14, at=(0, -0.18, 1.32)) | bevel(all, 0.035) | bind(p, "head") | mat("dd_skin", color=(0.8600, 0.6600, 0.5400), metallic=0.020, roughness=0.720)
+_dd_horn_l = tube([(0.10, -0.10, 1.61), (0.14, -0.12, 1.72), (0.17, -0.10, 1.80)], [0.036, 0.024, 0.008], segs=10)
+_dd_horn_r = tube([(-0.10, -0.10, 1.61), (-0.14, -0.12, 1.72), (-0.17, -0.10, 1.80)], [0.036, 0.024, 0.008], segs=10)
+dd_horns = join(_dd_horn_l, _dd_horn_r) | bind(p, "head") | smooth(40) | mat("dd_red", color=(0.7200, 0.1400, 0.1600), metallic=0.100, roughness=0.580)
+
+# Raised chest harness & thigh holster strap
+dd_chest = join(
+  box(0.08, 0.05, 0.14, at=(-0.05, -0.16, 0.96)) | bevel(all, 0.012),
+  box(0.08, 0.05, 0.14, at=(0.05, -0.16, 0.96)) | bevel(all, 0.012),
+  box(0.36, 0.24, 0.06, at=(0, -0.01, 0.63)) | bevel(all, 0.012)
+) | bind(p, "chest") | mat("dd_dark", color=(0.4200, 0.1000, 0.1400), metallic=0.080, roughness=0.640)
+
+# Dual billy clubs explicitly bound per hand + connecting wire loop
+dd_club_l = cylinder(0.030, 0.42, segs=12) | rot(82, 0, -14) | move(0.56, -0.26, 0.72) | bind(p, "hand_l") | mat("dd_club", color=(0.9200, 0.2400, 0.2200), metallic=0.120, roughness=0.540)
+dd_club_r = cylinder(0.030, 0.42, segs=12) | rot(82, 0, 14) | move(-0.56, -0.26, 0.72) | bind(p, "hand_r") | mat("dd_club", color=(0.9200, 0.2400, 0.2200), metallic=0.120, roughness=0.540)

@@ -1,0 +1,146 @@
+# Hero: juggernaut | Archetype: huge | Bob 1.3.1
+clips(idle_loop=2.0, walk_loop=1.05, attack=1.05, cast=1.25, death=1.35, once=["attack", "cast", "death"])
+rig = skeleton("biped", 2.4072, names="humanoid", root=true,
+  hips=(0.0000, 0.0204, 0.7344),
+  spine=(0.0000, 0.0000, 0.9996),
+  chest=(0.0000, -0.0408, 1.3464),
+  neck=(0.0000, -0.1020, 1.7136),
+  head=(0.0000, -0.1224, 1.8156),
+  shoulder_l=(0.1632, -0.0204, 1.6524),
+  arm_l=(0.5100, -0.0306, 1.5912),
+  forearm_l=(0.7650, -0.0816, 1.1628),
+  hand_l=(0.8772, -0.1428, 0.7752),
+  fingers_l=(0.9180, -0.1836, 0.6324),
+  thigh_l=(0.2448, 0.0102, 0.7140),
+  shin_l=(0.2601, -0.0204, 0.3876),
+  foot_l=(0.2754, 0.0102, 0.1020),
+  toes_l=(0.2754, -0.2244, 0.0459)
+)
+
+_w_idle = sin(2*pi*t/2.0)
+_w_walk = sin(2*pi*t/1.05)
+_c_walk = cos(2*pi*t/1.05)
+_smash = keys(t, [(0, 0), (0.399, -1.0, "out"), (0.651, 1.25, "in"), (0.819, 1.0), (1.050, 0)])
+_roar = keys(t, [(0, 0), (0.438, 1.0, "out"), (0.900, 0.9), (1.250, 0)])
+_dead_p = keys(t, [(0, 0), (0.783, 1, "in"), (1.350, 1)])
+
+p = (
+  pose(rig,
+    hips=(8 + 3*_w_idle, 4*_w_idle, 0),
+    chest=(12 + 4*_w_idle, 0, 4*_w_idle),
+    head=(-14 - 3*_w_idle, 0, -3*_w_idle),
+    arm_l=(14 + 5*_w_idle, 18 + 4*_w_idle, 0),
+    forearm_l=(26 + 5*_w_idle, 0, 0),
+    arm_r=(14 - 5*_w_idle, -18 - 4*_w_idle, 0),
+    forearm_r=(26 - 5*_w_idle, 0, 0),
+    thigh_l=(-10, 0, 0),
+    shin_l=(12, 0, 0),
+    thigh_r=(-10, 0, 0),
+    shin_r=(12, 0, 0),
+    move=(0, 0, -0.0306 + 0.0255*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(10, 6*_w_walk, 6*_w_walk),
+    chest=(10, -5*_w_walk, -8*_w_walk),
+    head=(-12, 0, 0),
+    arm_l=(28*_w_walk + 10, 18, 0),
+    forearm_l=(28, 0, 0),
+    arm_r=(-28*_w_walk + 10, -18, 0),
+    forearm_r=(28, 0, 0),
+    thigh_l=(-26*_w_walk - 6, 0, 0),
+    shin_l=(12 + 22*max(0, _c_walk), 0, 0),
+    thigh_r=(26*_w_walk - 6, 0, 0),
+    shin_r=(12 + 22*max(0, -_c_walk), 0, 0),
+    move=(0, 0, 0.0357*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(22*_smash, 0, 0),
+    chest=(26*_smash + 8, 0, 0),
+    head=(-12*_smash, 0, 0),
+    arm_l=(105*max(0, -_smash) + 42*max(0, _smash), 14, 0),
+    arm_r=(105*max(0, -_smash) + 42*max(0, _smash), -14, 0),
+    forearm_l=(32, 0, 0),
+    forearm_r=(32, 0, 0),
+    move=(0, -0.1428*max(0, _smash), 0.1020*max(0, -_smash) - 0.1224*max(0, _smash))
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-18*_roar, 0, 0),
+    head=(-22*_roar, 0, 0),
+    arm_l=(35*_roar, -35*_roar + 16, 0),
+    arm_r=(35*_roar, 35*_roar - 16, 0),
+    forearm_l=(42*_roar + 20, 0, 0),
+    forearm_r=(42*_roar + 20, 0, 0),
+    move=(0, 0, 0.0510*_roar)
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(88*_dead_p, 0, 0),
+    arm_l=(40*_dead_p, 25*_dead_p, 0),
+    arm_r=(40*_dead_p, -25*_dead_p, 0),
+    move=(0, -0.3060*_dead_p, -0.6324*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: HUGE (massive gorilla-shouldered colossus, giant boulder fists, thick pillar legs) ---
+_torso_upper = join(
+  loft([
+    (0.7956, [(0.2856,0.1836), (0,0.2244), (-0.2856,0.1836), (-0.2856,-0.1836), (0,-0.2244), (0.2856,-0.1836)]),
+    (1.1832, [(0.3876,0.2244), (0,0.2856), (-0.3876,0.2244), (-0.3876,-0.2448), (0,-0.3060), (0.3876,-0.2448)]),
+    (1.5912, [(0.5304,0.2652), (0,0.3366), (-0.5304,0.2652), (-0.5304,-0.2652), (0,-0.3468), (0.5304,-0.2652)]),
+    (1.8156, [(0.3264,0.1836), (0,0.2448), (-0.3264,0.1836), (-0.3264,-0.1632), (0,-0.2040), (0.3264,-0.1632)])
+  ], segs=24),
+  # Huge hunched trapezius & boulder shoulders
+  icosphere(0.3484, 2) | scale(1.20, 1.05, 0.95) | move(0.4692, -0.0204, 1.6116) | mirror(x),
+  icosphere(0.3060, 2) | scale(1.35, 0.95, 0.85) | move(0, 0.0612, 1.7136),
+  # Massive gorilla arms & giant boulder fists
+  tube([(0.5100, -0.0306, 1.5912), (0.7650, -0.0816, 1.1628), (0.8772, -0.1428, 0.7956)], [0.1938, 0.1785, 0.2614], segs=16) | mirror(x),
+  box(0.4335, 0.4590, 0.4335, at=(0.8976, -0.1632, 0.6936)) | bevel(all, 0.1147, segs=2) | mirror(x),
+  # Lower pillar legs & huge stomping feet
+  tube([(0.2601, -0.0204, 0.4284), (0.2754, 0.0102, 0.1020)], [0.1683, 0.1785], segs=16) | mirror(x),
+  box(0.3060, 0.4692, 0.1938, at=(0.2754, -0.1020, 0.0969)) | bevel(all, 0.0561, segs=2) | mirror(x)
+) | remesh(0.0428)
+body_main = _torso_upper | bind(p) | smooth(45) | mat("main_mat", color=(0.5800, 0.2200, 0.1600), metallic=0.120, roughness=0.580)
+
+# Shorts / heavy armored lower waist & upper thighs (secondary color!)
+_shorts = join(
+  box(0.6936, 0.4896, 0.3264, at=(0, 0.0102, 0.7548)) | bevel(all, 0.0765, segs=2),
+  tube([(0.2448, 0.0102, 0.7344), (0.2601, -0.0204, 0.3876)], [0.2091, 0.1887], segs=16) | mirror(x)
+) | remesh(0.0367)
+body_secondary = _shorts | bind(p) | smooth(45) | mat("sec_mat", color=(0.4400, 0.1800, 0.1400), metallic=0.120, roughness=0.580)
+
+# Bold waistband / belt accent
+_belt = box(0.7140, 0.5100, 0.1020, at=(0, 0.0102, 0.8976)) | bevel(all, 0.0306)
+body_accent = _belt | bind(p, "hips") | smooth(40) | mat("acc_mat", color=(0.7200, 0.7600, 0.8200), metallic=0.150, roughness=0.530)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.1221, 0.4182, at=(0, -0.0734, 1.8411), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2907, 0.2805, 0.3111) | move(0, -0.1224, 2.0298)
+_head_jaw = box(0.3837, 0.3422, 0.2862, at=(0, -0.1729, 1.8991)) | bevel(all, 0.0814, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0286) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.5800, 0.2200, 0.1600), metallic=0.120, roughness=0.580)
+_eye_l = box(0.0872, 0.0449, 0.0467, at=(0.1071, -0.3978, 2.0604), rot=(0, 0, -8)) | bevel(all, 0.0116)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("eyes_mat", color=(0.9800, 0.9400, 0.8600), metallic=0.050, roughness=0.550)
+
+_pupil_l = sphere(0.0276, segs=12, rings=8, at=(0.1071, -0.4230, 2.0604))
+base_pupils = join(_pupil_l, _pupil_l | mirror(x)) | bind(p, "head") | mat("pupil_mat", color=(0.1400, 0.1700, 0.2400), metallic=0.050, roughness=0.550)
+_brow_l = box(0.1105, 0.0393, 0.0264, at=(0.1071, -0.4090, 2.1102), rot=(0, 0, -14)) | bevel(all, 0.0073)
+base_brows = join(_brow_l, _brow_l | mirror(x)) | bind(p, "head") | mat("brow_mat", color=(0.1800, 0.2000, 0.2600), metallic=0.040, roughness=0.720)
+
+
+# --- HERO SIGNATURE DETAILS ---
+# HUGE unmistakable smooth domed Cyttorak helmet (huge head center: 0, -0.12, 1.99)
+_jg_dome = icosphere(0.42, 3) | scale(1.10, 1.06, 1.04) | move(0, -0.10, 2.04)
+_jg_skirt = cylinder(0.46, 0.24, segs=22) | scale(1.06, 1.00, 1.0) | move(0, -0.10, 1.76)
+jg_helmet = join(_jg_dome, _jg_skirt) | remesh(0.032) | bind(p, "head") | smooth(45) | mat("jg_helm", color=(0.5800, 0.2200, 0.1600), metallic=0.140, roughness=0.560)
+
+# Recessed lower jaw slit + steel helmet rim band & flush crest rib
+jg_face_patch = box(0.32, 0.12, 0.18, at=(0, -0.45, 1.92)) | bevel(all, 0.03) | bind(p, "head") | mat("jg_face", color=(0.8200, 0.6200, 0.4800), metallic=0.020, roughness=0.720)
+jg_bands = join(
+  torus(0.43, 0.032, segs=24) | scale(1.05, 1.02, 0.75) | move(0, -0.10, 1.82),
+  box(0.075, 0.34, 0.08, at=(0, -0.10, 2.43)) | bevel(all, 0.02)
+) | bind(p, "head") | mat("jg_steel", color=(0.7200, 0.7600, 0.8200), metallic=0.150, roughness=0.520)
+
+# Colossal bolted Cyttorak shoulder straps & wrist bands
+jg_armor_bands = join(
+  box(0.18, 0.68, 0.18, at=(0.30, -0.05, 1.56), rot=(0, -18, 0)) | bevel(all, 0.03) | mirror(x),
+  box(0.92, 0.56, 0.14, at=(0, -0.04, 0.84)) | bevel(all, 0.03)
+) | bind(p, "chest") | mat("jg_steel", color=(0.7200, 0.7600, 0.8200), metallic=0.150, roughness=0.520)

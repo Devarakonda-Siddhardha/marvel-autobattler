@@ -6,8 +6,13 @@ extends Control
 var _sound_btn: Button
 var _haptics_btn: Button
 var _status_pill_btn: Button
+var _profile_bar_btn: Button
+var _collection_btn: Button
 var _subtitle_lbl: Label
 var _deck_builder_ui: DeckBuilderUI
+var _profile_ui: ProfileUI
+var _collection_ui: CollectionUI
+var _ranked_ui: RankedPvPUI
 var _codex_overlay: ColorRect
 var _codex_panel: PanelContainer
 var _codex_roster_grid: GridContainer
@@ -59,6 +64,20 @@ func _connect_signals() -> void:
 			dm.deck_changed.connect(_on_deck_or_style_changed)
 		if dm.has_signal("customization_changed") and not dm.customization_changed.is_connected(_sync_status_pill):
 			dm.customization_changed.connect(_sync_status_pill)
+	var cc := get_node_or_null("/root/CloudClient")
+	if cc != null:
+		if cc.has_signal("profile_updated") and not cc.profile_updated.is_connected(_on_cloud_updated):
+			cc.profile_updated.connect(_on_cloud_updated)
+		if cc.has_signal("auth_changed") and not cc.auth_changed.is_connected(_on_auth_changed):
+			cc.auth_changed.connect(_on_auth_changed)
+
+
+func _on_cloud_updated(_profile: Dictionary = {}) -> void:
+	_sync_status_pill()
+
+
+func _on_auth_changed(_signed_in: bool, _profile: Dictionary = {}) -> void:
+	_sync_status_pill()
 
 
 func _on_deck_or_style_changed(_deck_id: String = "") -> void:
@@ -102,9 +121,23 @@ func _build_ui() -> void:
 	shade.color = Color(0.03, 0.05, 0.11, 0.56)
 	add_child(shade)
 
+	# Top Commander Profile & Cross-Device Sync Bar
+	_profile_bar_btn = Button.new()
+	_profile_bar_btn.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_profile_bar_btn.offset_left = 14
+	_profile_bar_btn.offset_right = -14
+	_profile_bar_btn.offset_top = 12
+	_profile_bar_btn.offset_bottom = 54
+	_profile_bar_btn.text = "Commander • Bronze 1000 • 250 Coins • 100 Gems  |  PROFILE"
+	_apply_title_font(_profile_bar_btn)
+	_style_btn(_profile_bar_btn, Color(0.06, 0.10, 0.20, 0.90), Color(0.32, 0.82, 1.0, 0.85), 16, 12, 4)
+	_profile_bar_btn.pressed.connect(open_profile)
+	add_child(_profile_bar_btn)
+
 	# Center layout
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.offset_top = 56
 	add_child(center)
 
 	var vbox := VBoxContainer.new()
@@ -137,8 +170,9 @@ func _build_ui() -> void:
 	title.add_theme_constant_override("outline_size", 7)
 	vbox.add_child(title)
 
+	var total_heroes := GameData.get_shop_unit_ids().size() if GameData else 30
 	_subtitle_lbl = Label.new()
-	_subtitle_lbl.text = "Draft 24 Marvel Heroes & Villains • Custom Decks • 3D Tactical Arena"
+	_subtitle_lbl.text = "%d Marvel Heroes & Villains • Live Ranked PC vs Mobile • Chests" % total_heroes
 	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle_lbl.custom_minimum_size = Vector2(680, 0)
@@ -150,74 +184,93 @@ func _build_ui() -> void:
 
 	# Live Active Deck & Theme Status Pill (clickable to open Decks & Customize)
 	_status_pill_btn = Button.new()
-	_status_pill_btn.text = "Deck: All-Stars (24)  •  Arena: Helicarrier Deck"
+	_status_pill_btn.text = "Deck: All-Stars (%d)  •  Arena: Helicarrier Deck" % total_heroes
 	_status_pill_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_status_pill_btn.custom_minimum_size = Vector2(0, 38)
+	_status_pill_btn.custom_minimum_size = Vector2(0, 36)
 	_status_pill_btn.tooltip_text = "Click to customize your deck, arena theme, and commander profile"
 	_style_btn(_status_pill_btn, Color(0.07, 0.13, 0.24, 0.92), Color(1.0, 0.84, 0.26, 0.9), 16, 14, 4)
 	_status_pill_btn.pressed.connect(func(): open_deck_builder(0))
 	vbox.add_child(_status_pill_btn)
 
-	# Primary PLAY button
-	var play_btn := Button.new()
-	play_btn.text = "⚔  PLAY BATTLE"
-	play_btn.custom_minimum_size = Vector2(420, 58)
-	play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_apply_title_font(play_btn)
-	_style_btn(play_btn, Color(0.8, 0.13, 0.16, 0.96), Color(1.0, 0.84, 0.22), 24, 16, 6)
-	play_btn.pressed.connect(_on_play_pressed)
-	vbox.add_child(play_btn)
+	# Row 1: Campaign + Live Ranked PvP
+	var row_modes := HBoxContainer.new()
+	row_modes.alignment = BoxContainer.ALIGNMENT_CENTER
+	row_modes.add_theme_constant_override("separation", 12)
+	vbox.add_child(row_modes)
 
-	# Secondary buttons stack (fits cleanly inside 1280x720 AND 720x1280)
-	var sec_col := VBoxContainer.new()
-	sec_col.alignment = BoxContainer.ALIGNMENT_CENTER
-	sec_col.add_theme_constant_override("separation", 7)
-	vbox.add_child(sec_col)
+	var play_btn := Button.new()
+	play_btn.text = "⚔  CAMPAIGN"
+	play_btn.custom_minimum_size = Vector2(240, 56)
+	_apply_title_font(play_btn)
+	_style_btn(play_btn, Color(0.8, 0.13, 0.16, 0.96), Color(1.0, 0.84, 0.22), 20, 14, 6)
+	play_btn.pressed.connect(_on_play_pressed)
+	row_modes.add_child(play_btn)
+
+	var ranked_btn := Button.new()
+	ranked_btn.text = "★  RANKED PvP"
+	ranked_btn.custom_minimum_size = Vector2(240, 56)
+	_apply_title_font(ranked_btn)
+	_style_btn(ranked_btn, Color(0.42, 0.14, 0.62, 0.96), Color(1.0, 0.84, 0.24), 20, 14, 6)
+	ranked_btn.pressed.connect(func(): open_ranked(0))
+	row_modes.add_child(ranked_btn)
+
+	# Row 2: Collection & Chests + Decks & Customize
+	var row_meta := HBoxContainer.new()
+	row_meta.alignment = BoxContainer.ALIGNMENT_CENTER
+	row_meta.add_theme_constant_override("separation", 12)
+	vbox.add_child(row_meta)
+
+	_collection_btn = Button.new()
+	_collection_btn.text = "CHESTS & HEROES"
+	_collection_btn.custom_minimum_size = Vector2(240, 48)
+	_apply_title_font(_collection_btn)
+	_style_btn(_collection_btn, Color(0.10, 0.40, 0.24, 0.96), Color(0.32, 0.95, 0.60), 17, 12, 4)
+	_collection_btn.pressed.connect(open_collection)
+	row_meta.add_child(_collection_btn)
 
 	var decks_btn := Button.new()
-	decks_btn.text = "DECKS & CUSTOMIZE"
-	decks_btn.custom_minimum_size = Vector2(420, 46)
-	decks_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	decks_btn.text = "DECKS & STYLE"
+	decks_btn.custom_minimum_size = Vector2(240, 48)
 	_apply_title_font(decks_btn)
-	_style_btn(decks_btn, Color(0.54, 0.34, 0.06, 0.96), Color(1.0, 0.84, 0.24), 18, 14, 4)
+	_style_btn(decks_btn, Color(0.54, 0.34, 0.06, 0.96), Color(1.0, 0.84, 0.24), 17, 12, 4)
 	decks_btn.pressed.connect(func(): open_deck_builder(0))
-	sec_col.add_child(decks_btn)
+	row_meta.add_child(decks_btn)
 
-	var codex_btn := Button.new()
-	codex_btn.text = "HEROES & SYNERGIES"
-	codex_btn.custom_minimum_size = Vector2(420, 44)
-	codex_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_apply_title_font(codex_btn)
-	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 17, 14, 4)
-	codex_btn.pressed.connect(_on_open_codex)
-	sec_col.add_child(codex_btn)
-
+	# Row 3: Codex, How To, Sound (+ Vibration on mobile)
 	var sub_row := HBoxContainer.new()
 	sub_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	sub_row.add_theme_constant_override("separation", 12)
-	sec_col.add_child(sub_row)
+	sub_row.add_theme_constant_override("separation", 10)
+	vbox.add_child(sub_row)
+
+	var codex_btn := Button.new()
+	codex_btn.text = "CODEX"
+	codex_btn.custom_minimum_size = Vector2(150, 44)
+	_apply_title_font(codex_btn)
+	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 16, 10, 4)
+	codex_btn.pressed.connect(_on_open_codex)
+	sub_row.add_child(codex_btn)
 
 	var how_btn := Button.new()
 	how_btn.text = "HOW TO PLAY"
-	how_btn.custom_minimum_size = Vector2(204, 44)
+	how_btn.custom_minimum_size = Vector2(166, 44)
 	_apply_title_font(how_btn)
-	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 16, 12, 4)
+	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 16, 10, 4)
 	how_btn.pressed.connect(_on_open_how_to)
 	sub_row.add_child(how_btn)
 
 	_sound_btn = Button.new()
 	_sound_btn.text = "SOUND: ON"
-	_sound_btn.custom_minimum_size = Vector2(204, 44)
+	_sound_btn.custom_minimum_size = Vector2(156, 44)
 	_apply_title_font(_sound_btn)
-	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 16, 12, 4)
+	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 16, 10, 4)
 	_sound_btn.pressed.connect(_on_toggle_sound)
 	sub_row.add_child(_sound_btn)
 
 	if Haptics.is_available():
 		_haptics_btn = Button.new()
-		_haptics_btn.custom_minimum_size = Vector2(196, 44)
+		_haptics_btn.custom_minimum_size = Vector2(160, 44)
 		_apply_title_font(_haptics_btn)
-		_style_btn(_haptics_btn, Color(0.2, 0.16, 0.26, 0.94), Color(0.75, 0.55, 1.0), 16, 10, 4)
+		_style_btn(_haptics_btn, Color(0.2, 0.16, 0.26, 0.94), Color(0.75, 0.55, 1.0), 16, 8, 4)
 		_haptics_btn.pressed.connect(_on_toggle_haptics)
 		sub_row.add_child(_haptics_btn)
 		_sync_haptics_button()
@@ -227,6 +280,13 @@ func _build_ui() -> void:
 	_build_how_to_modal()
 	_deck_builder_ui = DeckBuilderUI.new()
 	add_child(_deck_builder_ui)
+	_profile_ui = ProfileUI.new()
+	add_child(_profile_ui)
+	_collection_ui = CollectionUI.new()
+	add_child(_collection_ui)
+	_ranked_ui = RankedPvPUI.new()
+	_ranked_ui.request_open_profile.connect(open_profile)
+	add_child(_ranked_ui)
 
 
 func _build_codex_modal() -> void:
@@ -535,15 +595,16 @@ func _build_how_to_modal() -> void:
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	body.add_theme_font_size_override("font_size", 16)
 	body.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
+	var total_u := GameData.get_shop_unit_ids().size() if GameData else 30
 	body.text = (
 		"1. DRAFT, CUSTOMIZE & AUTO-MERGE:\n"
-		+ "   Pick from 5 presets or build your own Custom Deck from 24 original Heroes & Villains. Collecting 3 copies auto-merges into a 2★ (1.8x stats) or 3★ (3.2x stats) titan!\n\n"
+		+ "   Pick from 5 presets or build your own Custom Deck from %d Marvel Heroes & Villains (18 unlocked at start, 12 unlock via Chests, Shards, or Gems). Collecting 3 copies auto-merges into a 2★ (1.8x stats) or 3★ (3.2x stats) titan!\n\n" % total_u
 		+ "2. POSITION YOUR SQUAD (DESKTOP & MOBILE):\n"
 		+ "   Drag units between your 8 Bench pads and 3 front Player Board rows — OR tap to select, then tap any highlighted tile to move/swap. Drag to the bottom dock or tap Sell to refund gold.\n\n"
 		+ "3. ACTIVATE SYNERGIES:\n"
 		+ "   Field unique units sharing traits (Avengers, X-Men, Cabal, Mystic, Tech, Cosmic, Vanguard, Striker, Arcanist) to unlock powerful team-wide combat bonuses.\n\n"
-		+ "4. ECONOMY, STYLE & VICTORY:\n"
-		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to expand squad size, customize your 3D Arena Theme & Aura in Decks & Customize, and conquer all 12 waves!"
+		+ "4. ECONOMY, RANKED PvP & CHESTS:\n"
+		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to expand squad size, conquer 12 Campaign waves, or queue into 5-round cross-platform Ranked PvP (PC vs Mobile) to earn ELO and unlocking Chests!"
 	)
 	body_scroll.add_child(body)
 
@@ -570,11 +631,28 @@ func open_deck_builder(tab_idx: int = 0) -> void:
 		_deck_builder_ui.open_tab(tab_idx)
 
 
+func open_profile() -> void:
+	_play_sfx("ui_click")
+	if _profile_ui != null:
+		_profile_ui.open_modal()
+
+
+func open_collection() -> void:
+	_play_sfx("ui_click")
+	if _collection_ui != null:
+		_collection_ui.open_modal()
+
+
+func open_ranked(tab_idx: int = 0) -> void:
+	_play_sfx("ui_click")
+	if _ranked_ui != null:
+		_ranked_ui.open_modal(tab_idx)
+
+
 func _sync_status_pill() -> void:
-	if _status_pill_btn == null:
-		return
 	var dm := get_node_or_null("/root/DeckManager")
-	var deck_label := "All-Stars (24)"
+	var total_u := GameData.get_shop_unit_ids().size() if GameData else 30
+	var deck_label := "All-Stars (%d)" % total_u
 	var arena_label := "Helicarrier Deck"
 	if dm != null:
 		var adeck: Dictionary = dm.get_active_deck()
@@ -585,7 +663,37 @@ func _sync_status_pill() -> void:
 		var atheme: Dictionary = dm.get_arena_theme()
 		if not atheme.is_empty():
 			arena_label = String(atheme.get("name", arena_label))
-	_status_pill_btn.text = "Deck: %s  •  Arena: %s" % [deck_label, arena_label]
+	if _status_pill_btn != null:
+		_status_pill_btn.text = "Deck: %s  |  Arena: %s" % [deck_label, arena_label]
+
+	var cc := get_node_or_null("/root/CloudClient")
+	if _profile_bar_btn != null and cc != null:
+		var pname: String = String(cc.get_display_name())
+		if pname.length() > 16:
+			pname = pname.substr(0, 15) + "..."
+		var tier: String = String(cc.get_rank_tier())
+		var elo: int = int(cc.get_elo())
+		var coins: int = int(cc.get_gold_coins())
+		var gems: int = int(cc.get_gems())
+		var tag := "SYNCED" if bool(cc.get("is_signed_in")) else "SIGN IN"
+		var vp_w := get_viewport().get_visible_rect().size.x if get_viewport() != null else 1280.0
+		if vp_w < 820.0:
+			_profile_bar_btn.text = "%s | %s %d | %dC %dG [%s]" % [pname, tier, elo, coins, gems, tag]
+		else:
+			_profile_bar_btn.text = "%s  |  %s (%d ELO)  |  %d Coins  |  %d Gems  [%s]" % [pname, tier, elo, coins, gems, tag]
+		if bool(cc.get("is_signed_in")):
+			_style_btn(_profile_bar_btn, Color(0.06, 0.14, 0.22, 0.92), Color(0.32, 0.94, 0.62, 0.90), 16, 12, 4)
+		else:
+			_style_btn(_profile_bar_btn, Color(0.06, 0.10, 0.20, 0.92), Color(0.32, 0.82, 1.0, 0.85), 16, 12, 4)
+
+	if _collection_btn != null and cc != null:
+		var ready_cnt: int = int(cc.get_ready_chest_count())
+		if ready_cnt > 0:
+			_collection_btn.text = "CHESTS & HEROES (%d!)" % ready_cnt
+			_style_btn(_collection_btn, Color(0.14, 0.48, 0.24, 0.98), Color(1.0, 0.88, 0.24), 17, 12, 4)
+		else:
+			_collection_btn.text = "CHESTS & HEROES"
+			_style_btn(_collection_btn, Color(0.10, 0.40, 0.24, 0.96), Color(0.32, 0.95, 0.60), 17, 12, 4)
 
 
 func _update_responsive_layout() -> void:
@@ -601,6 +709,7 @@ func _update_responsive_layout() -> void:
 		_codex_roster_grid.columns = 2 if is_wide else 1
 	if _how_to_panel != null:
 		_how_to_panel.custom_minimum_size = Vector2(minf(680.0, maxf(340.0, vp_w - 36.0)), minf(560.0, maxf(380.0, vp_h - 48.0)))
+	_sync_status_pill()
 
 
 # ------------------------------------------------------------------------------

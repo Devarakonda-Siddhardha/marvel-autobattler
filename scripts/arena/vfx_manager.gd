@@ -173,6 +173,21 @@ func spawn_unit_basic_attack(unit_id: String, from_pos: Vector3, to_pos: Vector3
 			spawn_scythe_wave(from_pos, to_pos)
 		"titan_colossus":
 			spawn_rail_bolts(from_pos, to_pos)
+		"deadpool":
+			spawn_claw_slashes(to_pos, Color(0.95, 0.28, 0.30), 2)
+		"daredevil":
+			spawn_vibranium_shield_throw(from_pos, to_pos)
+		"ghost_rider":
+			spawn_beam(from_pos, to_pos, Color(1.0, 0.45, 0.08), 0.12, 0.28)
+			spawn_hit_burst(to_pos + Vector3(0.0, 1.0, 0.0), Color(1.0, 0.56, 0.12), 0.75)
+		"silver_surfer":
+			spawn_beam(from_pos, to_pos, Color(0.32, 0.85, 1.0), 0.12, 0.28)
+			spawn_hit_burst(to_pos + Vector3(0.0, 1.1, 0.0), Color(0.76, 0.96, 1.0), 0.72)
+		"green_goblin":
+			spawn_fireball(from_pos, to_pos)
+		"juggernaut":
+			spawn_shockwave(to_pos, Color(0.88, 0.32, 0.18), 1.75, 0.30)
+			spawn_debris_burst(to_pos, Color(0.72, 0.36, 0.24), 4)
 		_:
 			if is_ranged:
 				spawn_projectile(from_pos, to_pos, accent, 0.18)
@@ -1536,18 +1551,18 @@ func spawn_orbital_strike(_caster_pos: Vector3, target_positions: Array[Vector3]
 
 func _ability_burst_color(ability_type: String) -> Color:
 	match ability_type:
-		"aoe_blast", "chain_lightning", "frost_nova":
+		"aoe_blast", "chain_lightning", "frost_nova", "power_cosmic_wave":
 			return Color(0.45, 0.92, 1.0)
 		"stun_slam", "illusion_strike", "doom_beam", "soul_siphon":
 			return Color(0.24, 1.0, 0.52)
 		"shield_taunt", "starfall_aegis":
 			return Color(0.42, 0.80, 1.0)
-		"heal_portal", "infinity_snap", "speed_blitz", "arrow_volley", "solar_nova":
-			return Color(1.0, 0.82, 0.24)
+		"heal_portal", "infinity_snap", "speed_blitz", "arrow_volley", "solar_nova", "penance_chain", "pumpkin_barrage":
+			return Color(1.0, 0.72, 0.20)
 		"kinetic_burst", "magnetic_pull", "psion_blink":
 			return Color(0.86, 0.34, 1.0)
-		"chaos_hex", "drone_barrage", "symbiote_bite", "orbital_strike":
-			return Color(1.0, 0.22, 0.32)
+		"chaos_hex", "drone_barrage", "symbiote_bite", "orbital_strike", "katana_frenzy", "radar_strike", "unstoppable_charge":
+			return Color(1.0, 0.26, 0.30)
 		_:
 			return Color(0.92, 0.96, 1.0)
 
@@ -1627,21 +1642,49 @@ func spawn_ability_vfx(ability_type: String, caster_pos: Vector3, target_positio
 			spawn_claw_slashes(primary, Color(0.95, 0.14, 0.24), 4)
 			spawn_debris_burst(primary, Color(0.08, 0.08, 0.12), 6)
 			spawn_shockwave(primary, Color(0.85, 0.12, 0.25), 2.4, 0.42)
-		"speed_blitz": # Quasar Dash golden speed-trail beams + dash rings
+		"speed_blitz": # Quicksilver golden speed-trail beams + dash rings
 			spawn_speed_blitz(caster_pos, target_positions, epicenter)
-		"arrow_volley": # Flarebow 3 arcing energy arrows + starburst hits
+		"arrow_volley": # Hawkeye 3 arcing energy arrows + starburst hits
 			spawn_arrow_volley(caster_pos, target_positions, epicenter)
-		"frost_nova": # Cryo Guard crystal ice spikes + frost dome
+		"frost_nova": # Iceman crystal ice spikes + frost dome
 			spawn_frost_nova(caster_pos, target_positions, epicenter)
-		"solar_nova": # Solar Flare twin plasma shockwaves + solar pillar
+		"solar_nova": # Human Torch twin plasma shockwaves + solar pillar
 			spawn_solar_nova(caster_pos, target_positions, epicenter)
-		"psion_blink": # Mindblade magenta teleport rings + twin X katana slashes
+		"psion_blink": # Psylocke magenta teleport rings + twin X katana slashes
 			spawn_psion_blink(caster_pos, target_positions, epicenter)
-		"starfall_aegis": # Star Warden sky-to-ground sapphire-gold pillar + healing rings
+		"starfall_aegis": # Nova sky-to-ground sapphire-gold pillar + healing rings
 			spawn_starfall_aegis(caster_pos, target_positions, epicenter)
-		"soul_siphon": # Dusk Wraith emerald-violet tether beams + healing burst
+		"soul_siphon": # Hela Necrosword emerald-violet tether beams + healing burst
 			spawn_soul_siphon(caster_pos, target_positions, epicenter)
-		"orbital_strike": # Siegebreaker targeting reticle + crimson orbital laser + molten debris
+		"orbital_strike": # Sentinel targeting reticle + crimson orbital laser + molten debris
 			spawn_orbital_strike(caster_pos, target_positions, epicenter)
+		"katana_frenzy": # Deadpool twin crimson katana flurry + heal pulse
+			for tp in target_positions:
+				spawn_claw_slashes(tp, Color(0.98, 0.26, 0.30), 4)
+			spawn_shockwave(caster_pos, Color(0.96, 0.24, 0.28), 1.9, 0.36)
+		"radar_strike": # Daredevil crimson radar rings + ricochet baton strikes
+			spawn_mystic_rings(caster_pos, Color(1.0, 0.28, 0.28), 2.0, 0.38)
+			for tp in target_positions:
+				spawn_vibranium_shield_throw(caster_pos, tp)
+				spawn_hit_burst(tp + Vector3(0.0, 1.1, 0.0), Color(1.0, 0.35, 0.30), 0.9)
+		"penance_chain": # Ghost Rider blazing hellfire chain nova
+			spawn_energy_dome(epicenter, Color(1.0, 0.45, 0.08), 2.2, 0.40)
+			spawn_shockwave(epicenter, Color(1.0, 0.62, 0.14), 2.4, 0.42)
+			for tp in target_positions:
+				spawn_beam(caster_pos, tp, Color(1.0, 0.50, 0.08), 0.14, 0.38)
+		"power_cosmic_wave": # Silver Surfer sapphire cosmic wave + healing aura
+			spawn_energy_dome(epicenter, Color(0.32, 0.85, 1.0), 2.6, 0.45)
+			spawn_shockwave(epicenter, Color(0.76, 0.96, 1.0), 2.8, 0.44)
+			for tp in target_positions:
+				spawn_beam(caster_pos, tp, Color(0.38, 0.88, 1.0), 0.16, 0.38)
+		"pumpkin_barrage": # Green Goblin exploding orange pumpkin bombs
+			for tp in target_positions:
+				spawn_fireball(caster_pos, tp)
+				spawn_shockwave(tp, Color(1.0, 0.52, 0.08), 2.0, 0.38)
+				spawn_debris_burst(tp, Color(0.62, 0.24, 0.92), 5)
+		"unstoppable_charge": # Juggernaut crimson Cyttorak dome + heavy stun quake
+			spawn_energy_dome(caster_pos, Color(0.92, 0.32, 0.18), 2.5, 0.44)
+			spawn_shockwave(epicenter, Color(0.96, 0.38, 0.20), 2.7, 0.46)
+			spawn_debris_burst(epicenter, Color(0.75, 0.36, 0.24), 8)
 		_:
 			spawn_shockwave(epicenter, Color(0.4, 0.85, 1.0), 2.5, 0.44)

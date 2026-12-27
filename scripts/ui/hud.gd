@@ -1053,6 +1053,7 @@ func _on_economy_changed(gold: int, level: int, xp: int, xp_needed: int, player_
 		_buy_xp_btn.disabled = true
 
 	_reroll_btn.disabled = gold < GameManager.REROLL_COST
+	_hp_bar.max_value = GameManager.max_player_hp
 	_hp_bar.value = player_hp
 	_hp_label.text = "%d" % player_hp
 	_update_squad_and_streak()
@@ -1060,9 +1061,13 @@ func _on_economy_changed(gold: int, level: int, xp: int, xp_needed: int, player_
 
 
 func _on_round_changed(round_num: int, wave_data: Dictionary) -> void:
-	_round_label.text = "R%d/%d" % [round_num, GameManager.MAX_ROUNDS]
+	var max_r: int = 5 if (GameManager and GameManager.is_ranked_mode) else GameManager.MAX_ROUNDS
+	_round_label.text = "R%d/%d" % [round_num, max_r]
 	var wname := String(wave_data.get("name", "Battle"))
-	if wave_data.get("is_boss", false):
+	if GameManager and GameManager.is_ranked_mode:
+		_wave_label.text = "★ %s (%d-%d)" % [wname, GameManager.ranked_round_wins, GameManager.ranked_opp_wins]
+		_wave_label.add_theme_color_override("font_color", Color(1.0, 0.84, 0.25))
+	elif wave_data.get("is_boss", false):
 		_wave_label.text = "★ %s" % wname
 		_wave_label.add_theme_color_override("font_color", Color(1.0, 0.4, 0.35))
 	else:
@@ -1323,14 +1328,24 @@ func _on_round_ended(player_won: bool, damage_taken: int, gold_earned: Dictionar
 func _on_game_over(victory: bool, final_round: int) -> void:
 	_round_banner.visible = false
 	_end_overlay.visible = true
-	if victory:
+	if GameManager and GameManager.is_ranked_mode:
+		var opp_name := String(GameManager.ranked_opponent_info.get("name", "Opponent"))
+		if victory:
+			_end_title.text = "RANKED VICTORY!"
+			_end_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
+			_end_sub.text = "Defeated %s (%d-%d)! Earned ELO, Coins, Gems & a Ranked Chest!" % [opp_name, GameManager.ranked_round_wins, GameManager.ranked_opp_wins]
+		else:
+			_end_title.text = "RANKED DEFEAT"
+			_end_title.add_theme_color_override("font_color", Color(1.0, 0.32, 0.32))
+			_end_sub.text = "Fell to %s (%d-%d). Earned Coins, Gems & progress!" % [opp_name, GameManager.ranked_round_wins, GameManager.ranked_opp_wins]
+	elif victory:
 		_end_title.text = "UNIVERSE SAVED!"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22))
-		_end_sub.text = "You defeated Thanos & the Cabal across all %d Rounds!" % final_round
+		_end_sub.text = "You defeated Thanos & the Cabal across all %d Rounds!\nRewards & Heroic Chest awarded!" % final_round
 	else:
 		_end_title.text = "DEFEATED"
 		_end_title.add_theme_color_override("font_color", Color(1.0, 0.32, 0.32))
-		_end_sub.text = "Your squad fell on Round %d. Reassemble and strike back!" % final_round
+		_end_sub.text = "Your squad fell on Round %d. Rewards saved — check Collection & Chests!" % final_round
 
 
 func _on_speed_changed(speed: float) -> void:

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marvel Autobattler — Command Hub</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">MARVEL</span>
+        <div>
+          <h1>AUTOBATTLER</h1>
+          <p class="brand-sub">Command Hub • Desktop &amp; Mobile Sync</p>
+        </div>
+      </div>
+      <div id="auth-area" class="auth-area">
+        <button id="btn-signin" class="btn btn-gold">Sign in with Google</button>
+        <div id="user-pill" class="user-pill hidden">
+          <span id="user-name">Commander</span>
+          <button id="btn-signout" class="btn btn-ghost">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="banner" class="banner hidden" role="alert"></div>
+
+      <section id="link-card" class="card link-card hidden">
+        <div class="link-header">
+          <span class="pill pill-cyan">Cross-Device Link</span>
+          <h2>Connect Your Game Client</h2>
+        </div>
+        <p class="muted">
+          Confirm this code from your Desktop or Android game to sync your profile, custom decks, collection, chests, and ranked matches.
+        </p>
+        <div class="link-code-box">
+          <span id="link-code-display">------</span>
+        </div>
+        <div class="link-actions">
+          <button id="btn-approve-link" class="btn btn-red">Sign in &amp; Link Device</button>
+          <a id="iframe-fallback" class="btn btn-outline hidden" target="_blank" rel="noopener noreferrer">Open in Browser to Sign In</a>
+        </div>
+        <p id="link-status" class="muted center"></p>
+      </section>
+
+      <section id="profile-section" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Commander Profile</h2>
+            <p class="muted">Synced across Desktop and Mobile</p>
+          </div>
+          <span id="profile-rank-badge" class="pill pill-gold">Bronze • 1000</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><span class="stat-label">ELO</span><strong id="stat-elo">1000</strong></div>
+          <div class="stat-box"><span class="stat-label">Ranked W-L</span><strong id="stat-wl">0 - 0</strong></div>
+          <div class="stat-box"><span class="stat-label">Best Round</span><strong id="stat-round">0</strong></div>
+          <div class="stat-box"><span class="stat-label">Coins</span><strong id="stat-coins">0</strong></div>
+          <div class="stat-box"><span class="stat-label">Gems</span><strong id="stat-gems">0</strong></div>
+          <div class="stat-box"><span class="stat-label">Unlocked</span><strong id="stat-unlocked">18/30</strong></div>
+        </div>
+      </section>
+
+      <section id="chests-section" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Reward Chests</h2>
+            <p class="muted">Unlock heroes, shards, coins, and gems</p>
+          </div>
+        </div>
+        <div id="chests-grid" class="chests-grid"></div>
+      </section>
+
+      <section id="collection-section" class="card hidden">
+        <div class="section-head">
+          <div>
+            <h2>Hero &amp; Villain Collection</h2>
+            <p class="muted">30 Marvel Champions • Desktop &amp; Mobile Roster</p>
+          </div>
+        </div>
+        <div id="collection-grid" class="collection-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h2>Global Ranked Leaderboard</h2>
+            <p class="muted">Live Cross-Platform Standings (Desktop vs. Mobile)</p>
+          </div>
+          <button id="btn-refresh-lb" class="btn btn-outline">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Commander</th>
+                <th>Platform</th>
+                <th>Tier</th>
+                <th>ELO</th>
+                <th>W - L</th>
+              </tr>
+            </thead>
+            <tbody id="lb-body">
+              <tr><td colspan="6" class="center muted">Loading standings...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="reward-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2 id="reward-title">Chest Rewards!</h2>
+        <div id="reward-body" class="reward-body"></div>
+        <button id="btn-close-reward" class="btn btn-gold">Claim</button>
+      </div>
+    </div>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

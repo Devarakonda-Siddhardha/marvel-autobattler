@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Synced player profile, currencies, unlocked heroes/villains, chests, custom decks, customization, and ranked stats.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Commander display name",
+          "maxLength": 40
+        },
+        "emblem": {
+          "type": "string",
+          "description": "Commander emblem icon ID",
+          "maxLength": 40
+        },
+        "platform": {
+          "type": "string",
+          "description": "Last active platform (desktop, mobile, web)",
+          "maxLength": 16
+        },
+        "elo": {
+          "type": "integer",
+          "description": "Current ranked MMR rating"
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Derived rank tier label",
+          "maxLength": 24
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Ranked PvP wins"
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Ranked PvP losses"
+        },
+        "pveWins": {
+          "type": "integer",
+          "description": "Campaign PvE victories"
+        },
+        "bestRound": {
+          "type": "integer",
+          "description": "Highest campaign round reached"
+        },
+        "winStreak": {
+          "type": "integer",
+          "description": "Current ranked win streak"
+        },
+        "totalMatches": {
+          "type": "integer",
+          "description": "Total matches played"
+        },
+        "goldCoins": {
+          "type": "integer",
+          "description": "Meta progression coins"
+        },
+        "gems": {
+          "type": "integer",
+          "description": "Meta progression gems"
+        },
+        "unlockedUnits": {
+          "type": "array",
+          "description": "Unlocked hero and villain unit IDs (max 40)"
+        },
+        "unitShards": {
+          "type": "object",
+          "description": "Map of unit_id to shard count"
+        },
+        "chests": {
+          "type": "array",
+          "description": "Up to 4 chest slots with type, unlockAtMs, ready"
+        },
+        "decks": {
+          "type": "array",
+          "description": "Synced custom decks (max 12)"
+        },
+        "activeDeckId": {
+          "type": "string",
+          "description": "Currently selected deck ID",
+          "maxLength": 64
+        },
+        "customization": {
+          "type": "object",
+          "description": "Synced arena theme, aura style, speed, shake, speech bubbles"
+        },
+        "lastBoardSnapshot": {
+          "type": "array",
+          "description": "Recent board snapshot for ranked rival ghost matchmaking"
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Last update epoch milliseconds"
+        }
+      },
+      "required": ["uid", "displayName", "elo", "rankTier", "unlockedUnits"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public PII-free ranked leaderboard projection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Player UID",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Commander display name",
+          "maxLength": 40
+        },
+        "emblem": {
+          "type": "string",
+          "description": "Commander emblem icon ID",
+          "maxLength": 40
+        },
+        "platform": {
+          "type": "string",
+          "description": "Platform tag (desktop, mobile, web)",
+          "maxLength": 16
+        },
+        "elo": {
+          "type": "integer",
+          "description": "Current ranked MMR rating"
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Rank tier name",
+          "maxLength": 24
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Ranked wins"
+        },
+        "losses": {
+          "type": "integer",
+          "description": "Ranked losses"
+        },
+        "bestRound": {
+          "type": "integer",
+          "description": "Best campaign round"
+        },
+        "favoriteHero": {
+          "type": "string",
+          "description": "Most-played unit ID",
+          "maxLength": 40
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Last update epoch milliseconds"
+        }
+      },
+      "required": ["uid", "displayName", "elo", "rankTier"]
+    },
+    "RankedMatch": {
+      "title": "RankedMatch",
+      "description": "Live cross-platform ranked PvP match state.",
+      "type": "object",
+      "properties": {
+        "matchId": {
+          "type": "string",
+          "description": "Unique match document ID",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "description": "Match status (prep, combat, finished)",
+          "maxLength": 24
+        },
+        "round": {
+          "type": "integer",
+          "description": "Current duel round (1..5)"
+        },
+        "isCrossPlatform": {
+          "type": "boolean",
+          "description": "True when pairing desktop and mobile players"
+        },
+        "playerA": {
+          "type": "object",
+          "description": "Player A state (uid, name, emblem, platform, elo, hp, roundWins, board, ready)"
+        },
+        "playerB": {
+          "type": "object",
+          "description": "Player B state (uid, name, emblem, platform, elo, hp, roundWins, board, ready, isGhost)"
+        },
+        "winnerUid": {
+          "type": "string",
+          "description": "Winning player UID when finished",
+          "maxLength": 128
+        },
+        "eloDeltaA": {
+          "type": "integer",
+          "description": "ELO delta awarded to player A"
+        },
+        "eloDeltaB": {
+          "type": "integer",
+          "description": "ELO delta awarded to player B"
+        },
+        "createdAtMs": {
+          "type": "integer",
+          "description": "Match creation epoch milliseconds"
+        },
+        "updatedAtMs": {
+          "type": "integer",
+          "description": "Last update epoch milliseconds"
+        }
+      },
+      "required": ["matchId", "status", "round", "playerA", "playerB"]
+    },
+    "QueueTicket": {
+      "title": "QueueTicket",
+      "description": "Server-owned live ranked matchmaking queue ticket.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Queued player UID",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Commander display name",
+          "maxLength": 40
+        },
+        "emblem": {
+          "type": "string",
+          "description": "Commander emblem ID",
+          "maxLength": 40
+        },
+        "platform": {
+          "type": "string",
+          "description": "Player platform (desktop, mobile, web)",
+          "maxLength": 16
+        },
+        "elo": {
+          "type": "integer",
+          "description": "Player MMR rating"
+        },
+        "rankTier": {
+          "type": "string",
+          "description": "Player rank tier",
+          "maxLength": 24
+        },
+        "boardSnapshot": {
+          "type": "array",
+          "description": "Initial board snapshot"
+        },
+        "status": {
+          "type": "string",
+          "description": "Ticket status (waiting, matched)",
+          "maxLength": 16
+        },
+        "matchId": {
+          "type": "string",
+          "description": "Assigned match ID once paired",
+          "maxLength": 64
+        },
+        "queuedAtMs": {
+          "type": "integer",
+          "description": "Queue join epoch milliseconds"
+        }
+      },
+      "required": ["uid", "platform", "elo", "status", "queuedAtMs"]
+    },
+    "DeviceLink": {
+      "title": "DeviceLink",
+      "description": "Server-owned short-lived Google Sign-In link code for desktop and mobile clients.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "6-character alphanumeric link code",
+          "maxLength": 12
+        },
+        "platform": {
+          "type": "string",
+          "description": "Requesting client platform",
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "description": "Link status (pending, approved)",
+          "maxLength": 16
+        },
+        "uid": {
+          "type": "string",
+          "description": "Approved Firebase Auth UID",
+          "maxLength": 128
+        },
+        "customToken": {
+          "type": "string",
+          "description": "Single-use Firebase custom token minted after Google Sign-In verification",
+          "maxLength": 4096
+        },
+        "expiresAtMs": {
+          "type": "integer",
+          "description": "Expiry epoch milliseconds"
+        }
+      },
+      "required": ["code", "status", "expiresAtMs"]
+    }
+  },
+  "firestore": {
+    "/profiles/{uid}": {
+      "schema": "PlayerProfile",
+      "description": "Server-authoritative player profile readable by its owner."
+    },
+    "/leaderboard/{uid}": {
+      "schema": "LeaderboardEntry",
+      "description": "Public PII-free global ranked standings readable by authenticated users."
+    },
+    "/matches/{matchId}": {
+      "schema": "RankedMatch",
+      "description": "Cross-platform ranked duel room readable only by match participants."
+    },
+    "/rankedQueue/{uid}": {
+      "schema": "QueueTicket",
+      "description": "Server-owned ranked matchmaking queue."
+    },
+    "/deviceLinks/{code}": {
+      "schema": "DeviceLink",
+      "description": "Server-owned short-lived device sign-in link codes."
+    }
+  }
+}

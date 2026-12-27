@@ -5,10 +5,11 @@ var _ids: Array[String] = [
 	"doctor_strange", "scarlet_witch", "wolverine", "black_panther", "storm",
 	"thanos", "loki", "magneto", "doctor_doom", "ultron", "venom", "minion_drone",
 	"blink_runner", "solar_archer", "frost_sentinel", "pyro_nova",
-	"psion_blade", "star_knight", "shadow_reaper", "titan_colossus"
+	"psion_blade", "star_knight", "shadow_reaper", "titan_colossus",
+	"deadpool", "daredevil", "ghost_rider", "silver_surfer", "green_goblin", "juggernaut"
 ]
 
-# Tuned [bust_y, dist, yaw_deg] framing for all 25 Bob 1.3.1 chibi-heroic models
+# Tuned [bust_y, dist, yaw_deg] framing for all 31 Bob 1.3.1 chibi-heroic models
 # so big chibi heads, crowns, Loki horns, Hela antlers, Torch flames, and Cap shield stay inside frame.
 const FRAMING: Dictionary = {
 	"iron_man": [1.45, 3.05, 18.0],
@@ -36,6 +37,12 @@ const FRAMING: Dictionary = {
 	"star_knight": [1.74, 3.35, 18.0],
 	"shadow_reaper": [1.90, 4.00, 18.0],
 	"titan_colossus": [1.86, 4.05, 16.0],
+	"deadpool": [1.36, 2.90, 20.0],
+	"daredevil": [1.38, 2.95, 20.0],
+	"ghost_rider": [1.78, 3.65, 18.0],
+	"silver_surfer": [1.65, 3.30, 18.0],
+	"green_goblin": [1.74, 3.45, 18.0],
+	"juggernaut": [1.88, 4.10, 16.0],
 }
 
 var _idx := 0

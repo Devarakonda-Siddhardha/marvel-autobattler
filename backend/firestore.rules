@@ -1,0 +1,73 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection profiles (doc ID: Firebase Auth uid) -> uid (string), displayName (string <= 40),
+//   emblem (string <= 40), platform (string <= 16), elo (number), rankTier (string <= 24),
+//   wins/losses/pveWins/bestRound/winStreak/totalMatches/goldCoins/gems (number),
+//   unlockedUnits (list <= 40), unitShards (map), chests (list <= 4), decks (list <= 12),
+//   activeDeckId (string <= 64), customization (map), lastBoardSnapshot (list <= 10), updatedAtMs (number).
+//   Written exclusively server-side via Admin SDK to prevent currency, chest, unlock, and ELO tampering.
+// - Collection leaderboard (doc ID: Firebase Auth uid) -> PII-free public ranked standings:
+//   uid, displayName, emblem, platform, elo, rankTier, wins, losses, bestRound, favoriteHero, updatedAtMs.
+//   Written exclusively server-side via Admin SDK.
+// - Collection matches (doc ID: rm_<hex>) -> live cross-platform ranked PvP room:
+//   matchId, status, round, isCrossPlatform, playerA (map with uid), playerB (map with uid),
+//   winnerUid, eloDeltaA, eloDeltaB, createdAtMs, updatedAtMs.
+//   Written exclusively server-side via Admin SDK.
+// - Collection rankedQueue (doc ID: Firebase Auth uid) -> server-owned matchmaking queue ticket.
+// - Collection deviceLinks (doc ID: 6-char code) -> server-owned short-lived Google Sign-In link handoff.
+//
+// Access Matrix:
+// - profiles/{uid}: get = owner only (request.auth.uid == uid); list, create, update, delete = server only (denied).
+// - leaderboard/{uid}: get, list = any authenticated user; create, update, delete = server only (denied).
+// - matches/{matchId}: get = match participant only (playerA.uid or playerB.uid); list, create, update, delete = server only (denied).
+// - rankedQueue/{uid}: read, write = server only (denied).
+// - deviceLinks/{code}: read, write = server only (denied).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isMatchParticipant() {
+      return isAuthenticated()
+        && resource.data.playerA is map
+        && resource.data.playerB is map
+        && (resource.data.playerA.uid == request.auth.uid || resource.data.playerB.uid == request.auth.uid);
+    }
+
+    match /profiles/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /leaderboard/{uid} {
+      allow get, list: if isAuthenticated();
+      allow create, update, delete: if false;
+    }
+
+    match /matches/{matchId} {
+      allow get: if isMatchParticipant();
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+
+    match /rankedQueue/{uid} {
+      allow read, write: if false;
+    }
+
+    match /deviceLinks/{code} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

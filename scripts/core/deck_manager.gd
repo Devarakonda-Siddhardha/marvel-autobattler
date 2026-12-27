@@ -77,6 +77,19 @@ func set_active_deck(deck_id: String) -> bool:
 func get_active_pool_ids() -> Array[String]:
 	var deck: Dictionary = get_active_deck()
 	var sanitized: Array[String] = _sanitize_unit_ids(deck.get("unit_ids", []))
+	var cc := get_node_or_null("/root/CloudClient")
+	if cc != null and cc.has_method("is_unit_unlocked"):
+		var unlocked_only: Array[String] = []
+		for uid in sanitized:
+			if bool(cc.is_unit_unlocked(uid)):
+				unlocked_only.append(uid)
+		if unlocked_only.size() >= MIN_DECK_SIZE:
+			return unlocked_only
+		for uid in GameData.get_shop_unit_ids():
+			if bool(cc.is_unit_unlocked(uid)) and not (uid in unlocked_only):
+				unlocked_only.append(uid)
+		if not unlocked_only.is_empty():
+			return unlocked_only
 	if sanitized.is_empty():
 		return GameData.get_shop_unit_ids()
 	return sanitized
@@ -89,6 +102,63 @@ func get_active_pool_by_cost(cost: int) -> Array[String]:
 		if not udata.is_empty() and int(udata.get("cost", 1)) == cost:
 			result.append(uid)
 	return result
+
+
+func export_cloud_payload() -> Dictionary:
+	return {
+		"displayName": commander_name,
+		"emblem": commander_emblem,
+		"activeDeckId": _active_deck_id,
+		"decks": _custom_decks.duplicate(true),
+		"customization": {
+			"arena_theme_id": arena_theme_id,
+			"aura_style_id": aura_style_id,
+			"default_speed": default_speed,
+			"camera_shake": camera_shake,
+			"speech_bubbles": speech_bubbles,
+		},
+	}
+
+
+func apply_cloud_profile(remote: Dictionary) -> void:
+	if remote.has("displayName"):
+		var nm := String(remote.get("displayName", commander_name)).strip_edges()
+		if not nm.is_empty():
+			commander_name = nm
+	if remote.has("emblem"):
+		commander_emblem = String(remote.get("emblem", commander_emblem))
+	var cust = remote.get("customization", {})
+	if cust is Dictionary and not cust.is_empty():
+		arena_theme_id = String(cust.get("arena_theme_id", arena_theme_id))
+		aura_style_id = String(cust.get("aura_style_id", aura_style_id))
+		default_speed = float(cust.get("default_speed", default_speed))
+		camera_shake = bool(cust.get("camera_shake", camera_shake))
+		speech_bubbles = bool(cust.get("speech_bubbles", speech_bubbles))
+	_sanitize_customization_fields()
+
+	var remote_decks = remote.get("decks", null)
+	if remote_decks is Array and not remote_decks.is_empty():
+		_custom_decks.clear()
+		for item in remote_decks:
+			if item is Dictionary:
+				var did := String(item.get("id", "")).strip_edges()
+				if did.is_empty() or _is_preset_id(did):
+					continue
+				var clean_ids := _sanitize_unit_ids(item.get("unit_ids", []))
+				_custom_decks.append({
+					"id": did,
+					"name": String(item.get("name", "Custom Deck")).strip_edges(),
+					"desc": "Custom deck (%d units)" % clean_ids.size(),
+					"unit_ids": clean_ids,
+					"is_preset": false,
+				})
+		_save_decks()
+	var remote_active := String(remote.get("activeDeckId", ""))
+	if not remote_active.is_empty() and _deck_exists(remote_active):
+		_active_deck_id = remote_active
+		_save_decks()
+	save_customization()
+	deck_changed.emit(_active_deck_id)
 
 
 func create_custom_deck(deck_name: String, unit_ids: Array) -> String:

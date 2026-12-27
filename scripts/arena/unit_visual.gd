@@ -221,19 +221,19 @@ func _normalize_loaded_model(root: Node3D) -> void:
 	var aabb := _compute_hierarchy_aabb(root)
 	if aabb.size.y > 0.001:
 		var target_h := 2.0
-		if unit_id == "titan_colossus":
+		if unit_id in ["titan_colossus", "juggernaut"]:
 			target_h = 2.40
 		elif unit_id in ["hulk", "thanos"]:
 			target_h = 2.35
-		elif unit_id == "star_knight":
+		elif unit_id in ["star_knight", "silver_surfer"]:
 			target_h = 2.20
-		elif unit_id in ["venom", "thor", "shadow_reaper"]:
+		elif unit_id in ["venom", "thor", "shadow_reaper", "ghost_rider"]:
 			target_h = 2.15
 		elif unit_id == "frost_sentinel":
 			target_h = 2.10
-		elif unit_id == "pyro_nova":
-			target_h = 2.0
-		elif unit_id in ["blink_runner", "psion_blade", "solar_archer"]:
+		elif unit_id in ["pyro_nova", "green_goblin"]:
+			target_h = 2.02
+		elif unit_id in ["blink_runner", "psion_blade", "solar_archer", "deadpool", "daredevil"]:
 			target_h = 1.88
 		elif unit_id == "minion_drone":
 			target_h = 1.45
@@ -246,7 +246,7 @@ func _normalize_loaded_model(root: Node3D) -> void:
 			aabb.position *= factor
 			aabb.size *= factor
 		# Align bottom to Y=0 (preserve intentional hover height for floating archetype units)
-		if not (unit_id in ["minion_drone", "storm", "magneto", "pyro_nova", "star_knight"]) and absf(aabb.position.y) > 0.05:
+		if not (unit_id in ["minion_drone", "storm", "magneto", "pyro_nova", "star_knight", "silver_surfer", "green_goblin"]) and absf(aabb.position.y) > 0.05:
 			root.position.y -= aabb.position.y
 
 

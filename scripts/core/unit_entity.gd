@@ -104,6 +104,15 @@ static func create_from_data(
 	e.mana_per_sec = float(synergy_bonuses.get("mana_per_sec", 0.0))
 	e.attack_cooldown = randf_range(0.05, 0.25)
 
+	if e.id == "blink_runner":
+		e.move_speed = 2.45
+	elif e.id in ["spider_man", "deadpool", "daredevil", "psion_blade", "black_panther", "silver_surfer", "green_goblin"]:
+		e.move_speed = 1.95
+	elif e.id in ["hulk", "thanos", "juggernaut", "titan_colossus"]:
+		e.move_speed = 1.45
+	else:
+		e.move_speed = 1.65
+
 	return e
 
 

@@ -241,7 +241,6 @@ func _is_self_or_global_ability(ability_type: String) -> bool:
 		"heal_portal",
 		"infinity_snap",
 		"kinetic_burst",
-		"frost_nova",
 		"psion_blink",
 		"starfall_aegis",
 	]
@@ -256,14 +255,14 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 
 	match caster.ability_type:
 		"web_snare":
-			# Weave: Single-target heavy strike + 1.6s stun
+			# Spider-Man: Ranged web-snare strike + 1.6s stun
 			if primary_target != null and primary_target.is_alive:
 				targets.append(primary_target)
 				primary_target.stun_timer = maxf(primary_target.stun_timer, 1.6)
 				_deal_damage(caster, primary_target, power, true, false, false)
 
 		"berserk_slash":
-			# Claw Rook: Multi-hit slash on target + self heal
+			# Wolverine: Multi-hit Adamantium slash on target + self heal
 			if primary_target != null and primary_target.is_alive:
 				targets.append(primary_target)
 				_deal_damage(caster, primary_target, power, true, true, false)
@@ -272,7 +271,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				unit_healed.emit(caster, healed)
 
 		"kinetic_burst":
-			# Nightpaw: AoE kinetic pulse around self + self shield
+			# Black Panther: AoE Vibranium kinetic pulse around self + self shield
 			epicenter = caster.world_pos
 			var shield_amt: float = power * 0.95
 			caster.add_shield(shield_amt)
@@ -282,7 +281,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"shield_taunt":
-			# Bulwark: Big kinetic shield + taunt + shield throw damage
+			# Captain America: Big Vibranium shield + taunt + shield throw damage
 			epicenter = caster.world_pos
 			var shield_amt: float = power * 1.45
 			caster.add_shield(shield_amt)
@@ -294,7 +293,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power * 0.65, true, false, false)
 
 		"chain_lightning":
-			# Gale Matron / Stormcaller Aska: Lightning jumps across up to 4-5 enemies
+			# Storm / Thor: Lightning jumps across up to 4-5 enemies
 			var max_jumps: int = 5 if caster.id == "thor" else 4
 			var chain: Array[UnitEntity] = _get_nearest_enemies(caster.team, epicenter, max_jumps)
 			for i in range(chain.size()):
@@ -304,13 +303,13 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power * falloff, true, false, false)
 
 		"aoe_blast":
-			# Volt Knight: Fusion-core explosive blast around target
+			# Iron Man: Arc Reactor Unibeam explosive blast around target
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.1):
 				targets.append(foe)
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"stun_slam":
-			# Brute Mossback: Emerald smash around self, AoE damage + 1.8s stun
+			# Hulk: Gamma smash around self, AoE damage + 1.8s stun
 			epicenter = caster.world_pos
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.2):
 				targets.append(foe)
@@ -318,7 +317,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"heal_portal":
-			# Warden Ilex: Heals up to 3 lowest-HP allies + damages nearest foe
+			# Doctor Strange: Heals up to 3 lowest-HP allies + damages nearest foe
 			var allies: Array[UnitEntity] = _get_living_allies(caster.team)
 			allies.sort_custom(func(a: UnitEntity, b: UnitEntity) -> bool:
 				return (a.hp / maxf(a.max_hp, 1.0)) < (b.hp / maxf(b.max_hp, 1.0))
@@ -335,13 +334,13 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, primary_target, power * 0.75, true, false, false)
 
 		"chaos_hex":
-			# Ember Seer: Massive AoE chaos magic nova
+			# Scarlet Witch: Massive AoE chaos magic nova
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.8):
 				targets.append(foe)
 				_deal_damage(caster, foe, power, true, false, true)
 
 		"symbiote_bite":
-			# Gloomfang: Heavy bite + big self-heal
+			# Venom: Mid-range symbiote tendril strike + heavy self-heal
 			if primary_target != null and primary_target.is_alive:
 				targets.append(primary_target)
 				var dealt: float = _deal_damage(caster, primary_target, power, true, false, false)
@@ -350,7 +349,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 					unit_healed.emit(caster, healed)
 
 		"illusion_strike":
-			# Trickster Vesh: Strikes lowest-HP enemy + grants self shield
+			# Loki: Strikes lowest-HP enemy + grants self shield
 			var foes: Array[UnitEntity] = _get_living_enemies(caster.team)
 			foes.sort_custom(func(a: UnitEntity, b: UnitEntity) -> bool: return a.hp < b.hp)
 			if not foes.is_empty():
@@ -363,7 +362,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 			unit_shielded.emit(caster, shield_amt)
 
 		"drone_barrage":
-			# Cinder Engine / Engine Drone: Laser salvo hitting up to 3 enemies
+			# Ultron / Ultron Drone: Laser salvo hitting up to 3 enemies
 			var count: int = 1 if caster.id == "minion_drone" else 3
 			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, caster.world_pos, count)
 			for foe in foes:
@@ -371,7 +370,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power * 0.78, true, false, false)
 
 		"magnetic_pull":
-			# Magnar: Pulls nearby enemies toward epicenter, deals AoE + brief stun
+			# Magneto: Pulls nearby enemies toward epicenter, deals AoE + brief stun
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.6):
 				targets.append(foe)
 				foe.world_pos = foe.world_pos.lerp(epicenter, 0.45)
@@ -381,7 +380,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"doom_beam":
-			# Iron Regent: Heavy arcane plasma blast + personal barrier
+			# Doctor Doom: Heavy Latverian plasma blast + personal barrier
 			var shield_amt: float = power * 0.85
 			caster.add_shield(shield_amt)
 			unit_shielded.emit(caster, shield_amt)
@@ -390,7 +389,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"infinity_snap":
-			# Overlord Krath: Hits ALL living enemies across the entire arena!
+			# Thanos: Hits ALL living enemies across the entire arena!
 			epicenter = caster.world_pos
 			for foe in _get_living_enemies(caster.team):
 				targets.append(foe)
@@ -398,7 +397,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, snap_dmg, true, false, true)
 
 		"speed_blitz":
-			# Quasar Dash: Rapid 3-hit barrage ending with a crit + instant flurry cooldown reset
+			# Quicksilver: Rapid 3-hit barrage ending with a crit + instant cooldown reset
 			var current_foe: UnitEntity = primary_target
 			for hit_idx in range(3):
 				if current_foe == null or not current_foe.is_alive:
@@ -416,7 +415,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 			caster.attack_cooldown = 0.12
 
 		"arrow_volley":
-			# Flarebow: Fires arrows at up to 3 nearest enemies with crit chance on primary
+			# Hawkeye: Fires trick arrows at up to 3 nearest enemies with crit chance on primary
 			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, caster.world_pos, 3)
 			for i in range(foes.size()):
 				var foe: UnitEntity = foes[i]
@@ -428,21 +427,20 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				epicenter = foes[0].world_pos
 
 		"frost_nova":
-			# Cryo Guard: AoE frost blast around self, damaging and freezing foes for 1.7s
-			epicenter = caster.world_pos
-			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.2):
+			# Iceman (ranged!): AoE frost eruption on target epicenter, freezing foes for 1.7s
+			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.3):
 				targets.append(foe)
 				foe.stun_timer = maxf(foe.stun_timer, 1.7)
 				_deal_damage(caster, foe, power, true, false, false)
 
 		"solar_nova":
-			# Solar Flare: Wide blazing supernova blast with armor-ignoring burn damage
+			# Human Torch: Wide blazing supernova blast with armor-ignoring burn damage
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.6):
 				targets.append(foe)
 				_deal_damage(caster, foe, power, true, false, true)
 
 		"psion_blink":
-			# Mindblade: Blinks to lowest-HP enemy, deals heavy crit strike + grants small shield
+			# Psylocke: Blinks to lowest-HP enemy, deals heavy crit strike + grants small shield
 			var foes: Array[UnitEntity] = _get_living_enemies(caster.team)
 			foes.sort_custom(func(a: UnitEntity, b: UnitEntity) -> bool: return a.hp < b.hp)
 			if not foes.is_empty():
@@ -469,7 +467,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 			unit_shielded.emit(caster, shield_amt)
 
 		"starfall_aegis":
-			# Star Warden: Heals up to 2 lowest-HP allies, shields self, and deals AoE damage
+			# Nova: Heals up to 2 lowest-HP allies, shields self, and deals AoE damage
 			epicenter = caster.world_pos
 			var shield_amt: float = power * 0.85
 			caster.add_shield(shield_amt)
@@ -490,7 +488,7 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				_deal_damage(caster, foe, power * 0.85, true, false, false)
 
 		"soul_siphon":
-			# Dusk Wraith: Hits up to 2 nearest foes, heals caster for 55% of total damage dealt
+			# Hela: Hurls Necroswords at up to 2 nearest foes, heals for 55% of total damage dealt
 			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, caster.world_pos, 2)
 			var total_dealt: float = 0.0
 			for foe in foes:
@@ -503,10 +501,75 @@ func _cast_ability(caster: UnitEntity, primary_target: UnitEntity, overtime_mult
 				unit_healed.emit(caster, healed)
 
 		"orbital_strike":
-			# Siegebreaker: Massive crimson orbital blast with heavy armor-ignoring damage
+			# Sentinel: Massive crimson orbital blast with heavy armor-ignoring damage
 			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.8):
 				targets.append(foe)
 				_deal_damage(caster, foe, power, true, false, true)
+
+		"katana_frenzy":
+			# Deadpool: Rapid dual-katana flurry hitting nearby enemies + self-healing factor
+			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, caster.world_pos, 3)
+			for i in range(foes.size()):
+				var foe: UnitEntity = foes[i]
+				targets.append(foe)
+				_deal_damage(caster, foe, power * (0.85 if i == 0 else 0.58), true, i == 0, false)
+			var healed: float = caster.heal(caster.max_hp * 0.24)
+			if healed > 0.5:
+				unit_healed.emit(caster, healed)
+
+		"radar_strike":
+			# Daredevil: Precision ricochet billy-club combo that stuns primary target
+			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, caster.world_pos, 2)
+			for i in range(foes.size()):
+				var foe: UnitEntity = foes[i]
+				targets.append(foe)
+				if i == 0:
+					foe.stun_timer = maxf(foe.stun_timer, 1.4)
+				_deal_damage(caster, foe, power * (0.95 if i == 0 else 0.65), true, i == 0, false)
+
+		"penance_chain":
+			# Ghost Rider: Hellfire chain blast + Penance Stare armor-ignoring burn & stun
+			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.4):
+				targets.append(foe)
+				foe.stun_timer = maxf(foe.stun_timer, 1.3)
+				_deal_damage(caster, foe, power, true, false, true)
+			var shield_amt: float = power * 0.6
+			caster.add_shield(shield_amt)
+			unit_shielded.emit(caster, shield_amt)
+
+		"power_cosmic_wave":
+			# Silver Surfer: Massive cosmic wave blasting up to 4 foes + heals lowest ally
+			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, epicenter, 4)
+			for foe in foes:
+				targets.append(foe)
+				_deal_damage(caster, foe, power * 0.92, true, false, true)
+			var allies: Array[UnitEntity] = _get_living_allies(caster.team)
+			allies.sort_custom(func(a: UnitEntity, b: UnitEntity) -> bool:
+				return (a.hp / maxf(a.max_hp, 1.0)) < (b.hp / maxf(b.max_hp, 1.0))
+			)
+			if not allies.is_empty():
+				var h: float = allies[0].heal(power * 0.65)
+				if h > 0.5:
+					unit_healed.emit(allies[0], h)
+
+		"pumpkin_barrage":
+			# Green Goblin: Hurls 3 explosive pumpkin bombs across enemies
+			var foes: Array[UnitEntity] = _get_nearest_enemies(caster.team, epicenter, 3)
+			for foe in foes:
+				targets.append(foe)
+				for splash in _get_enemies_in_radius(caster.team, foe.world_pos, 1.2):
+					_deal_damage(caster, splash, power * 0.62, true, false, false)
+
+		"unstoppable_charge":
+			# Juggernaut: Massive shield + wide knock-stun shockwave smash
+			epicenter = caster.world_pos
+			var shield_amt: float = power * 1.15
+			caster.add_shield(shield_amt)
+			unit_shielded.emit(caster, shield_amt)
+			for foe in _get_enemies_in_radius(caster.team, epicenter, 2.5):
+				targets.append(foe)
+				foe.stun_timer = maxf(foe.stun_timer, 1.6)
+				_deal_damage(caster, foe, power * 0.95, true, false, false)
 
 		_:
 			if primary_target != null and primary_target.is_alive:

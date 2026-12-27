@@ -59,6 +59,16 @@ var active_synergies: Dictionary = {} ## trait_id -> {count, tier, threshold, ne
 var _next_uid: int = 1
 var _round_end_timer: float = 0.0
 
+# Ranked Cross-Platform PvP State
+var is_ranked_mode: bool = false
+var ranked_match_id: String = ""
+var ranked_match_data: Dictionary = {}
+var ranked_opponent_info: Dictionary = {}
+var ranked_round_wins: int = 0
+var ranked_opp_wins: int = 0
+var ranked_pending_enemy_board: Array = []
+var ranked_waiting_sync: bool = false
+
 
 func _ready() -> void:
 	_init_empty_containers()
@@ -82,7 +92,29 @@ func _init_empty_containers() -> void:
 	active_synergies.clear()
 
 
+func get_board_snapshot() -> Array:
+	var out: Array = []
+	for pos in board.keys():
+		var inst: Dictionary = board[pos]
+		out.append({
+			"id": String(inst.get("id", "")),
+			"star": int(inst.get("star", 1)),
+			"col": int(pos.x),
+			"row": int(pos.y),
+		})
+	return out
+
+
 func start_new_game() -> void:
+	is_ranked_mode = false
+	ranked_match_id = ""
+	ranked_match_data = {}
+	ranked_opponent_info = {}
+	ranked_round_wins = 0
+	ranked_opp_wins = 0
+	ranked_pending_enemy_board = []
+	ranked_waiting_sync = false
+
 	_init_empty_containers()
 	_next_uid = 1
 	round_num = 1
@@ -97,10 +129,12 @@ func start_new_game() -> void:
 	combat_speed = clampf(float(dm.default_speed), 1.0, 2.0) if dm != null else 1.0
 	_round_end_timer = 0.0
 
-	# Grant a starter hero from the active deck so the player can jump straight into battle or expand
+	# Grant a starter hero from the active deck placed smartly by range
 	var starter_id: String = _pick_starter_unit_id(dm)
-	var starter: Dictionary = _create_unit_instance(starter_id, 1, "board", -1, Vector2i(2, 1))
-	board[Vector2i(2, 1)] = starter
+	var starter_data: Dictionary = GameData.get_unit(starter_id)
+	var start_pos := Vector2i(2, 0) if int(starter_data.get("range", 1)) > 1 else Vector2i(2, 2)
+	var starter: Dictionary = _create_unit_instance(starter_id, 1, "board", -1, start_pos)
+	board[start_pos] = starter
 
 	_recalculate_synergies()
 	_roll_shop_internal()
@@ -113,6 +147,61 @@ func start_new_game() -> void:
 	shop_updated.emit(shop_slots, shop_locked)
 	combat_speed_changed.emit(combat_speed)
 	notification_pushed.emit("Assemble your Marvel squad! Round 1 Prep.", Color("#74B9FF"))
+
+
+func start_ranked_match(match_data: Dictionary) -> void:
+	is_ranked_mode = true
+	ranked_match_id = String(match_data.get("matchId", ""))
+	ranked_match_data = match_data.duplicate(true)
+	ranked_round_wins = 0
+	ranked_opp_wins = 0
+	ranked_pending_enemy_board = []
+	ranked_waiting_sync = false
+
+	var cc := get_node_or_null("/root/CloudClient")
+	var my_uid := String(cc.uid) if cc else ""
+	var pa: Dictionary = match_data.get("playerA", {})
+	var pb: Dictionary = match_data.get("playerB", {})
+	ranked_opponent_info = pb.duplicate(true) if String(pa.get("uid", "")) == my_uid else pa.duplicate(true)
+
+	_init_empty_containers()
+	_next_uid = 1
+	round_num = 1
+	gold = 14
+	player_hp = 3
+	max_player_hp = 3
+	level = 3
+	xp = 0
+	win_streak = 0
+	loss_streak = 0
+	shop_locked = false
+	var dm: Node = get_node_or_null("/root/DeckManager")
+	combat_speed = clampf(float(dm.default_speed), 1.0, 2.0) if dm != null else 1.0
+	_round_end_timer = 0.0
+
+	var starter_id: String = _pick_starter_unit_id(dm)
+	var starter_data: Dictionary = GameData.get_unit(starter_id)
+	var start_pos := Vector2i(2, 0) if int(starter_data.get("range", 1)) > 1 else Vector2i(2, 2)
+	board[start_pos] = _create_unit_instance(starter_id, 1, "board", -1, start_pos)
+
+	_recalculate_synergies()
+	_roll_shop_internal()
+	_set_phase(Phase.PREP)
+
+	_emit_economy()
+	var opp_plat := "MOBILE" if String(ranked_opponent_info.get("platform", "")) == "mobile" else "PC"
+	round_changed.emit(round_num, {
+		"round": round_num,
+		"name": "VS %s [%s]" % [String(ranked_opponent_info.get("name", "Rival")), opp_plat],
+		"subtitle": "Ranked Duel • Round %d/5" % round_num,
+		"is_boss": false,
+		"reward_gold": 10,
+	})
+	board_updated.emit(board)
+	bench_updated.emit(bench)
+	shop_updated.emit(shop_slots, shop_locked)
+	combat_speed_changed.emit(combat_speed)
+	notification_pushed.emit("RANKED DUEL! Prep Round 1 vs %s [%s]" % [String(ranked_opponent_info.get("name", "Rival")), opp_plat], Color("#FFD166"))
 
 
 func _pick_starter_unit_id(dm: Node) -> String:
@@ -629,6 +718,10 @@ func start_combat() -> bool:
 	for pos in board.keys():
 		player_units.append(board[pos].duplicate(true))
 
+	if is_ranked_mode:
+		_start_ranked_combat()
+		return true
+
 	var wave: Dictionary = GameData.get_wave(round_num)
 	var enemy_units: Array = wave.get("enemies", []).duplicate(true)
 
@@ -637,8 +730,97 @@ func start_combat() -> bool:
 	return true
 
 
+func _start_ranked_combat() -> void:
+	var cc := get_node_or_null("/root/CloudClient")
+	if cc != null and not ranked_match_id.is_empty():
+		ranked_waiting_sync = true
+		notification_pushed.emit("Syncing squad with opponent...", Color("#FFD166"))
+		if not cc.ranked_match_updated.is_connected(_on_ranked_match_synced):
+			cc.ranked_match_updated.connect(_on_ranked_match_synced)
+		cc.submit_ranked_board(ranked_match_id, round_num, get_board_snapshot())
+	else:
+		_launch_ranked_combat_with_enemies(_fallback_ranked_enemies())
+
+
+func _on_ranked_match_synced(match_data: Dictionary) -> void:
+	if not is_ranked_mode or not ranked_waiting_sync:
+		return
+	if String(match_data.get("matchId", "")) != ranked_match_id:
+		return
+	ranked_match_data = match_data.duplicate(true)
+	if String(match_data.get("status", "")) != "combat":
+		var cc := get_node_or_null("/root/CloudClient")
+		if cc != null:
+			get_tree().create_timer(1.5).timeout.connect(func():
+				if ranked_waiting_sync and is_ranked_mode:
+					cc.poll_ranked_match(ranked_match_id)
+			)
+		return
+	ranked_waiting_sync = false
+	var cc := get_node_or_null("/root/CloudClient")
+	var my_uid := String(cc.uid) if cc else ""
+	var pa: Dictionary = match_data.get("playerA", {})
+	var pb: Dictionary = match_data.get("playerB", {})
+	var opp: Dictionary = pb if String(pa.get("uid", "")) == my_uid else pa
+	ranked_opponent_info = opp.duplicate(true)
+	var enemy_units: Array = []
+	for item in opp.get("board", []):
+		if item is Dictionary:
+			var col := clampi(int(item.get("col", 2)), 0, BOARD_COLS - 1)
+			var row := clampi(int(item.get("row", 0)), 0, PLAYER_MAX_ROW)
+			# Mirror opponent rows (0..2 -> 5..3)
+			enemy_units.append({
+				"id": String(item.get("id", "spider_man")),
+				"star": clampi(int(item.get("star", 1)), 1, 3),
+				"grid_pos": Vector2i(BOARD_COLS - 1 - col, BOARD_ROWS - 1 - row),
+			})
+	if enemy_units.is_empty():
+		enemy_units = _fallback_ranked_enemies()
+	_launch_ranked_combat_with_enemies(enemy_units)
+
+
+func _fallback_ranked_enemies() -> Array:
+	var wave := GameData.get_wave(mini(round_num + 2, MAX_ROUNDS))
+	return wave.get("enemies", []).duplicate(true)
+
+
+func _launch_ranked_combat_with_enemies(enemy_units: Array) -> void:
+	var player_units: Array = []
+	for pos in board.keys():
+		player_units.append(board[pos].duplicate(true))
+	_set_phase(Phase.COMBAT)
+	combat_requested.emit(player_units, enemy_units, active_synergies.duplicate(true))
+
+
 func on_combat_finished(player_won: bool, surviving_enemies: int) -> void:
 	if phase != Phase.COMBAT:
+		return
+
+	if is_ranked_mode:
+		var dmg_r := 0 if player_won else 1
+		if player_won:
+			ranked_round_wins += 1
+		else:
+			ranked_opp_wins += 1
+			player_hp = maxi(0, player_hp - 1)
+		var total_g := 10 + (2 if player_won else 0)
+		gold += total_g
+		_add_xp(3)
+		_emit_economy()
+		round_ended.emit(player_won, dmg_r, {"base": 10, "interest": 0, "streak": 0, "win_bonus": 2 if player_won else 0, "total": total_g})
+
+		var cc := get_node_or_null("/root/CloudClient")
+		if cc != null and not ranked_match_id.is_empty():
+			cc.submit_ranked_round_result(ranked_match_id, round_num, player_won, surviving_enemies)
+
+		var done_ranked := (player_hp <= 0) or (ranked_round_wins >= 3) or (ranked_opp_wins >= 3) or (round_num >= 5)
+		if done_ranked:
+			var victory_r := ranked_round_wins >= ranked_opp_wins and player_hp > 0
+			_set_phase(Phase.VICTORY if victory_r else Phase.GAME_OVER)
+			game_over.emit(victory_r, round_num)
+			return
+		_set_phase(Phase.ROUND_END)
+		_round_end_timer = ROUND_END_DELAY
 		return
 
 	var wave: Dictionary = GameData.get_wave(round_num)
@@ -680,12 +862,17 @@ func on_combat_finished(player_won: bool, surviving_enemies: int) -> void:
 	_emit_economy()
 	round_ended.emit(player_won, dmg_taken, gold_breakdown)
 
+	var cc_pve := get_node_or_null("/root/CloudClient")
 	if player_hp <= 0:
+		if cc_pve != null:
+			cc_pve.report_pve_result(false, round_num, get_board_snapshot())
 		_set_phase(Phase.GAME_OVER)
 		game_over.emit(false, round_num)
 		return
 
 	if player_won and round_num >= MAX_ROUNDS:
+		if cc_pve != null:
+			cc_pve.report_pve_result(true, round_num, get_board_snapshot())
 		_set_phase(Phase.VICTORY)
 		game_over.emit(true, round_num)
 		return
@@ -698,7 +885,8 @@ func advance_to_next_round() -> void:
 	if phase != Phase.ROUND_END:
 		return
 	_round_end_timer = 0.0
-	round_num = mini(round_num + 1, MAX_ROUNDS)
+	var max_r := 5 if is_ranked_mode else MAX_ROUNDS
+	round_num = mini(round_num + 1, max_r)
 
 	if not shop_locked:
 		_roll_shop_internal()
@@ -711,7 +899,17 @@ func advance_to_next_round() -> void:
 
 	_recalculate_synergies()
 	_set_phase(Phase.PREP)
-	round_changed.emit(round_num, GameData.get_wave(round_num))
+	if is_ranked_mode:
+		var opp_plat := "MOBILE" if String(ranked_opponent_info.get("platform", "")) == "mobile" else "PC"
+		round_changed.emit(round_num, {
+			"round": round_num,
+			"name": "VS %s [%s]" % [String(ranked_opponent_info.get("name", "Rival")), opp_plat],
+			"subtitle": "Ranked Duel • %d-%d" % [ranked_round_wins, ranked_opp_wins],
+			"is_boss": false,
+			"reward_gold": 10,
+		})
+	else:
+		round_changed.emit(round_num, GameData.get_wave(round_num))
 	shop_updated.emit(shop_slots, shop_locked)
 	board_updated.emit(board)
 	bench_updated.emit(bench)

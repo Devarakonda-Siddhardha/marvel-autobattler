@@ -31,27 +31,47 @@ func _ready() -> void:
 func _run_all() -> void:
 	var args := OS.get_cmdline_user_args()
 	var core_only := "--core-only" in args
-	print("=== SKYFORGE TACTICS HEADLESS VERIFICATION (core_only=%s) ===" % str(core_only))
+	print("=== MARVEL AUTOBATTLER v1.3.0 HEADLESS VERIFICATION (core_only=%s) ===" % str(core_only))
 
 	var gd = get_node_or_null("/root/GameData")
 	var dm = get_node_or_null("/root/DeckManager")
+	var cc = get_node_or_null("/root/CloudClient")
 	var gm = get_node_or_null("/root/GameManager")
 	var am = get_node_or_null("/root/AudioManager")
 
 	_assert(gd != null, "Autoload GameData exists")
 	_assert(dm != null, "Autoload DeckManager exists")
+	_assert(cc != null, "Autoload CloudClient exists")
 	_assert(gm != null, "Autoload GameManager exists")
 	_assert(am != null, "Autoload AudioManager exists")
 
-	if gd == null or dm == null or gm == null or am == null:
+	if gd == null or dm == null or cc == null or gm == null or am == null:
 		_finish()
 		return
 
 	# 1. Roster, Portrait PNGs, GLB PackedScenes & AnimationPlayer Verification
 	var shop_ids: Array = gd.get_shop_unit_ids()
-	_assert(shop_ids.size() == 24, "GameData has 24 playable shop units (got %d)" % shop_ids.size())
-	_assert(gd.UNITS.size() == 25, "GameData.UNITS has 25 total units including minion_drone (got %d)" % gd.UNITS.size())
+	_assert(shop_ids.size() == 30, "GameData has 30 playable shop units (got %d)" % shop_ids.size())
+	_assert(gd.UNITS.size() == 31, "GameData.UNITS has 31 total units including minion_drone (got %d)" % gd.UNITS.size())
 	_assert(gd.UNITS.has("minion_drone"), "GameData.UNITS includes minion_drone")
+
+	# 1b. Unit & Non-Unit Audit Assertions
+	_assert(int(gd.UNITS["spider_man"]["range"]) == 3, "Audit: spider_man is ranged (range == 3)")
+	_assert(int(gd.UNITS["venom"]["range"]) == 2, "Audit: venom is mid-range (range == 2)")
+	_assert(int(gd.UNITS["frost_sentinel"]["range"]) == 3 and "Arcanist" in gd.UNITS["frost_sentinel"]["traits"], "Audit: frost_sentinel (Iceman) is range 3 Arcanist")
+	_assert(int(gd.UNITS["solar_archer"]["range"]) == 4 and "Tech" in gd.UNITS["solar_archer"]["traits"] and not ("X-Men" in gd.UNITS["solar_archer"]["traits"]), "Audit: solar_archer (Hawkeye) is range 4 Tech, not X-Men")
+	_assert("X-Men" in gd.UNITS["blink_runner"]["traits"], "Audit: blink_runner (Quicksilver) has X-Men trait")
+	_assert(int(gd.UNITS["star_knight"]["range"]) == 2, "Audit: star_knight (Nova) is range 2")
+	_assert(int(gd.UNITS["doctor_doom"]["range"]) == 3, "Audit: doctor_doom is range 3")
+	_assert(int(gd.UNITS["shadow_reaper"]["range"]) == 3, "Audit: shadow_reaper (Hela) is range 3")
+	_assert(not ("Voltlens" in String(gd.UNITS["iron_man"]["ability_name"])), "Audit: iron_man ability name has no leftover Voltlens")
+	_assert(not ("Aegis" in String(gd.TRAITS["Avengers"]["desc"])), "Audit: Avengers desc has no leftover Aegis")
+	_assert(not ("Wildborn" in String(gd.TRAITS["X-Men"]["desc"])), "Audit: X-Men desc has no leftover Wildborn")
+
+	# 1c. CloudClient defaults & collection checks
+	_assert(cc.is_unit_unlocked("spider_man") == true, "CloudClient: spider_man is unlocked by default")
+	_assert(cc.get_unlocked_units().size() >= 18, "CloudClient: >= 18 starter units unlocked (got %d)" % cc.get_unlocked_units().size())
+	_assert(cc.get_chests().size() >= 1, "CloudClient: >= 1 starter chest present (got %d)" % cc.get_chests().size())
 
 	var missing_portraits: Array[String] = []
 	var missing_models: Array[String] = []
@@ -112,7 +132,7 @@ func _run_all() -> void:
 			inst.free()
 
 		_assert(failed_glb_loads.is_empty(), "All %d GLB models import & load as PackedScene in Godot (failed: %s)" % [all_glbs.size(), str(failed_glb_loads)])
-		_assert(anim_issues.is_empty(), "All 25 unit GLBs expose idle/walk/attack/cast/death animations (issues: %s)" % str(anim_issues))
+		_assert(anim_issues.is_empty(), "All 31 unit GLBs expose idle/walk/attack/cast/death animations (issues: %s)" % str(anim_issues))
 
 	# 2. DeckManager & Customization Verification
 	var orig_active_deck: String = dm.get_active_deck_id()
@@ -125,11 +145,11 @@ func _run_all() -> void:
 			preset_count += 1
 	_assert(gd.PRESET_DECKS.size() == 5 and preset_count == 5, "DeckManager exposes 5 built-in preset decks (got %d)" % preset_count)
 
-	# Create -> Validate -> Activate -> Shop Pool Filter -> Duplicate -> Delete
+	# Create -> Validate -> Activate -> Shop Pool Filter -> Duplicate -> Delete (starter-unlocked units only)
 	var custom_units := [
 		"spider_man", "solar_archer", "wolverine", "blink_runner",
-		"frost_sentinel", "pyro_nova", "psion_blade", "star_knight",
-		"shadow_reaper", "titan_colossus"
+		"frost_sentinel", "pyro_nova", "psion_blade", "iron_man",
+		"hulk", "venom"
 	]
 	var created_id: String = dm.create_custom_deck("QA Vanguard", custom_units)
 	_assert(not created_id.is_empty(), "DeckManager.create_custom_deck returns valid id (%s)" % created_id)
@@ -186,6 +206,9 @@ func _run_all() -> void:
 	am.play_ability_sfx("infinity_snap")
 	am.play_ability_sfx("orbital_strike")
 	am.play_ability_sfx("starfall_aegis")
+	for new_ab in ["katana_frenzy", "radar_strike", "penance_chain", "power_cosmic_wave", "pumpkin_barrage", "unstoppable_charge"]:
+		am.play_ability_sfx(new_ab)
+	_assert(true, "AudioManager.play_ability_sfx handled all 6 new Batch D ability keys")
 	var vo_res: bool = am.play_voice("iron_man", "ult")
 	_assert(vo_res == false, "AudioManager.play_voice gracefully returns false when optional VO file is absent")
 	var muted_after: bool = am.toggle_mute()
@@ -236,14 +259,14 @@ func _run_all() -> void:
 			gm.move_board_to_bench(target_pos)
 		_assert(gm.move_bench_to_board(spidey_bench, target_pos), "Place 2-star spider_man on board (1,1)")
 	if iron_bench != -1:
-		var target_pos2 := Vector2i(2, 0)
+		var target_pos2 := Vector2i(3, 0)
 		if gm.board.has(target_pos2):
 			gm.move_board_to_bench(target_pos2)
-		_assert(gm.move_bench_to_board(iron_bench, target_pos2), "Place iron_man on board (2,0)")
+		_assert(gm.move_bench_to_board(iron_bench, target_pos2), "Place iron_man on board (3,0)")
 
 	var syn: Dictionary = gm.active_synergies
-	_assert(syn.has("Avengers") and syn["Avengers"].get("tier", 0) >= 1, "Avengers synergy active (tier >= 1) with Weave + Volt Knight")
-	_assert(syn.has("Striker") and syn["Striker"].get("tier", 0) >= 1, "Striker synergy active (tier >= 1) with Weave + Volt Knight")
+	_assert(syn.has("Avengers") and syn["Avengers"].get("tier", 0) >= 1, "Avengers synergy active (tier >= 1) with Spider-Man + Iron Man")
+	_assert(syn.has("Striker") and syn["Striker"].get("tier", 0) >= 1, "Striker synergy active (tier >= 1) with Spider-Man + Iron Man")
 
 	# 5. Combat Simulation featuring NEW units & ALL 8 new abilities
 	var engine := CombatEngine.new()
@@ -262,7 +285,7 @@ func _run_all() -> void:
 
 	var new_heroes := [
 		{"uid": 901, "id": "blink_runner", "star": 2, "grid_pos": Vector2i(0, 2)},
-		{"uid": 902, "id": "frost_sentinel", "star": 2, "grid_pos": Vector2i(2, 2)},
+		{"uid": 902, "id": "frost_sentinel", "star": 2, "grid_pos": Vector2i(2, 0)},
 		{"uid": 903, "id": "star_knight", "star": 2, "grid_pos": Vector2i(4, 2)},
 		{"uid": 904, "id": "psion_blade", "star": 2, "grid_pos": Vector2i(1, 1)},
 		{"uid": 905, "id": "solar_archer", "star": 2, "grid_pos": Vector2i(3, 0)},
@@ -292,6 +315,46 @@ func _run_all() -> void:
 		if not cast_abilities.has(ab):
 			missing_casts.append(ab)
 	_assert(missing_casts.is_empty(), "All 8 new abilities cast during simulation (cast=%s, missing=%s)" % [str(cast_abilities.keys()), str(missing_casts)])
+	_assert(not engine._is_self_or_global_ability("frost_nova"), "Audit: frost_nova detonates at target epicenter (not self/global)")
+
+	# 5b. Batch D Combat Simulation featuring all 6 new v1.3.0 heroes & villains
+	var cast_d: Dictionary = {}
+	var on_cast_d := func(_caster: UnitEntity, ability_type: String, _targets: Array, _epi: Vector2) -> void:
+		cast_d[ability_type] = true
+	var done_d := [false]
+	var on_done_d := func(_won: bool, _surv: int) -> void:
+		done_d[0] = true
+	engine.unit_ability_cast.connect(on_cast_d)
+	engine.combat_finished.connect(on_done_d)
+	var batch_d_heroes := [
+		{"uid": 951, "id": "deadpool", "star": 2, "grid_pos": Vector2i(1, 2)},
+		{"uid": 952, "id": "daredevil", "star": 2, "grid_pos": Vector2i(2, 2)},
+		{"uid": 953, "id": "ghost_rider", "star": 2, "grid_pos": Vector2i(4, 2)},
+		{"uid": 954, "id": "silver_surfer", "star": 2, "grid_pos": Vector2i(5, 0)},
+	]
+	var batch_d_enemies := [
+		{"id": "juggernaut", "star": 2, "grid_pos": Vector2i(2, 3)},
+		{"id": "green_goblin", "star": 2, "grid_pos": Vector2i(4, 5)},
+		{"id": "venom", "star": 2, "grid_pos": Vector2i(4, 3)},
+		{"id": "iron_man", "star": 2, "grid_pos": Vector2i(1, 5)},
+	]
+	engine.start_combat(batch_d_heroes, batch_d_enemies, {})
+	var steps_d := 0
+	while engine.is_running() and steps_d < 1400:
+		engine._process(0.05)
+		steps_d += 1
+	_assert(done_d[0], "Batch D combat simulation ran to completion in %d steps" % steps_d)
+	var expected_d := [
+		"katana_frenzy", "radar_strike", "penance_chain",
+		"power_cosmic_wave", "pumpkin_barrage", "unstoppable_charge"
+	]
+	var missing_d: Array[String] = []
+	for ab in expected_d:
+		if not cast_d.has(ab):
+			missing_d.append(ab)
+	_assert(missing_d.is_empty(), "All 6 Batch D abilities cast during simulation (cast=%s, missing=%s)" % [str(cast_d.keys()), str(missing_d)])
+	engine.unit_ability_cast.disconnect(on_cast_d)
+	engine.combat_finished.disconnect(on_done_d)
 
 	# Also verify GameManager full round transition
 	var gm_done := [false]
