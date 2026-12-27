@@ -1,0 +1,201 @@
+# Hero: psion_blade | Archetype: small_fast | Bob 1.3.1
+clips(idle_loop=1.3, walk_loop=0.68, attack=0.72, cast=1.0, death=1.1, once=["attack", "cast", "death"])
+rig = skeleton("biped", 1.6800, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.5400),
+  spine=(0.0000, -0.0200, 0.7000),
+  chest=(0.0000, -0.0300, 0.9000),
+  neck=(0.0000, -0.0200, 1.1500),
+  head=(0.0000, -0.0200, 1.2400),
+  shoulder_l=(0.0700, -0.0200, 1.0800),
+  arm_l=(0.2300, -0.0200, 1.0700),
+  forearm_l=(0.4000, -0.0600, 0.8500),
+  hand_l=(0.5200, -0.1200, 0.6800),
+  fingers_l=(0.5800, -0.1600, 0.6200),
+  thigh_l=(0.1100, 0.0000, 0.5200),
+  shin_l=(0.1200, -0.0300, 0.2800),
+  foot_l=(0.1200, 0.0100, 0.0700),
+  toes_l=(0.1200, -0.1400, 0.0300),
+  add=[("pony_1",(0.0000,0.1600,1.6200),(0.0000,0.3400,1.5600),"head"), ("pony_2",0,(0.0000,0.5000,1.2400),"pony_1"), ("sash_1",(0.1400,0.1000,0.6000),(0.3200,0.2400,0.4400),"hips"), ("sash_2",0,(0.4400,0.4000,0.2200),"sash_1")]
+)
+
+_w_idle = sin(2*pi*t/1.3)
+_w_walk = sin(2*pi*t/0.68)
+_c_walk = cos(2*pi*t/0.68)
+_atk_p = keys(t, [(0, 0), (0.180, -1), (0.396, 1.35, "spring"), (0.720, 0)])
+_cast_p = keys(t, [(0, 0), (0.350, 1), (0.700, -0.9, "spring"), (1.000, 0)])
+_dead_p = keys(t, [(0, 0), (0.605, 1, "in"), (1.100, 1)])
+
+p = (
+  pose(rig,
+    hips=(12 + 3*_w_idle, 0, 0),
+    chest=(8 + 2*_w_idle, 0, 4*_w_idle),
+    head=(-12 - 2*_w_idle, 0, -4*_w_idle),
+    arm_l=(32 + 6*_w_idle, 14, 0),
+    forearm_l=(48 + 5*_w_idle, 0, 0),
+    arm_r=(24 - 6*_w_idle, -14, 0),
+    forearm_r=(52 - 5*_w_idle, 0, 0),
+    thigh_l=(-22 - 4*_w_idle, 0, 0),
+    shin_l=(32 + 6*_w_idle, 0, 0),
+    thigh_r=(-14 - 4*_w_idle, 0, 0),
+    shin_r=(24 + 6*_w_idle, 0, 0),
+    move=(0, 0, -0.0450 + 0.0280*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(22, 0, 8*_w_walk),
+    chest=(10, 0, -10*_w_walk),
+    head=(-18, 0, 0),
+    arm_l=(42*_w_walk, 12, 0),
+    forearm_l=(55, 0, 0),
+    arm_r=(-42*_w_walk, -12, 0),
+    forearm_r=(55, 0, 0),
+    thigh_l=(-45*_w_walk - 12, 0, 0),
+    shin_l=(35 + 25*max(0, _c_walk), 0, 0),
+    thigh_r=(45*_w_walk - 12, 0, 0),
+    shin_r=(35 + 25*max(0, -_c_walk), 0, 0),
+    move=(0, 0, -0.0400 + 0.0450*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(18 + 14*_atk_p, 0, -24*_atk_p),
+    chest=(12*_atk_p, 0, -28*_atk_p),
+    head=(-12, 0, 20*_atk_p),
+    arm_r=(65*_atk_p + 18, -18, 0),
+    forearm_r=(35 - 25*_atk_p, 0, 0),
+    arm_l=(-30*_atk_p + 20, 18, 0),
+    forearm_l=(55, 0, 0),
+    move=(0, -0.1800*max(0, _atk_p), -0.0300)
+  ) if clip == "attack" else (
+  pose(rig,
+    hips=(10 - 18*_cast_p, 0, 0),
+    chest=(-12*_cast_p, 0, 0),
+    arm_l=(75*_cast_p + 20, -28*_cast_p, 0),
+    arm_r=(75*_cast_p + 20, 28*_cast_p, 0),
+    forearm_l=(30, 0, 0),
+    forearm_r=(30, 0, 0),
+    move=(0, 0, 0.1400*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(88*_dead_p, 0, 14*_dead_p),
+    arm_l=(40*_dead_p, 25*_dead_p, 0),
+    arm_r=(30*_dead_p, -25*_dead_p, 0),
+    move=(0, 0.2200*_dead_p, -0.4600*_dead_p)
+  )))))
+p = jiggle(p, ["pony_1", "sash_1"], stiffness=2.4, damping=0.30, bend=28)
+
+
+# --- ARCHETYPE: SMALL_FAST (compact agile dasher, oversized gauntlets & boots) ---
+_torso = join(
+  loft([
+    (0.5200, [(0.1400,0.0800), (0,0.1100), (-0.1400,0.0800), (-0.1400,-0.0900), (0,-0.1200), (0.1400,-0.0900)]),
+    (0.7800, [(0.1300,0.0700), (0,0.1000), (-0.1300,0.0700), (-0.1300,-0.1000), (0,-0.1300), (0.1300,-0.1000)]),
+    (1.0800, [(0.2100,0.0900), (0,0.1200), (-0.2100,0.0900), (-0.2100,-0.1200), (0,-0.1500), (0.2100,-0.1200)]),
+    (1.1900, [(0.0900,0.0500), (0,0.0700), (-0.0900,0.0500), (-0.0900,-0.0700), (0,-0.0800), (0.0900,-0.0700)])
+  ], segs=20),
+  tube([(0.1100, 0, 0.5200), (0.1200, -0.0300, 0.2800)], [0.0880, 0.0700], segs=14) | mirror(x),
+  tube([(0.2300, -0.0200, 1.0700), (0.4000, -0.0600, 0.8500)], [0.0680, 0.0580], segs=14) | mirror(x)
+) | remesh(0.0260)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.2000, 0.1700, 0.5600), metallic=0.080, roughness=0.620)
+
+# Oversized speedster gauntlets & chunky boots
+_gaunt_l = join(
+  tube([(0.3900, -0.0600, 0.8600), (0.5200, -0.1200, 0.6800)], [0.0706, 0.0960], segs=16),
+  icosphere(0.1127, 2, at=(0.5500, -0.1400, 0.6400))
+)
+_boot_l = join(
+  tube([(0.1200, -0.0300, 0.3000), (0.1200, 0.0100, 0.0700)], [0.0804, 0.0862], segs=16),
+  box(0.1519, 0.2646, 0.1127, at=(0.1200, -0.0700, 0.0568)) | bevel(all, 0.0343, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0240) | bind(p) | smooth(45) | mat("sec_mat", color=(0.4800, 0.2200, 0.7400), metallic=0.080, roughness=0.620)
+
+# Sleek belt + swept shoulder fins
+_belt = box(0.3200, 0.2500, 0.0800, at=(0, -0.0100, 0.6200)) | bevel(all, 0.0250)
+_pad_l = box(0.1148, 0.1312, 0.0820, at=(0.2500, -0.0100, 1.1200), rot=(0, -18, 0)) | bevel(all, 0.0262)
+body_accent = join(_belt, _pad_l, _pad_l | mirror(x)) | bind(p) | smooth(40) | mat("acc_mat", color=(0.8800, 0.1400, 0.4400), metallic=0.120, roughness=0.570)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0903, 0.3900, at=(0, -0.0120, 1.2650), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2150, 0.2050, 0.2350) | move(0, -0.0200, 1.4400)
+_head_jaw = box(0.2838, 0.2501, 0.2162, at=(0, -0.0569, 1.3413)) | bevel(all, 0.0602, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.9000, 0.7200, 0.6200), metallic=0.080, roughness=0.620)
+_eye_l = box(0.0645, 0.0328, 0.0352, at=(0.0780, -0.2150, 1.4500), rot=(0, 0, -8)) | bevel(all, 0.0086)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(1.0000, 0.1600, 0.8600))
+
+
+# --- HERO SIGNATURE DETAILS ---
+# Sleek ninja hair cap + raised swept bangs (unobstructed glowing magenta eyes!) + DRAMATIC HIGH PONYTAIL (jiggling!)
+_pb_hair_cap = join(
+  icosphere(0.226, 3) | scale(1.04, 1.06, 0.82) | move(0, 0.02, 1.54),
+  tube([(-0.16, -0.15, 1.57), (-0.04, -0.21, 1.60), (0.14, -0.17, 1.56)], [0.048, 0.054, 0.046], segs=10),
+  tube([(-0.19, -0.10, 1.52), (-0.21, -0.12, 1.38)], [0.046, 0.026], segs=8),
+  tube([( 0.19, -0.10, 1.52), ( 0.21, -0.12, 1.38)], [0.046, 0.026], segs=8)
+) | remesh(0.024)
+pb_hair_cap = _pb_hair_cap | bind(p, "head") | smooth(45) | mat("pb_hair", color=(0.3400, 0.1400, 0.5600), metallic=0.050, roughness=0.680)
+
+pb_pony_tie = torus(0.080, 0.026, segs=16) | rot(60, 0, 0) | move(0, 0.14, 1.65) | bind(p, "head") | smooth(35) | mat("pb_sash", color=(0.8800, 0.1400, 0.4400), metallic=0.050, roughness=0.680)
+
+_pb_ponytail = tube([
+  (0.00, 0.14, 1.65),
+  (0.00, 0.28, 1.76),
+  (0.00, 0.43, 1.58),
+  (0.00, 0.49, 1.36),
+  (0.00, 0.55, 1.14)
+], [0.072, 0.095, 0.088, 0.068, 0.024], segs=14)
+pb_ponytail = _pb_ponytail | bind(p, ["head", "pony_1", "pony_2"]) | smooth(45) | mat("pb_hair", color=(0.3400, 0.1400, 0.5600), metallic=0.050, roughness=0.680)
+
+# Sleek draped magenta-crimson ninja neck scarf + long trailing scarf ribbon
+_pb_scarf = join(
+  torus(0.160, 0.042, segs=20) | scale(1.12, 1.02, 0.62) | move(0, -0.02, 1.16),
+  tube([(-0.14, 0.08, 1.15), (-0.30, 0.22, 1.12), (-0.46, 0.36, 1.00), (-0.56, 0.48, 0.86)], [0.056, 0.054, 0.046, 0.018], segs=10)
+)
+pb_scarf = _pb_scarf | bind(p, "chest") | smooth(45) | mat("pb_sash", color=(0.8800, 0.1400, 0.4400), metallic=0.050, roughness=0.680)
+
+# Flowing magenta-crimson ninja waist sash tails (jiggling!)
+_pb_sash_tails = join(
+  tube([(0.12, 0.08, 0.62), (0.28, 0.20, 0.50), (0.40, 0.36, 0.32), (0.46, 0.46, 0.18)], [0.058, 0.056, 0.048, 0.022], segs=10),
+  tube([(0.14, 0.04, 0.60), (0.24, 0.14, 0.42), (0.32, 0.26, 0.22)], [0.050, 0.046, 0.020], segs=10)
+)
+pb_sash_tails = _pb_sash_tails | bind(p, ["hips", "sash_1", "sash_2"]) | smooth(45) | mat("pb_sash", color=(0.8800, 0.1400, 0.4400), metallic=0.050, roughness=0.680)
+
+# HUGE GLOWING NEON-MAGENTA PSYCHIC KATANA in right hand (hand_r)!
+# Pitched back (-68 deg X) in bind pose so after small_fast's +76 deg forearm bend it sweeps DRAMATICALLY UP & OUT!
+_katana_hilt = join(
+  cyl(0.032, 0.28, segs=12, at=(0, 0, -0.10)),
+  cyl(0.088, 0.032, segs=16, at=(0, 0, 0.05))
+)
+_katana_blade = tube([
+  (0.00,  0.00, 0.06),
+  (0.00, -0.02, 0.36),
+  (0.00, -0.06, 0.68),
+  (0.00, -0.12, 0.96),
+  (0.00, -0.20, 1.18)
+], [0.048, 0.046, 0.042, 0.034, 0.008], segs=8) | scale(0.42, 1.38, 1.0)
+_katana_edge = tube([
+  (0.00, -0.03, 0.08),
+  (0.00, -0.06, 0.38),
+  (0.00, -0.10, 0.70),
+  (0.00, -0.16, 0.98),
+  (0.00, -0.22, 1.18)
+], [0.024, 0.024, 0.022, 0.018, 0.006], segs=8) | scale(0.35, 1.0, 1.0)
+
+pb_katana_hilt = _katana_hilt | rot(-68, -26, 0) | move(-0.56, -0.14, 0.64) | bind(p, "hand_r") | smooth(35) | mat("pb_indigo", color=(0.2000, 0.1700, 0.5600), metallic=0.100, roughness=0.580)
+pb_katana_blade = _katana_blade | rot(-68, -26, 0) | move(-0.56, -0.14, 0.64) | bind(p, "hand_r") | mat("neon", color=(1.0000, 0.1600, 0.8600))
+pb_katana_core = _katana_edge | rot(-68, -26, 0) | move(-0.56, -0.14, 0.64) | bind(p, "hand_r") | mat("neon", color=(1.0000, 0.7000, 0.9800))
+
+# GLOWING NEON-MAGENTA PSIONIC HAND BLADE projecting forward-outward from left hand (hand_l)!
+_psi_dagger = extrude2d([
+  ( 0.00,  0.00),
+  ( 0.092, 0.16),
+  ( 0.070, 0.38),
+  ( 0.00,  0.72),
+  (-0.070, 0.38),
+  (-0.092, 0.16)
+], -0.024, 0.024)
+_psi_dagger_core = extrude2d([
+  ( 0.00,  0.04),
+  ( 0.042, 0.18),
+  ( 0.00,  0.64),
+  (-0.042, 0.18)
+], -0.032, 0.032)
+_psi_wrist_aura = torus(0.118, 0.024, segs=18) | rot(90, 0, 0)
+pb_hand_blade = _psi_dagger | rot(26, 18, -24) | move(0.56, -0.18, 0.64) | bind(p, "hand_l") | mat("neon", color=(1.0000, 0.1600, 0.8600))
+pb_hand_blade_core = join(_psi_dagger_core, _psi_wrist_aura) | rot(26, 18, -24) | move(0.56, -0.17, 0.64) | bind(p, "hand_l") | mat("neon", color=(1.0000, 0.7000, 0.9800))

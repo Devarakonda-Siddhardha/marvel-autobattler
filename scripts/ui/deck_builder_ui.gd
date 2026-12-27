@@ -78,6 +78,25 @@ var _sound_btn: Button
 var _haptics_btn: Button
 var _emblem_preview: TextureRect
 var _commander_saved_label: Label
+var _title_font: Font = null
+
+
+func _get_title_font() -> Font:
+	if _title_font != null:
+		return _title_font
+	if ResourceLoader.exists("res://assets/fonts/title_bold.ttf"):
+		var fv := FontVariation.new()
+		fv.base_font = load("res://assets/fonts/title_bold.ttf") as Font
+		if ResourceLoader.exists("res://assets/fonts/ui_body.ttf"):
+			fv.fallbacks = [load("res://assets/fonts/ui_body.ttf") as Font]
+		_title_font = fv
+	return _title_font
+
+
+func _apply_title_font(ctrl: Control) -> void:
+	var tf := _get_title_font()
+	if tf != null:
+		ctrl.add_theme_font_override("font", tf)
 
 
 func _ready() -> void:
@@ -149,8 +168,8 @@ func _make_style(bg: Color, border: Color, border_w: int = 2, radius: int = 10, 
 	return sb
 
 
-func _style_btn(btn: Button, bg: Color, border: Color, font_size: int = 13, border_w: int = 2, radius: int = 8, pad_h: int = 10, pad_v: int = 5) -> void:
-	btn.add_theme_font_size_override("font_size", font_size)
+func _style_btn(btn: Button, bg: Color, border: Color, font_size: int = 16, border_w: int = 2, radius: int = 8, pad_h: int = 10, pad_v: int = 5) -> void:
+	btn.add_theme_font_size_override("font_size", maxi(16, font_size))
 	btn.add_theme_color_override("font_color", Color.WHITE)
 	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.add_theme_color_override("font_pressed_color", Color(1.0, 0.96, 0.82))
@@ -274,7 +293,8 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "DECKS & CUSTOMIZE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 21)
+	_apply_title_font(title)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", GOLD)
 	title.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08))
 	title.add_theme_constant_override("outline_size", 4)
@@ -282,8 +302,9 @@ func _build_ui() -> void:
 
 	var close_btn := Button.new()
 	close_btn.text = "CLOSE ✕"
-	close_btn.custom_minimum_size = Vector2(104, 36)
-	_style_btn(close_btn, Color(0.68, 0.14, 0.18), Color(1.0, 0.48, 0.42), 14, 2, 8, 12, 4)
+	close_btn.custom_minimum_size = Vector2(124, 42)
+	_apply_title_font(close_btn)
+	_style_btn(close_btn, Color(0.68, 0.14, 0.18), Color(1.0, 0.48, 0.42), 16, 2, 8, 12, 4)
 	close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		close()
@@ -298,7 +319,8 @@ func _build_ui() -> void:
 	_tab_decks_btn = Button.new()
 	_tab_decks_btn.text = "HERO DECKS"
 	_tab_decks_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_decks_btn.custom_minimum_size = Vector2(0, 36)
+	_tab_decks_btn.custom_minimum_size = Vector2(0, 42)
+	_apply_title_font(_tab_decks_btn)
 	_tab_decks_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_show_tab(0)
@@ -308,7 +330,8 @@ func _build_ui() -> void:
 	_tab_style_btn = Button.new()
 	_tab_style_btn.text = "ARENA & STYLE"
 	_tab_style_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_style_btn.custom_minimum_size = Vector2(0, 36)
+	_tab_style_btn.custom_minimum_size = Vector2(0, 42)
+	_apply_title_font(_tab_style_btn)
 	_tab_style_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_show_tab(1)
@@ -332,7 +355,7 @@ func _build_decks_tab(parent: Control) -> void:
 	pills_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	pills_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	pills_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pills_scroll.custom_minimum_size = Vector2(0, 38)
+	pills_scroll.custom_minimum_size = Vector2(0, 44)
 	_decks_tab.add_child(pills_scroll)
 
 	_deck_pills_row = HBoxContainer.new()
@@ -340,24 +363,26 @@ func _build_decks_tab(parent: Control) -> void:
 	_deck_pills_row.add_theme_constant_override("separation", 6)
 	pills_scroll.add_child(_deck_pills_row)
 
-	# 2. Inline rename + CRUD + USE THIS DECK row
-	var ctrl_row := HBoxContainer.new()
-	ctrl_row.add_theme_constant_override("separation", 6)
+	# 2. Inline rename + CRUD + USE THIS DECK row (wraps cleanly on Portrait!)
+	var ctrl_row := HFlowContainer.new()
+	ctrl_row.add_theme_constant_override("h_separation", 6)
+	ctrl_row.add_theme_constant_override("v_separation", 6)
 	_decks_tab.add_child(ctrl_row)
 
 	_deck_preset_tag = Label.new()
 	_deck_preset_tag.text = "PRESET"
-	_deck_preset_tag.add_theme_font_size_override("font_size", 11)
+	_apply_title_font(_deck_preset_tag)
+	_deck_preset_tag.add_theme_font_size_override("font_size", 16)
 	_deck_preset_tag.add_theme_color_override("font_color", CYAN)
 	_deck_preset_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ctrl_row.add_child(_deck_preset_tag)
 
 	_deck_name_edit = LineEdit.new()
 	_deck_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deck_name_edit.custom_minimum_size = Vector2(120, 34)
+	_deck_name_edit.custom_minimum_size = Vector2(180, 40)
 	_deck_name_edit.max_length = 28
 	_deck_name_edit.placeholder_text = "Deck Name"
-	_deck_name_edit.add_theme_font_size_override("font_size", 14)
+	_deck_name_edit.add_theme_font_size_override("font_size", 16)
 	_deck_name_edit.add_theme_color_override("font_color", Color.WHITE)
 	_deck_name_edit.add_theme_color_override("font_uneditable_color", Color(0.88, 0.92, 1.0))
 	_deck_name_edit.add_theme_stylebox_override("normal", _make_style(Color(0.06, 0.09, 0.16), Color(0.35, 0.56, 0.85), 1, 7, 8, 4))
@@ -369,29 +394,30 @@ func _build_decks_tab(parent: Control) -> void:
 
 	_new_deck_btn = Button.new()
 	_new_deck_btn.text = "+ NEW"
-	_new_deck_btn.custom_minimum_size = Vector2(64, 34)
-	_style_btn(_new_deck_btn, Color(0.11, 0.28, 0.42), CYAN, 12, 2, 7, 8, 4)
+	_new_deck_btn.custom_minimum_size = Vector2(80, 40)
+	_style_btn(_new_deck_btn, Color(0.11, 0.28, 0.42), CYAN, 16, 2, 7, 10, 4)
 	_new_deck_btn.pressed.connect(_on_new_deck_pressed)
 	ctrl_row.add_child(_new_deck_btn)
 
 	_clone_deck_btn = Button.new()
 	_clone_deck_btn.text = "CLONE"
-	_clone_deck_btn.custom_minimum_size = Vector2(64, 34)
-	_style_btn(_clone_deck_btn, Color(0.16, 0.2, 0.34), Color(0.55, 0.72, 1.0), 12, 2, 7, 8, 4)
+	_clone_deck_btn.custom_minimum_size = Vector2(82, 40)
+	_style_btn(_clone_deck_btn, Color(0.16, 0.2, 0.34), Color(0.55, 0.72, 1.0), 16, 2, 7, 10, 4)
 	_clone_deck_btn.pressed.connect(_on_clone_deck_pressed)
 	ctrl_row.add_child(_clone_deck_btn)
 
 	_delete_deck_btn = Button.new()
 	_delete_deck_btn.text = "DELETE"
-	_delete_deck_btn.custom_minimum_size = Vector2(68, 34)
-	_style_btn(_delete_deck_btn, Color(0.45, 0.12, 0.16), Color(1.0, 0.42, 0.42), 12, 2, 7, 8, 4)
+	_delete_deck_btn.custom_minimum_size = Vector2(88, 40)
+	_style_btn(_delete_deck_btn, Color(0.45, 0.12, 0.16), Color(1.0, 0.42, 0.42), 16, 2, 7, 10, 4)
 	_delete_deck_btn.pressed.connect(_on_delete_deck_pressed)
 	ctrl_row.add_child(_delete_deck_btn)
 
 	_use_deck_btn = Button.new()
 	_use_deck_btn.text = "USE THIS DECK"
-	_use_deck_btn.custom_minimum_size = Vector2(126, 34)
-	_style_btn(_use_deck_btn, Color(0.12, 0.46, 0.24), GREEN, 12, 2, 7, 10, 4)
+	_use_deck_btn.custom_minimum_size = Vector2(158, 40)
+	_apply_title_font(_use_deck_btn)
+	_style_btn(_use_deck_btn, Color(0.12, 0.46, 0.24), GREEN, 16, 2, 7, 12, 4)
 	_use_deck_btn.pressed.connect(_on_use_deck_pressed)
 	ctrl_row.add_child(_use_deck_btn)
 
@@ -411,14 +437,15 @@ func _build_decks_tab(parent: Control) -> void:
 	_validation_label = Label.new()
 	_validation_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_validation_label.clip_text = true
-	_validation_label.add_theme_font_size_override("font_size", 12)
+	_validation_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_validation_label.add_theme_font_size_override("font_size", 16)
 	_validation_label.add_theme_color_override("font_color", GREEN)
 	top_sum.add_child(_validation_label)
 
 	var curve_scroll := ScrollContainer.new()
 	curve_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	curve_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	curve_scroll.custom_minimum_size = Vector2(276, 22)
+	curve_scroll.custom_minimum_size = Vector2(280, 32)
 	top_sum.add_child(curve_scroll)
 
 	_cost_curve_row = HBoxContainer.new()
@@ -430,7 +457,7 @@ func _build_decks_tab(parent: Control) -> void:
 	trait_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	trait_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	trait_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trait_scroll.custom_minimum_size = Vector2(0, 26)
+	trait_scroll.custom_minimum_size = Vector2(0, 34)
 	summary_vbox.add_child(trait_scroll)
 
 	_trait_summary_row = HBoxContainer.new()
@@ -442,7 +469,7 @@ func _build_decks_tab(parent: Control) -> void:
 	filter_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	filter_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	filter_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_scroll.custom_minimum_size = Vector2(0, 32)
+	filter_scroll.custom_minimum_size = Vector2(0, 42)
 	_decks_tab.add_child(filter_scroll)
 
 	var filter_row := HBoxContainer.new()
@@ -454,7 +481,7 @@ func _build_decks_tab(parent: Control) -> void:
 		var fid: String = String(fopt["id"])
 		var btn := Button.new()
 		btn.text = String(fopt["label"])
-		btn.custom_minimum_size = Vector2(56 if fid.begins_with("cost_") else 74, 30)
+		btn.custom_minimum_size = Vector2(62 if fid.begins_with("cost_") else 86, 36)
 		btn.pressed.connect(_on_filter_pressed.bind(fid))
 		filter_row.add_child(btn)
 		_filter_buttons[fid] = btn
@@ -468,7 +495,7 @@ func _build_decks_tab(parent: Control) -> void:
 	_decks_tab.add_child(_hero_grid_scroll)
 
 	_hero_grid = GridContainer.new()
-	_hero_grid.columns = 6
+	_hero_grid.columns = 5
 	_hero_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hero_grid.add_theme_constant_override("h_separation", 8)
 	_hero_grid.add_theme_constant_override("v_separation", 8)
@@ -515,7 +542,7 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 
 	var btn := Button.new()
 	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(0, 152)
+	btn.custom_minimum_size = Vector2(0, 184)
 	btn.clip_contents = true
 	btn.tooltip_text = "%s (%dg • %s)\n%s\n%s: %s" % [
 		u_name, cost, faction.to_upper(), trait_display,
@@ -535,7 +562,7 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	port_wrap.offset_left = 4
 	port_wrap.offset_right = -4
 	port_wrap.offset_top = 4
-	port_wrap.offset_bottom = 96
+	port_wrap.offset_bottom = 104
 	port_wrap.clip_contents = true
 	port_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(port_wrap)
@@ -557,6 +584,7 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	fallback_lbl.text = _initials(u_name)
 	fallback_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	fallback_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_apply_title_font(fallback_lbl)
 	fallback_lbl.add_theme_font_size_override("font_size", 28)
 	fallback_lbl.add_theme_color_override("font_color", _as_color(udata.get("color_accent"), Color.WHITE).lightened(0.25))
 	fallback_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.04, 0.08))
@@ -587,7 +615,8 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 
 	var cost_lbl := Label.new()
 	cost_lbl.text = "%dg" % cost
-	cost_lbl.add_theme_font_size_override("font_size", 11)
+	_apply_title_font(cost_lbl)
+	cost_lbl.add_theme_font_size_override("font_size", 16)
 	cost_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.8))
 	cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cost_badge.add_child(cost_lbl)
@@ -604,7 +633,8 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 
 	var status_lbl := Label.new()
 	status_lbl.text = "IN DECK ✓"
-	status_lbl.add_theme_font_size_override("font_size", 10)
+	_apply_title_font(status_lbl)
+	status_lbl.add_theme_font_size_override("font_size", 16)
 	status_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72))
 	status_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	status_badge.add_child(status_lbl)
@@ -614,7 +644,7 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	info.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	info.offset_left = 7
 	info.offset_right = -7
-	info.offset_top = -52
+	info.offset_top = -76
 	info.offset_bottom = -5
 	info.add_theme_constant_override("separation", 1)
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -629,7 +659,9 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	name_lbl.text = u_name
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.clip_text = true
-	name_lbl.add_theme_font_size_override("font_size", 12)
+	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_apply_title_font(name_lbl)
+	name_lbl.add_theme_font_size_override("font_size", 16)
 	name_lbl.add_theme_color_override("font_color", Color.WHITE)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_child(name_lbl)
@@ -637,7 +669,8 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	var fac_lbl := Label.new()
 	fac_lbl.text = "H" if faction == "hero" else "V"
 	fac_lbl.tooltip_text = faction.capitalize()
-	fac_lbl.add_theme_font_size_override("font_size", 10)
+	_apply_title_font(fac_lbl)
+	fac_lbl.add_theme_font_size_override("font_size", 16)
 	fac_lbl.add_theme_color_override("font_color", CYAN if faction == "hero" else Color(1.0, 0.48, 0.62))
 	fac_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	name_row.add_child(fac_lbl)
@@ -645,7 +678,8 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	var trait_lbl := Label.new()
 	trait_lbl.text = trait_display
 	trait_lbl.clip_text = true
-	trait_lbl.add_theme_font_size_override("font_size", 10)
+	trait_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	trait_lbl.add_theme_font_size_override("font_size", 16)
 	trait_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 1.0))
 	trait_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(trait_lbl)
@@ -653,7 +687,8 @@ func _create_unit_card(uid: String, udata: Dictionary) -> Dictionary:
 	var ab_lbl := Label.new()
 	ab_lbl.text = "Ult: %s" % String(udata.get("ability_name", ""))
 	ab_lbl.clip_text = true
-	ab_lbl.add_theme_font_size_override("font_size", 9)
+	ab_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	ab_lbl.add_theme_font_size_override("font_size", 16)
 	ab_lbl.add_theme_color_override("font_color", Color(0.95, 0.86, 0.6))
 	ab_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	info.add_child(ab_lbl)
@@ -759,10 +794,10 @@ func _build_style_tab(parent: Control) -> void:
 	name_group.add_child(name_col)
 
 	_commander_name_edit = LineEdit.new()
-	_commander_name_edit.custom_minimum_size = Vector2(180, 34)
+	_commander_name_edit.custom_minimum_size = Vector2(180, 40)
 	_commander_name_edit.max_length = 22
 	_commander_name_edit.placeholder_text = "Commander Name"
-	_commander_name_edit.add_theme_font_size_override("font_size", 14)
+	_commander_name_edit.add_theme_font_size_override("font_size", 16)
 	_commander_name_edit.add_theme_color_override("font_color", Color.WHITE)
 	_commander_name_edit.add_theme_stylebox_override("normal", _make_style(Color(0.06, 0.09, 0.16), Color(0.35, 0.56, 0.85), 1, 7, 10, 4))
 	_commander_name_edit.add_theme_stylebox_override("focus", _make_style(Color(0.08, 0.12, 0.22), GOLD, 2, 7, 10, 4))
@@ -772,7 +807,7 @@ func _build_style_tab(parent: Control) -> void:
 
 	_commander_saved_label = Label.new()
 	_commander_saved_label.text = "Changes save automatically"
-	_commander_saved_label.add_theme_font_size_override("font_size", 10)
+	_commander_saved_label.add_theme_font_size_override("font_size", 16)
 	_commander_saved_label.add_theme_color_override("font_color", Color(0.66, 0.78, 0.94))
 	name_col.add_child(_commander_saved_label)
 
@@ -808,7 +843,8 @@ func _build_style_tab(parent: Control) -> void:
 	var speed_lbl := Label.new()
 	speed_lbl.text = "DEFAULT SPEED:"
 	speed_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	speed_lbl.add_theme_font_size_override("font_size", 12)
+	_apply_title_font(speed_lbl)
+	speed_lbl.add_theme_font_size_override("font_size", 16)
 	speed_lbl.add_theme_color_override("font_color", Color(0.84, 0.92, 1.0))
 	speed_wrap.add_child(speed_lbl)
 
@@ -817,28 +853,28 @@ func _build_style_tab(parent: Control) -> void:
 		var val: float = float(sopt["value"])
 		var btn := Button.new()
 		btn.text = String(sopt["label"])
-		btn.custom_minimum_size = Vector2(54, 34)
+		btn.custom_minimum_size = Vector2(64, 40)
 		btn.pressed.connect(_on_speed_selected.bind(val))
 		speed_wrap.add_child(btn)
 		_speed_btn_refs[str(val)] = btn
 
 	_shake_btn = Button.new()
-	_shake_btn.custom_minimum_size = Vector2(148, 34)
+	_shake_btn.custom_minimum_size = Vector2(160, 40)
 	_shake_btn.pressed.connect(_on_toggle_shake)
 	pref_flow.add_child(_shake_btn)
 
 	_bubbles_btn = Button.new()
-	_bubbles_btn.custom_minimum_size = Vector2(168, 34)
+	_bubbles_btn.custom_minimum_size = Vector2(214, 40)
 	_bubbles_btn.pressed.connect(_on_toggle_bubbles)
 	pref_flow.add_child(_bubbles_btn)
 
 	_sound_btn = Button.new()
-	_sound_btn.custom_minimum_size = Vector2(126, 34)
+	_sound_btn.custom_minimum_size = Vector2(156, 40)
 	_sound_btn.pressed.connect(_on_toggle_sound)
 	pref_flow.add_child(_sound_btn)
 
 	_haptics_btn = Button.new()
-	_haptics_btn.custom_minimum_size = Vector2(138, 34)
+	_haptics_btn.custom_minimum_size = Vector2(174, 40)
 	_haptics_btn.pressed.connect(_on_toggle_haptics)
 	pref_flow.add_child(_haptics_btn)
 
@@ -848,7 +884,8 @@ func _make_section_header(title_text: String, sub_text: String) -> HBoxContainer
 	row.add_theme_constant_override("separation", 10)
 	var lbl := Label.new()
 	lbl.text = title_text
-	lbl.add_theme_font_size_override("font_size", 14)
+	_apply_title_font(lbl)
+	lbl.add_theme_font_size_override("font_size", 18)
 	lbl.add_theme_color_override("font_color", GOLD)
 	row.add_child(lbl)
 
@@ -856,8 +893,9 @@ func _make_section_header(title_text: String, sub_text: String) -> HBoxContainer
 	sub.text = sub_text
 	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sub.clip_text = true
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sub.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 11)
+	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(0.68, 0.8, 0.96))
 	row.add_child(sub)
 	return row
@@ -882,7 +920,7 @@ func _build_theme_cards() -> void:
 
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 108)
+		btn.custom_minimum_size = Vector2(0, 138)
 		btn.pressed.connect(_on_theme_selected.bind(tid))
 		_theme_grid.add_child(btn)
 
@@ -926,14 +964,17 @@ func _build_theme_cards() -> void:
 		n_lbl.text = String(tdata.get("name", tid))
 		n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		n_lbl.clip_text = true
-		n_lbl.add_theme_font_size_override("font_size", 13)
+		n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_apply_title_font(n_lbl)
+		n_lbl.add_theme_font_size_override("font_size", 16)
 		n_lbl.add_theme_color_override("font_color", Color.WHITE)
 		n_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_row.add_child(n_lbl)
 
 		var check_lbl := Label.new()
 		check_lbl.text = "✓"
-		check_lbl.add_theme_font_size_override("font_size", 14)
+		_apply_title_font(check_lbl)
+		check_lbl.add_theme_font_size_override("font_size", 16)
 		check_lbl.add_theme_color_override("font_color", GOLD)
 		check_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		name_row.add_child(check_lbl)
@@ -941,8 +982,9 @@ func _build_theme_cards() -> void:
 		var desc_lbl := Label.new()
 		desc_lbl.text = String(tdata.get("desc", ""))
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.clip_text = true
 		desc_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		desc_lbl.add_theme_font_size_override("font_size", 11)
+		desc_lbl.add_theme_font_size_override("font_size", 16)
 		desc_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.98))
 		desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(desc_lbl)
@@ -970,7 +1012,7 @@ func _build_aura_buttons() -> void:
 
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 56)
+		btn.custom_minimum_size = Vector2(0, 60)
 		btn.pressed.connect(_on_aura_selected.bind(sid))
 		_aura_grid.add_child(btn)
 
@@ -1007,8 +1049,9 @@ func _build_aura_buttons() -> void:
 		lbl.text = String(sdata.get("name", sid))
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.clip_text = true
+		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 12)
+		lbl.add_theme_font_size_override("font_size", 16)
 		lbl.add_theme_color_override("font_color", Color.WHITE)
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(lbl)
@@ -1016,7 +1059,7 @@ func _build_aura_buttons() -> void:
 		var chk := Label.new()
 		chk.text = "✓"
 		chk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		chk.add_theme_font_size_override("font_size", 14)
+		chk.add_theme_font_size_override("font_size", 16)
 		chk.add_theme_color_override("font_color", GOLD)
 		chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		hb.add_child(chk)
@@ -1107,11 +1150,11 @@ func _show_tab(idx: int) -> void:
 	_decks_tab.visible = (_current_tab == 0)
 	_style_tab.visible = (_current_tab == 1)
 	if _current_tab == 0:
-		_style_btn(_tab_decks_btn, Color(0.14, 0.34, 0.58), GOLD, 14, 2, 8)
-		_style_btn(_tab_style_btn, Color(0.09, 0.13, 0.22), Color(0.32, 0.44, 0.62), 14, 1, 8)
+		_style_btn(_tab_decks_btn, Color(0.14, 0.34, 0.58), GOLD, 16, 2, 8)
+		_style_btn(_tab_style_btn, Color(0.09, 0.13, 0.22), Color(0.32, 0.44, 0.62), 16, 1, 8)
 	else:
-		_style_btn(_tab_decks_btn, Color(0.09, 0.13, 0.22), Color(0.32, 0.44, 0.62), 14, 1, 8)
-		_style_btn(_tab_style_btn, Color(0.14, 0.34, 0.58), GOLD, 14, 2, 8)
+		_style_btn(_tab_decks_btn, Color(0.09, 0.13, 0.22), Color(0.32, 0.44, 0.62), 16, 1, 8)
+		_style_btn(_tab_style_btn, Color(0.14, 0.34, 0.58), GOLD, 16, 2, 8)
 		_refresh_style_tab()
 
 
@@ -1132,17 +1175,17 @@ func _refresh_deck_pills() -> void:
 
 		var btn := Button.new()
 		btn.text = "%s%s (%d)" % ["★ " if is_active else "", dname, units.size()]
-		btn.custom_minimum_size = Vector2(0, 32)
+		btn.custom_minimum_size = Vector2(0, 38)
 		btn.tooltip_text = String(d.get("desc", "Custom deck"))
 
 		if is_selected and is_active:
-			_style_btn(btn, Color(0.24, 0.38, 0.14), GOLD, 12, 2, 14, 12, 4)
+			_style_btn(btn, Color(0.24, 0.38, 0.14), GOLD, 16, 2, 14, 12, 4)
 		elif is_selected:
-			_style_btn(btn, Color(0.14, 0.36, 0.62), CYAN, 12, 2, 14, 12, 4)
+			_style_btn(btn, Color(0.14, 0.36, 0.62), CYAN, 16, 2, 14, 12, 4)
 		elif is_active:
-			_style_btn(btn, Color(0.12, 0.22, 0.18), GOLD, 12, 2, 14, 12, 4)
+			_style_btn(btn, Color(0.12, 0.22, 0.18), GOLD, 16, 2, 14, 12, 4)
 		else:
-			_style_btn(btn, Color(0.09, 0.12, 0.21), Color(0.32, 0.42, 0.58), 12, 1, 14, 12, 4)
+			_style_btn(btn, Color(0.09, 0.12, 0.21), Color(0.32, 0.42, 0.58), 16, 1, 14, 12, 4)
 
 		btn.pressed.connect(_on_deck_pill_pressed.bind(did))
 		_deck_pills_row.add_child(btn)
@@ -1171,15 +1214,15 @@ func _refresh_deck_controls() -> void:
 	if is_active:
 		_use_deck_btn.text = "ACTIVE ✓"
 		_use_deck_btn.disabled = true
-		_style_btn(_use_deck_btn, Color(0.18, 0.36, 0.18), GOLD, 12, 2, 7, 10, 4)
+		_style_btn(_use_deck_btn, Color(0.18, 0.36, 0.18), GOLD, 16, 2, 7, 12, 4)
 	elif is_valid:
 		_use_deck_btn.text = "USE THIS DECK"
 		_use_deck_btn.disabled = false
-		_style_btn(_use_deck_btn, Color(0.1, 0.5, 0.26), GREEN, 12, 2, 7, 10, 4)
+		_style_btn(_use_deck_btn, Color(0.1, 0.5, 0.26), GREEN, 16, 2, 7, 12, 4)
 	else:
 		_use_deck_btn.text = "INVALID DECK"
 		_use_deck_btn.disabled = true
-		_style_btn(_use_deck_btn, Color(0.32, 0.12, 0.14), RED, 12, 1, 7, 10, 4)
+		_style_btn(_use_deck_btn, Color(0.32, 0.12, 0.14), RED, 16, 1, 7, 12, 4)
 
 
 func _refresh_summary_bar() -> void:
@@ -1222,7 +1265,7 @@ func _refresh_summary_bar() -> void:
 		pill.add_theme_stylebox_override("panel", _make_style(bg, bdr, 1, 6, 6, 1))
 		var lbl := Label.new()
 		lbl.text = "%dg:%d" % [c, count]
-		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_font_size_override("font_size", 16)
 		lbl.add_theme_color_override("font_color", c_col.lightened(0.3) if count > 0 else Color(0.5, 0.56, 0.68))
 		pill.add_child(lbl)
 		_cost_curve_row.add_child(pill)
@@ -1255,18 +1298,18 @@ func _refresh_summary_bar() -> void:
 		chip.tooltip_text = "%s: %d in deck (threshold: %d)" % [String(tdata.get("name", tid)), count, min_th]
 		var bg := tcol.darkened(0.62) if reachable else Color(0.08, 0.1, 0.17, 0.8)
 		var bdr := tcol if reachable else Color(0.24, 0.3, 0.42, 0.65)
-		chip.add_theme_stylebox_override("panel", _make_style(bg, bdr, 1, 6, 5, 2))
+		chip.add_theme_stylebox_override("panel", _make_style(bg, bdr, 1, 6, 6, 2))
 		_trait_summary_row.add_child(chip)
 
 		var hb := HBoxContainer.new()
-		hb.add_theme_constant_override("separation", 3)
+		hb.add_theme_constant_override("separation", 4)
 		chip.add_child(hb)
 
 		var tex := _load_icon(_trait_icon_key(tid))
 		if tex != null:
 			var icon := TextureRect.new()
 			icon.texture = tex
-			icon.custom_minimum_size = Vector2(16, 16)
+			icon.custom_minimum_size = Vector2(20, 20)
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			icon.modulate = Color.WHITE if count > 0 else Color(0.6, 0.65, 0.75, 0.45)
@@ -1274,7 +1317,7 @@ func _refresh_summary_bar() -> void:
 
 		var clbl := Label.new()
 		clbl.text = str(count)
-		clbl.add_theme_font_size_override("font_size", 11)
+		clbl.add_theme_font_size_override("font_size", 16)
 		clbl.add_theme_color_override("font_color", tcol.lightened(0.35) if reachable else Color(0.62, 0.68, 0.8))
 		hb.add_child(clbl)
 
@@ -1283,9 +1326,9 @@ func _refresh_filter_buttons() -> void:
 	for fid in _filter_buttons.keys():
 		var btn: Button = _filter_buttons[fid]
 		if String(fid) == _current_filter:
-			_style_btn(btn, Color(0.16, 0.38, 0.66), GOLD, 12, 2, 12, 8, 3)
+			_style_btn(btn, Color(0.16, 0.38, 0.66), GOLD, 16, 2, 12, 8, 3)
 		else:
-			_style_btn(btn, Color(0.09, 0.12, 0.2), Color(0.3, 0.4, 0.56), 12, 1, 12, 8, 3)
+			_style_btn(btn, Color(0.09, 0.12, 0.2), Color(0.3, 0.4, 0.56), 16, 1, 12, 8, 3)
 
 
 func _refresh_all_unit_cards() -> void:
@@ -1324,11 +1367,11 @@ func _refresh_single_unit_card(uid: String, is_included: bool) -> void:
 	var port_wrap: Control = ref["port_wrap"]
 	var status_badge: PanelContainer = ref["status_badge"]
 	if is_included:
-		_style_btn(btn, Color(0.1, 0.16, 0.26, 0.98), GOLD, 12, 3, 9, 0, 0)
+		_style_btn(btn, Color(0.1, 0.16, 0.26, 0.98), GOLD, 16, 3, 9, 0, 0)
 		port_wrap.modulate = Color.WHITE
 		status_badge.visible = true
 	else:
-		_style_btn(btn, Color(0.06, 0.08, 0.14, 0.88), cost_col.darkened(0.5), 12, 1, 9, 0, 0)
+		_style_btn(btn, Color(0.06, 0.08, 0.14, 0.88), cost_col.darkened(0.5), 16, 1, 9, 0, 0)
 		port_wrap.modulate = Color(0.66, 0.72, 0.84, 0.72)
 		status_badge.visible = false
 
@@ -1348,9 +1391,9 @@ func _refresh_style_tab() -> void:
 		var active := (String(tid) == cur_theme)
 		chk.visible = active
 		if active:
-			_style_btn(btn, Color(0.12, 0.2, 0.34, 0.98), GOLD, 12, 3, 10, 0, 0)
+			_style_btn(btn, Color(0.12, 0.2, 0.34, 0.98), GOLD, 16, 3, 10, 0, 0)
 		else:
-			_style_btn(btn, BG_CARD, accent.darkened(0.42), 12, 1, 10, 0, 0)
+			_style_btn(btn, BG_CARD, accent.darkened(0.42), 16, 1, 10, 0, 0)
 
 	# Aura styles
 	var cur_aura := String(dm.aura_style_id)
@@ -1362,9 +1405,9 @@ func _refresh_style_tab() -> void:
 		var active := (String(sid) == cur_aura)
 		chk.visible = active
 		if active:
-			_style_btn(btn, col.darkened(0.62), GOLD, 12, 3, 10, 0, 0)
+			_style_btn(btn, col.darkened(0.62), GOLD, 16, 3, 10, 0, 0)
 		else:
-			_style_btn(btn, BG_CARD, col.darkened(0.35), 12, 1, 10, 0, 0)
+			_style_btn(btn, BG_CARD, col.darkened(0.35), 16, 1, 10, 0, 0)
 
 	# Commander profile
 	_updating_controls = true
@@ -1378,9 +1421,9 @@ func _refresh_style_tab() -> void:
 		var ref: Dictionary = _emblem_btn_refs[eid]
 		var btn: Button = ref["btn"]
 		if String(eid) == cur_emblem:
-			_style_btn(btn, Color(0.18, 0.3, 0.48), GOLD, 12, 3, 10, 4, 4)
+			_style_btn(btn, Color(0.18, 0.3, 0.48), GOLD, 16, 3, 10, 4, 4)
 		else:
-			_style_btn(btn, Color(0.07, 0.1, 0.18), Color(0.3, 0.4, 0.56), 12, 1, 10, 4, 4)
+			_style_btn(btn, Color(0.07, 0.1, 0.18), Color(0.3, 0.4, 0.56), 16, 1, 10, 4, 4)
 
 	# Battle preferences
 	var cur_speed := float(dm.default_speed)
@@ -1388,17 +1431,17 @@ func _refresh_style_tab() -> void:
 		var val := float(s_key)
 		var btn: Button = _speed_btn_refs[s_key]
 		if is_equal_approx(cur_speed, val):
-			_style_btn(btn, Color(0.76, 0.58, 0.12), Color(1.0, 0.94, 0.52), 12, 2, 8, 10, 4)
+			_style_btn(btn, Color(0.76, 0.58, 0.12), Color(1.0, 0.94, 0.52), 16, 2, 8, 10, 4)
 		else:
-			_style_btn(btn, Color(0.09, 0.13, 0.22), Color(0.34, 0.44, 0.6), 12, 1, 8, 10, 4)
+			_style_btn(btn, Color(0.09, 0.13, 0.22), Color(0.34, 0.44, 0.6), 16, 1, 8, 10, 4)
 
 	var shake_on := bool(dm.camera_shake)
 	_shake_btn.text = "SHAKE: ON" if shake_on else "SHAKE: OFF"
-	_style_btn(_shake_btn, Color(0.12, 0.36, 0.28) if shake_on else Color(0.16, 0.14, 0.2), GREEN if shake_on else Color(0.45, 0.45, 0.58), 12, 2, 8, 12, 4)
+	_style_btn(_shake_btn, Color(0.12, 0.36, 0.28) if shake_on else Color(0.16, 0.14, 0.2), GREEN if shake_on else Color(0.45, 0.45, 0.58), 16, 2, 8, 12, 4)
 
 	var bub_on := bool(dm.speech_bubbles)
 	_bubbles_btn.text = "SPEECH BUBBLES: ON" if bub_on else "SPEECH BUBBLES: OFF"
-	_style_btn(_bubbles_btn, Color(0.12, 0.32, 0.44) if bub_on else Color(0.16, 0.14, 0.2), CYAN if bub_on else Color(0.45, 0.45, 0.58), 12, 2, 8, 12, 4)
+	_style_btn(_bubbles_btn, Color(0.12, 0.32, 0.44) if bub_on else Color(0.16, 0.14, 0.2), CYAN if bub_on else Color(0.45, 0.45, 0.58), 16, 2, 8, 12, 4)
 
 	_sync_sound_button()
 	_sync_haptics_button()
@@ -1410,7 +1453,7 @@ func _sync_sound_button() -> void:
 	var am := _am()
 	var muted := bool(am.is_muted()) if (am and am.has_method("is_muted")) else false
 	_sound_btn.text = "SOUND: MUTED" if muted else "SOUND: ON"
-	_style_btn(_sound_btn, Color(0.34, 0.16, 0.18) if muted else Color(0.12, 0.34, 0.28), Color(0.95, 0.45, 0.45) if muted else GREEN, 12, 2, 8, 12, 4)
+	_style_btn(_sound_btn, Color(0.34, 0.16, 0.18) if muted else Color(0.12, 0.34, 0.28), Color(0.95, 0.45, 0.45) if muted else GREEN, 16, 2, 8, 12, 4)
 
 
 func _sync_haptics_button() -> void:
@@ -1419,7 +1462,7 @@ func _sync_haptics_button() -> void:
 	Haptics._ensure_loaded()
 	var on := Haptics.enabled
 	_haptics_btn.text = "VIBRATION: ON" if on else "VIBRATION: OFF"
-	_style_btn(_haptics_btn, Color(0.24, 0.16, 0.38) if on else Color(0.16, 0.14, 0.2), Color(0.76, 0.55, 1.0) if on else Color(0.45, 0.45, 0.58), 12, 2, 8, 12, 4)
+	_style_btn(_haptics_btn, Color(0.24, 0.16, 0.38) if on else Color(0.16, 0.14, 0.2), Color(0.76, 0.55, 1.0) if on else Color(0.45, 0.45, 0.58), 16, 2, 8, 12, 4)
 
 
 func _update_responsive_layout() -> void:
@@ -1441,7 +1484,7 @@ func _update_responsive_layout() -> void:
 
 	if _hero_grid != null:
 		if vp_w >= 1080.0:
-			_hero_grid.columns = 6
+			_hero_grid.columns = 5
 		elif vp_w >= 860.0:
 			_hero_grid.columns = 4
 		elif vp_w >= 640.0:
@@ -1453,7 +1496,7 @@ func _update_responsive_layout() -> void:
 		_theme_grid.columns = 4 if is_wide else 2
 
 	if _aura_grid != null:
-		_aura_grid.columns = 5 if is_wide else 3
+		_aura_grid.columns = 5 if is_wide else 2
 
 	if _commander_box != null:
 		_commander_box.vertical = not is_wide

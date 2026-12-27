@@ -54,13 +54,23 @@ var _accent_glow_mat: StandardMaterial3D
 var _accent_core_mat: StandardMaterial3D
 var _accent_secondary_mat: StandardMaterial3D
 @onready var _world_env: WorldEnvironment = get_node_or_null("WorldEnvironment")
+@onready var _key_light: DirectionalLight3D = get_node_or_null("KeyLight")
 @onready var _rim_light: DirectionalLight3D = get_node_or_null("RimLight")
 @onready var _accent_light_player: OmniLight3D = get_node_or_null("AccentGlowPlayer")
 @onready var _accent_light_enemy: OmniLight3D = get_node_or_null("AccentGlowEnemy")
 
+# Round-group act biome prop containers (Act 1: R1-4, Act 2: R5-8, Act 3: R9-12)
+var _act1_group: Node3D = null
+var _act2_group: Node3D = null
+var _act3_group: Node3D = null
+var _current_act: int = -1
+
 # Dynamic camera state
 var _cam_cur_target: Vector3 = Vector3(0.0, 0.0, 1.5)
 var _cam_cur_dist: float = 34.0
+var _ult_focus_timer: float = 0.0
+var _ult_focus_cooldown: float = 0.0
+var _ult_focus_pos: Vector3 = Vector3.ZERO
 
 # Prep-phase visuals
 var _player_visuals: Dictionary = {} # uid -> UnitVisual
@@ -92,6 +102,7 @@ func _ready() -> void:
 	_build_environment_deck()
 	_build_board_and_bench()
 	_apply_arena_theme()
+	_apply_act_biome(GameManager.round_num if GameManager else 1)
 	_connect_signals()
 	var init_cam := _compute_desired_camera(false)
 	_cam_cur_target = init_cam["target"]
@@ -183,17 +194,38 @@ func _compute_desired_camera(in_combat: bool) -> Dictionary:
 	var vertical_offset_frac := 0.5 - open_center_frac
 	var total_ground_z := (2.0 * dist * tan_v) / sin_p
 	var target_z := z_mid + vertical_offset_frac * total_ground_z
+	var goal_target := Vector3(target_x, 0.0, target_z)
+	var goal_dist := dist
 
-	return {"target": Vector3(target_x, 0.0, target_z), "dist": dist}
+	# Step 4.5: Smooth slow close-up on special power cast
+	if in_combat and _ult_focus_timer > 0.0:
+		var is_wide := aspect > 1.2
+		var zoom_mult := 0.88 if is_wide else 0.78
+		var min_mult := 0.78 if is_wide else 0.58
+		var blend_w := 0.35 if is_wide else 0.55
+		goal_dist = clampf(goal_dist * zoom_mult, full_dist * min_mult, full_dist)
+		var ult_ground_z := (2.0 * goal_dist * tan_v) / sin_p
+		var caster_framed := Vector3(
+			_ult_focus_pos.x,
+			0.0,
+			_ult_focus_pos.z + vertical_offset_frac * ult_ground_z
+		)
+		goal_target = goal_target.lerp(caster_framed, blend_w)
+
+	return {"target": goal_target, "dist": goal_dist}
 
 
 func _process(delta: float) -> void:
 	if camera == null:
 		return
+	if _ult_focus_timer > 0.0:
+		_ult_focus_timer = maxf(0.0, _ult_focus_timer - delta)
+	if _ult_focus_cooldown > 0.0:
+		_ult_focus_cooldown = maxf(0.0, _ult_focus_cooldown - delta)
 	var in_combat := GameManager != null and GameManager.phase == GameManager.Phase.COMBAT
 	var desired := _compute_desired_camera(in_combat)
 	_shake = move_toward(_shake, 0.0, delta * 2.4)
-	var lerp_rate := 3.6 if in_combat else 5.0
+	var lerp_rate := 2.4 if (in_combat and _ult_focus_timer > 0.0) else (3.6 if in_combat else 5.0)
 	var t := clampf(delta * lerp_rate, 0.0, 1.0)
 	_cam_cur_target = _cam_cur_target.lerp(desired["target"], t)
 	_cam_cur_dist = lerpf(_cam_cur_dist, desired["dist"], t)
@@ -423,16 +455,59 @@ func _apply_arena_theme() -> void:
 
 func _on_customization_changed() -> void:
 	_apply_arena_theme()
+	_apply_act_biome(GameManager.round_num if GameManager else 1)
 	_update_tile_highlights()
+
+
+func _make_biome_mat(albedo: Color, metallic: float = 0.25, roughness: float = 0.62, emission: Color = Color.BLACK, emission_energy: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = albedo
+	if unshaded:
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	else:
+		mat.metallic = metallic
+		mat.roughness = roughness
+	if emission_energy > 0.0:
+		mat.emission_enabled = true
+		mat.emission = emission
+		mat.emission_energy_multiplier = emission_energy
+	return mat
+
+
+func _add_box(parent: Node3D, sz: Vector3, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = sz
+	mi.mesh = box
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+
+func _add_cyl(parent: Node3D, top_r: float, bot_r: float, h: float, pos: Vector3, mat: Material, segs: int = 12, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = top_r
+	cyl.bottom_radius = bot_r
+	cyl.height = h
+	cyl.radial_segments = segs
+	mi.mesh = cyl
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
 
 
 func _build_environment_deck() -> void:
 	# Deep cosmic nebula & skyline backdrop far below/behind the floating Skyforge deck
 	var abyss := MeshInstance3D.new()
 	var abyss_quad := PlaneMesh.new()
-	abyss_quad.size = Vector2(78.0, 52.0)
+	abyss_quad.size = Vector2(96.0, 68.0)
 	abyss.mesh = abyss_quad
-	abyss.position = Vector3(0.0, -4.2, -3.5)
+	abyss.position = Vector3(0.0, -4.4, -2.0)
 	if ResourceLoader.exists("res://assets/ui/arena_sky_bg.png"):
 		_abyss_mat.albedo_texture = load("res://assets/ui/arena_sky_bg.png")
 	abyss.material_override = _abyss_mat
@@ -458,133 +533,42 @@ func _build_environment_deck() -> void:
 		decor_root.add_child(st)
 
 	# Stepped Dark Titanium Skyforge Flight Deck surrounding the chessboard
-	var main_hull := MeshInstance3D.new()
-	var mh_box := BoxMesh.new()
-	mh_box.size = Vector3(19.6, 0.7, 21.0)
-	main_hull.mesh = mh_box
-	main_hull.position = Vector3(0.0, -0.78, 0.6)
-	main_hull.material_override = _hull_mat
-	decor_root.add_child(main_hull)
+	_add_box(decor_root, Vector3(20.4, 0.72, 22.0), Vector3(0.0, -0.78, 0.8), _hull_mat)
 
-	# Flanking Skyforge Wing Decks (left & right) with glowing core turbines
+	# Flanking Skyforge Wing Decks (left & right base structural decks)
 	for side in [-1.0, 1.0]:
-		var wing := MeshInstance3D.new()
-		var wbox := BoxMesh.new()
-		wbox.size = Vector3(7.2, 0.45, 16.5)
-		wing.mesh = wbox
-		wing.position = Vector3(side * 12.2, -0.95, 0.2)
-		wing.material_override = _hull_trim_mat
-		decor_root.add_child(wing)
-
-		# 2 Glowing Core Turbines per wing
-		for tz in [-4.2, 4.6]:
-			var turb_ring := MeshInstance3D.new()
-			var tor := TorusMesh.new()
-			tor.inner_radius = 1.65
-			tor.outer_radius = 2.15
-			tor.rings = 24
-			tor.ring_segments = 10
-			turb_ring.mesh = tor
-			turb_ring.position = Vector3(side * 12.2, -0.68, tz)
-			turb_ring.material_override = _hull_mat
-			decor_root.add_child(turb_ring)
-
-			var glow_ring := MeshInstance3D.new()
-			var gtor := TorusMesh.new()
-			gtor.inner_radius = 1.25
-			gtor.outer_radius = 1.55
-			gtor.rings = 24
-			gtor.ring_segments = 8
-			glow_ring.mesh = gtor
-			glow_ring.position = Vector3(side * 12.2, -0.64, tz)
-			glow_ring.material_override = _accent_glow_mat
-			decor_root.add_child(glow_ring)
-
-			var core := MeshInstance3D.new()
-			var ccyl := CylinderMesh.new()
-			ccyl.top_radius = 0.55
-			ccyl.bottom_radius = 0.55
-			ccyl.height = 0.14
-			core.mesh = ccyl
-			core.position = Vector3(side * 12.2, -0.66, tz)
-			core.material_override = _accent_core_mat
-			decor_root.add_child(core)
-
+		_add_box(decor_root, Vector3(7.6, 0.45, 18.0), Vector3(side * 12.6, -0.95, 0.4), _hull_trim_mat)
 		# Glowing energy conduit edge strips along hull sides
-		var conduit := MeshInstance3D.new()
-		var cbox := BoxMesh.new()
-		cbox.size = Vector3(0.18, 0.08, 19.8)
-		conduit.mesh = cbox
-		conduit.position = Vector3(side * 9.3, -0.40, 0.6)
-		conduit.material_override = _accent_glow_mat
-		decor_root.add_child(conduit)
+		_add_box(decor_root, Vector3(0.18, 0.08, 20.6), Vector3(side * 9.5, -0.40, 0.8), _accent_glow_mat)
 
-	# Glowing Starway Energy Runway Bridge behind the enemy half (top of screen!)
-	var bridge := MeshInstance3D.new()
-	var br_box := BoxMesh.new()
-	br_box.size = Vector3(9.0, 0.35, 9.0)
-	bridge.mesh = br_box
-	bridge.position = Vector3(0.0, -0.82, -13.5)
-	bridge.material_override = _hull_trim_mat
-	decor_root.add_child(bridge)
-
-	for bx in [-3.8, 0.0, 3.8]:
-		var strip := MeshInstance3D.new()
-		var sbox := BoxMesh.new()
-		sbox.size = Vector3(0.16, 0.08, 8.6)
-		strip.mesh = sbox
-		strip.position = Vector3(bx, -0.60, -13.5)
-		strip.material_override = _accent_core_mat if bx == 0.0 else _accent_secondary_mat
-		decor_root.add_child(strip)
+	# Stepped Grand Rear Command Deck behind the enemy half (replaces flat road)
+	_add_box(decor_root, Vector3(13.2, 0.46, 9.6), Vector3(0.0, -0.84, -13.6), _hull_mat)
+	_add_box(decor_root, Vector3(9.8, 0.34, 8.8), Vector3(0.0, -0.56, -13.4), _hull_trim_mat)
+	for bx in [-3.9, 0.0, 3.9]:
+		_add_box(decor_root, Vector3(0.16, 0.08, 8.2), Vector3(bx, -0.36, -13.4), _accent_core_mat if bx == 0.0 else _accent_secondary_mat)
+	for rz in [-10.4, -12.6, -14.8, -17.0]:
+		_add_box(decor_root, Vector3(11.4, 0.14, 0.36), Vector3(0.0, -0.40, rz), _hull_mat)
+	for side in [-1.0, 1.0]:
+		_add_box(decor_root, Vector3(1.1, 0.95, 9.2), Vector3(side * 5.8, -0.38, -13.4), _hull_mat)
+		_add_box(decor_root, Vector3(0.18, 0.12, 8.8), Vector3(side * 5.8, 0.14, -13.4), _accent_glow_mat)
 
 	# Raised tactile tabletop chessboard base
 	var board_w := BOARD_COLS * TILE_SIZE
 	var board_h := BOARD_ROWS * TILE_SIZE
-	var deck := MeshInstance3D.new()
-	var deck_box := BoxMesh.new()
-	deck_box.size = Vector3(board_w + 1.1, 0.44, board_h + 1.1)
-	deck.mesh = deck_box
-	deck.position = Vector3(0.0, -0.26, 0.0)
-	deck.material_override = _deck_mat
-	decor_root.add_child(deck)
+	_add_box(decor_root, Vector3(board_w + 1.1, 0.44, board_h + 1.1), Vector3(0.0, -0.26, 0.0), _deck_mat)
 
 	# Sculpted square chessboard frame (4 raised border beams)
 	var half_w := board_w * 0.5 + 0.34
 	var half_h := board_h * 0.5 + 0.34
 	for side in [-1.0, 1.0]:
-		var side_rail := MeshInstance3D.new()
-		var sr_box := BoxMesh.new()
-		sr_box.size = Vector3(0.56, 0.22, board_h + 1.24)
-		side_rail.mesh = sr_box
-		side_rail.position = Vector3(side * half_w, 0.04, 0.0)
-		side_rail.material_override = _frame_mat
-		decor_root.add_child(side_rail)
-
-		var tb_rail := MeshInstance3D.new()
-		var tb_box := BoxMesh.new()
-		tb_box.size = Vector3(board_w + 1.24, 0.22, 0.56)
-		tb_rail.mesh = tb_box
-		tb_rail.position = Vector3(0.0, 0.04, side * half_h)
-		tb_rail.material_override = _frame_mat
-		decor_root.add_child(tb_rail)
+		_add_box(decor_root, Vector3(0.56, 0.22, board_h + 1.24), Vector3(side * half_w, 0.04, 0.0), _frame_mat)
+		_add_box(decor_root, Vector3(board_w + 1.24, 0.22, 0.56), Vector3(0.0, 0.04, side * half_h), _frame_mat)
 
 	# Center glowing tactical divider line between player rows (0..2) and enemy rows (3..5)
-	var divider := MeshInstance3D.new()
-	var div_box := BoxMesh.new()
-	div_box.size = Vector3(board_w + 0.1, 0.05, 0.09)
-	divider.mesh = div_box
-	divider.position = Vector3(0.0, 0.025, 0.0)
-	divider.material_override = _accent_core_mat
-	decor_root.add_child(divider)
+	_add_box(decor_root, Vector3(board_w + 0.1, 0.05, 0.09), Vector3(0.0, 0.025, 0.0), _accent_core_mat)
 
 	# Ornate Front Bench Ledge Rail right below the chessboard
-	var bench_ledge := MeshInstance3D.new()
-	var ledge_box := BoxMesh.new()
-	ledge_box.size = Vector3(BENCH_SLOTS * BENCH_SPACING + 0.8, 0.36, 1.72)
-	bench_ledge.mesh = ledge_box
-	bench_ledge.position = Vector3(0.0, -0.18, BENCH_Z)
-	bench_ledge.material_override = _frame_mat
-	decor_root.add_child(bench_ledge)
+	var bench_ledge := _add_box(decor_root, Vector3(BENCH_SLOTS * BENCH_SPACING + 0.8, 0.36, 1.72), Vector3(0.0, -0.18, BENCH_Z), _frame_mat)
 	_bench_ledge = bench_ledge
 
 	# 4 Corner Skyforge Pylons (using arena_pedestal.glb) + glowing theme crystals
@@ -608,7 +592,6 @@ func _build_environment_deck() -> void:
 				p.scale = Vector3.ONE * 1.0
 				_apply_pedestal_theme_mats(p)
 				decor_root.add_child(p)
-		# Floating themed pylon crystal above each corner pedestal
 		var crystal := MeshInstance3D.new()
 		var cmesh := SphereMesh.new()
 		cmesh.radius = 0.28
@@ -619,6 +602,375 @@ func _build_environment_deck() -> void:
 		crystal.position = pos + Vector3(0.0, 2.95, 0.0)
 		crystal.material_override = _accent_glow_mat
 		decor_root.add_child(crystal)
+
+	# Step 4.1: Grounded foreground apron/catwalk beneath the bench & perimeter framing
+	_build_foreground_apron()
+	_build_perimeter_props()
+
+	# Step 4.2: Three distinct round-group biome prop groups
+	_build_act_biome_groups()
+
+
+func _build_foreground_apron() -> void:
+	# Lower armored flight-deck apron & recessed catwalk extending forward beneath the bench
+	# Kept strictly below y = -0.10 so it NEVER blocks the bench pads or heroes!
+	var apron := Node3D.new()
+	apron.name = "ForegroundApron"
+	decor_root.add_child(apron)
+
+	# Primary stepped lower apron slab (eliminates empty blue void under bench)
+	_add_box(apron, Vector3(24.0, 0.56, 8.8), Vector3(0.0, -0.96, 12.6), _hull_mat)
+	_add_box(apron, Vector3(17.6, 0.24, 6.8), Vector3(0.0, -0.62, 11.8), _hull_trim_mat)
+	# Recessed center runway plates
+	_add_box(apron, Vector3(12.2, 0.12, 6.4), Vector3(0.0, -0.50, 11.6), _deck_mat)
+
+	# Structural cross-ribs across the foreground catwalk
+	for cz in [8.75, 10.35, 12.05, 13.75, 15.45]:
+		_add_box(apron, Vector3(18.4, 0.14, 0.30), Vector3(0.0, -0.54, cz), _hull_mat)
+
+	# Glowing deck chevrons pointing toward the tactical board
+	for idx in range(3):
+		var cz := 9.55 + float(idx) * 1.75
+		var mat: Material = _accent_core_mat if idx == 0 else _accent_glow_mat
+		for side in [-1.0, 1.0]:
+			_add_box(apron, Vector3(2.4, 0.05, 0.18), Vector3(side * 1.05, -0.43, cz), mat, Vector3(0.0, side * 26.0, 0.0))
+
+	# Outer foreground wing aprons & low mooring bollards (never obstructing board)
+	for side in [-1.0, 1.0]:
+		_add_box(apron, Vector3(5.4, 0.38, 7.6), Vector3(side * 13.2, -1.04, 12.0), _hull_trim_mat)
+		_add_box(apron, Vector3(0.18, 0.08, 7.2), Vector3(side * 9.8, -0.54, 12.0), _accent_glow_mat)
+		# Armored deck consoles / low tie-down bollards on foreground flanks
+		for bz in [9.6, 12.4]:
+			_add_box(apron, Vector3(1.15, 0.58, 1.15), Vector3(side * 10.5, -0.46, bz), _hull_mat)
+			_add_box(apron, Vector3(0.75, 0.12, 0.75), Vector3(side * 10.5, -0.14, bz), _frame_mat)
+			_add_box(apron, Vector3(0.42, 0.06, 0.16), Vector3(side * 10.5, -0.06, bz), _accent_core_mat)
+
+	# Low armored safety railing posts & horizontal rail along the front catwalk edge
+	var rail_z := 14.9
+	_add_box(apron, Vector3(18.2, 0.10, 0.14), Vector3(0.0, -0.26, rail_z), _hull_trim_mat)
+	_add_box(apron, Vector3(18.0, 0.05, 0.06), Vector3(0.0, -0.18, rail_z), _accent_glow_mat)
+	for px in [-8.8, -6.6, -4.4, -2.2, 0.0, 2.2, 4.4, 6.6, 8.8]:
+		_add_box(apron, Vector3(0.24, 0.62, 0.24), Vector3(px, -0.46, rail_z), _hull_mat)
+		_add_box(apron, Vector3(0.30, 0.10, 0.30), Vector3(px, -0.14, rail_z), _frame_mat)
+
+	# Secondary low parapet posts right beneath the bench outer ends
+	for px in [-8.4, -7.2, 7.2, 8.4]:
+		_add_box(apron, Vector3(0.26, 0.44, 0.26), Vector3(px, -0.44, 8.75), _hull_mat)
+		_add_box(apron, Vector3(0.16, 0.06, 0.16), Vector3(px, -0.20, 8.75), _accent_glow_mat)
+
+
+func _build_perimeter_props() -> void:
+	# Grounded flanking armored energy barricades & brazier-beacons outside the 6x6 board
+	var perim := Node3D.new()
+	perim.name = "PerimeterProps"
+	decor_root.add_child(perim)
+
+	# Left & Right armored energy barricades (cleanly outside +-6.77 board frame)
+	for side in [-1.0, 1.0]:
+		for bz in [-3.8, 0.0, 3.8]:
+			_add_box(perim, Vector3(0.72, 0.88, 2.35), Vector3(side * 8.65, -0.04, bz), _hull_mat)
+			_add_box(perim, Vector3(0.82, 0.18, 2.50), Vector3(side * 8.65, -0.40, bz), _hull_trim_mat)
+			_add_box(perim, Vector3(0.14, 0.12, 2.10), Vector3(side * 8.28, 0.26, bz), _accent_glow_mat)
+			_add_box(perim, Vector3(0.24, 0.10, 0.24), Vector3(side * 8.65, 0.45, bz - 0.95), _frame_mat)
+			_add_box(perim, Vector3(0.24, 0.10, 0.24), Vector3(side * 8.65, 0.45, bz + 0.95), _frame_mat)
+
+	# Rear tactical parapet walls flanking the command approach
+	for side in [-1.0, 1.0]:
+		_add_box(perim, Vector3(4.2, 0.78, 0.68), Vector3(side * 5.1, -0.08, -8.35), _hull_mat)
+		_add_box(perim, Vector3(3.9, 0.10, 0.16), Vector3(side * 5.1, 0.34, -8.35), _accent_core_mat)
+
+	# Perimeter glowing brazier-beacons (left, right, rear)
+	var beacon_positions := [
+		Vector3(-9.2, -0.42, -5.6),
+		Vector3(9.2, -0.42, -5.6),
+		Vector3(-9.2, -0.42, 5.6),
+		Vector3(9.2, -0.42, 5.6),
+		Vector3(-3.0, -0.42, -8.85),
+		Vector3(3.0, -0.42, -8.85),
+	]
+	for bpos in beacon_positions:
+		_add_cyl(perim, 0.42, 0.58, 0.95, bpos + Vector3(0.0, 0.48, 0.0), _hull_mat, 8)
+		_add_cyl(perim, 0.54, 0.44, 0.22, bpos + Vector3(0.0, 1.02, 0.0), _frame_mat, 8)
+		_add_cyl(perim, 0.10, 0.34, 0.62, bpos + Vector3(0.0, 1.42, 0.0), _accent_core_mat, 6)
+
+
+func _build_act_biome_groups() -> void:
+	# ------------------------------------------------------------------
+	# ACT 1 (Rounds 1-4): Helicarrier Outpost
+	# Carrier radar towers, dual jet-turbine pods, signal gantry
+	# ------------------------------------------------------------------
+	_act1_group = Node3D.new()
+	_act1_group.name = "Act1_HelicarrierOutpost"
+	decor_root.add_child(_act1_group)
+
+	var carrier_steel := _make_biome_mat(Color(0.18, 0.23, 0.32), 0.68, 0.38)
+	var carrier_trim := _make_biome_mat(Color(0.32, 0.38, 0.48), 0.60, 0.42)
+	var turbine_glow := _make_biome_mat(Color(0.35, 0.88, 1.0), 0.0, 0.2, Color(0.35, 0.88, 1.0), 2.8, true)
+	var beacon_red := _make_biome_mat(Color(1.0, 0.32, 0.24), 0.0, 0.2, Color(1.0, 0.32, 0.24), 2.6, true)
+
+	for side in [-1.0, 1.0]:
+		# Dual Jet-Turbine Pods per wing (raised nacelles + glowing intake rings)
+		for tz in [-4.2, 4.6]:
+			var turb_ring := MeshInstance3D.new()
+			var tor := TorusMesh.new()
+			tor.inner_radius = 1.65
+			tor.outer_radius = 2.18
+			tor.rings = 24
+			tor.ring_segments = 10
+			turb_ring.mesh = tor
+			turb_ring.position = Vector3(side * 12.5, -0.66, tz)
+			turb_ring.material_override = carrier_steel
+			_act1_group.add_child(turb_ring)
+
+			var glow_ring := MeshInstance3D.new()
+			var gtor := TorusMesh.new()
+			gtor.inner_radius = 1.24
+			gtor.outer_radius = 1.54
+			gtor.rings = 24
+			gtor.ring_segments = 8
+			glow_ring.mesh = gtor
+			glow_ring.position = Vector3(side * 12.5, -0.60, tz)
+			glow_ring.material_override = turbine_glow
+			_act1_group.add_child(glow_ring)
+
+			_add_cyl(_act1_group, 0.56, 0.56, 0.22, Vector3(side * 12.5, -0.62, tz), _accent_core_mat, 12)
+			# Twin turbine intake vanes
+			_add_box(_act1_group, Vector3(3.2, 0.14, 0.22), Vector3(side * 12.5, -0.54, tz), carrier_trim)
+			_add_box(_act1_group, Vector3(0.22, 0.14, 3.2), Vector3(side * 12.5, -0.54, tz), carrier_trim)
+
+		# Flanking Carrier Radar Watchtowers
+		var tw_pos := Vector3(side * 11.4, -0.45, -8.6)
+		_add_box(_act1_group, Vector3(2.2, 1.4, 2.2), tw_pos + Vector3(0.0, 0.7, 0.0), carrier_steel)
+		_add_box(_act1_group, Vector3(1.4, 3.6, 1.4), tw_pos + Vector3(0.0, 3.1, 0.0), carrier_trim)
+		_add_box(_act1_group, Vector3(2.4, 0.85, 1.9), tw_pos + Vector3(0.0, 5.2, 0.0), carrier_steel)
+		_add_box(_act1_group, Vector3(2.2, 0.24, 0.16), tw_pos + Vector3(0.0, 5.25, 0.96), turbine_glow)
+		# Radar mast & angled dish
+		_add_cyl(_act1_group, 0.12, 0.18, 2.2, tw_pos + Vector3(0.0, 6.7, 0.0), carrier_trim, 8)
+		_add_box(_act1_group, Vector3(2.1, 0.62, 0.18), tw_pos + Vector3(0.0, 7.2, 0.0), carrier_trim, Vector3(18.0, side * -28.0, 0.0))
+		_add_cyl(_act1_group, 0.16, 0.16, 0.24, tw_pos + Vector3(0.0, 7.9, 0.0), beacon_red, 8)
+
+		# Mid-wing radar-conduit pylon
+		var py_pos := Vector3(side * 13.8, -0.72, 0.2)
+		_add_box(_act1_group, Vector3(1.5, 2.8, 1.5), py_pos + Vector3(0.0, 1.4, 0.0), carrier_steel)
+		_add_box(_act1_group, Vector3(0.22, 2.4, 0.22), py_pos + Vector3(-side * 0.72, 1.5, 0.0), turbine_glow)
+		_add_cyl(_act1_group, 0.10, 0.14, 1.8, py_pos + Vector3(0.0, 3.6, 0.0), carrier_trim, 8)
+
+	# Rear flight-deck blast deflector & carrier signal gantry
+	_add_box(_act1_group, Vector3(8.6, 1.4, 0.45), Vector3(0.0, 0.25, -14.8), carrier_steel, Vector3(-24.0, 0.0, 0.0))
+	_add_box(_act1_group, Vector3(8.2, 0.14, 0.14), Vector3(0.0, 0.85, -14.5), turbine_glow)
+
+	# ------------------------------------------------------------------
+	# ACT 2 (Rounds 5-8): Sanctum Citadel
+	# Tall carved stone obelisks, floating golden rune arches & flame braziers
+	# ------------------------------------------------------------------
+	_act2_group = Node3D.new()
+	_act2_group.name = "Act2_SanctumCitadel"
+	decor_root.add_child(_act2_group)
+
+	var sanctum_stone := _make_biome_mat(Color(0.26, 0.22, 0.28), 0.14, 0.82)
+	var sanctum_gold := _make_biome_mat(Color(0.76, 0.56, 0.22), 0.68, 0.36)
+	var rune_glow := _make_biome_mat(Color(1.0, 0.74, 0.24), 0.0, 0.2, Color(1.0, 0.68, 0.18), 3.0, true)
+	var flame_glow := _make_biome_mat(Color(1.0, 0.46, 0.12), 0.0, 0.2, Color(1.0, 0.42, 0.08), 3.2, true)
+
+	# Tall carved stone obelisks on flanks
+	var obelisk_coords := [
+		Vector3(-10.8, -0.45, -8.2),
+		Vector3(10.8, -0.45, -8.2),
+		Vector3(-12.2, -0.72, -1.2),
+		Vector3(12.2, -0.72, -1.2),
+		Vector3(-11.8, -0.72, 5.2),
+		Vector3(11.8, -0.72, 5.2),
+	]
+	for opos in obelisk_coords:
+		_add_box(_act2_group, Vector3(2.2, 0.9, 2.2), opos + Vector3(0.0, 0.45, 0.0), sanctum_stone)
+		_add_box(_act2_group, Vector3(1.65, 0.32, 1.65), opos + Vector3(0.0, 1.05, 0.0), sanctum_gold)
+		_add_cyl(_act2_group, 0.52, 0.82, 5.2, opos + Vector3(0.0, 3.8, 0.0), sanctum_stone, 4, Vector3(0.0, 45.0, 0.0))
+		_add_cyl(_act2_group, 0.04, 0.52, 1.1, opos + Vector3(0.0, 6.95, 0.0), sanctum_gold, 4, Vector3(0.0, 45.0, 0.0))
+		# Vertical golden rune strip facing the board
+		var face_dir := -1.0 if opos.x > 0.0 else 1.0
+		_add_box(_act2_group, Vector3(0.12, 3.8, 0.22), opos + Vector3(face_dir * 0.54, 3.7, 0.0), rune_glow)
+
+	# Grand floating golden rune arch behind the enemy side
+	var main_arch := MeshInstance3D.new()
+	var arch_tor := TorusMesh.new()
+	arch_tor.inner_radius = 4.6
+	arch_tor.outer_radius = 5.15
+	arch_tor.rings = 32
+	arch_tor.ring_segments = 10
+	main_arch.mesh = arch_tor
+	main_arch.position = Vector3(0.0, 2.2, -12.6)
+	main_arch.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	main_arch.material_override = sanctum_gold
+	_act2_group.add_child(main_arch)
+
+	var inner_rune := MeshInstance3D.new()
+	var ir_tor := TorusMesh.new()
+	ir_tor.inner_radius = 3.85
+	ir_tor.outer_radius = 4.05
+	ir_tor.rings = 28
+	ir_tor.ring_segments = 8
+	inner_rune.mesh = ir_tor
+	inner_rune.position = Vector3(0.0, 2.2, -12.4)
+	inner_rune.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	inner_rune.material_override = rune_glow
+	_act2_group.add_child(inner_rune)
+
+	# Twin flanking floating sanctum rune rings
+	for side in [-1.0, 1.0]:
+		var sub_arch := MeshInstance3D.new()
+		var sa_tor := TorusMesh.new()
+		sa_tor.inner_radius = 1.9
+		sa_tor.outer_radius = 2.12
+		sa_tor.rings = 22
+		sa_tor.ring_segments = 8
+		sub_arch.mesh = sa_tor
+		sub_arch.position = Vector3(side * 7.8, 2.6, -11.4)
+		sub_arch.rotation_degrees = Vector3(90.0, side * -20.0, 0.0)
+		sub_arch.material_override = rune_glow
+		_act2_group.add_child(sub_arch)
+
+	# Glowing stone flame braziers around the perimeter
+	var brazier_coords := [
+		Vector3(-9.6, -0.45, -4.4),
+		Vector3(9.6, -0.45, -4.4),
+		Vector3(-9.6, -0.45, 3.6),
+		Vector3(9.6, -0.45, 3.6),
+		Vector3(-4.6, -0.45, -9.8),
+		Vector3(4.6, -0.45, -9.8),
+	]
+	for fpos in brazier_coords:
+		_add_cyl(_act2_group, 0.52, 0.72, 1.35, fpos + Vector3(0.0, 0.68, 0.0), sanctum_stone, 8)
+		_add_cyl(_act2_group, 0.84, 0.56, 0.42, fpos + Vector3(0.0, 1.52, 0.0), sanctum_gold, 8)
+		_add_cyl(_act2_group, 0.08, 0.52, 1.05, fpos + Vector3(0.0, 2.15, 0.0), flame_glow, 7)
+		_add_cyl(_act2_group, 0.04, 0.28, 1.35, fpos + Vector3(0.0, 2.35, 0.0), rune_glow, 6)
+
+	# ------------------------------------------------------------------
+	# ACT 3 (Rounds 9-12): Infinity Throne
+	# Towering obsidian-and-gold monoliths, cosmic energy spires & asteroid shards
+	# ------------------------------------------------------------------
+	_act3_group = Node3D.new()
+	_act3_group.name = "Act3_InfinityThrone"
+	decor_root.add_child(_act3_group)
+
+	var obsidian_mat := _make_biome_mat(Color(0.09, 0.07, 0.13), 0.42, 0.34)
+	var throne_gold := _make_biome_mat(Color(0.92, 0.72, 0.22), 0.78, 0.28)
+	var cosmic_violet := _make_biome_mat(Color(0.76, 0.32, 1.0), 0.0, 0.2, Color(0.76, 0.32, 1.0), 3.0, true)
+	var cosmic_gold := _make_biome_mat(Color(1.0, 0.82, 0.26), 0.0, 0.2, Color(1.0, 0.80, 0.22), 3.2, true)
+	var asteroid_mat := _make_biome_mat(Color(0.18, 0.14, 0.20), 0.22, 0.78)
+
+	# Towering obsidian-and-gold monoliths
+	var mono_coords := [
+		Vector3(-11.0, -0.45, -8.6),
+		Vector3(11.0, -0.45, -8.6),
+		Vector3(-12.6, -0.72, -1.8),
+		Vector3(12.6, -0.72, -1.8),
+		Vector3(-12.0, -0.72, 4.8),
+		Vector3(12.0, -0.72, 4.8),
+		Vector3(-4.6, -0.50, -12.4),
+		Vector3(4.6, -0.50, -12.4),
+	]
+	for mpos in mono_coords:
+		_add_box(_act3_group, Vector3(2.3, 1.1, 2.3), mpos + Vector3(0.0, 0.55, 0.0), obsidian_mat)
+		_add_box(_act3_group, Vector3(1.55, 6.2, 1.55), mpos + Vector3(0.0, 4.1, 0.0), obsidian_mat)
+		# Gold edge veins & floating crown cap
+		_add_box(_act3_group, Vector3(1.66, 0.26, 1.66), mpos + Vector3(0.0, 2.6, 0.0), throne_gold)
+		_add_box(_act3_group, Vector3(1.66, 0.26, 1.66), mpos + Vector3(0.0, 5.4, 0.0), throne_gold)
+		_add_box(_act3_group, Vector3(0.18, 5.4, 1.64), mpos + Vector3(0.0, 4.1, 0.0), cosmic_gold)
+		_add_box(_act3_group, Vector3(1.1, 1.1, 1.1), mpos + Vector3(0.0, 8.2, 0.0), throne_gold, Vector3(35.0, 45.0, 35.0))
+
+	# Cosmic energy spires behind the board with orbiting energy halos
+	var spire_coords := [
+		Vector3(0.0, -0.50, -15.2),
+		Vector3(-8.2, -0.50, -11.6),
+		Vector3(8.2, -0.50, -11.6),
+	]
+	for spos in spire_coords:
+		_add_cyl(_act3_group, 0.14, 0.95, 7.6, spos + Vector3(0.0, 3.8, 0.0), obsidian_mat, 6)
+		_add_cyl(_act3_group, 0.06, 0.36, 2.2, spos + Vector3(0.0, 8.6, 0.0), cosmic_violet, 6)
+		for ring_y in [3.2, 5.4]:
+			var halo := MeshInstance3D.new()
+			var htor := TorusMesh.new()
+			htor.inner_radius = 1.35
+			htor.outer_radius = 1.52
+			htor.rings = 22
+			htor.ring_segments = 8
+			halo.mesh = htor
+			halo.position = spos + Vector3(0.0, ring_y, 0.0)
+			halo.rotation_degrees = Vector3(16.0 if ring_y < 4.0 else -16.0, 0.0, 12.0)
+			halo.material_override = cosmic_gold if ring_y < 4.0 else cosmic_violet
+			_act3_group.add_child(halo)
+
+	# Floating asteroid shards behind the board and outer flanks
+	var shard_specs := [
+		[Vector3(-15.2, 2.8, -11.8), Vector3(2.2, 1.6, 1.8), Vector3(18.0, 32.0, -14.0)],
+		[Vector3(15.2, 3.2, -11.4), Vector3(2.4, 1.5, 2.0), Vector3(-22.0, -28.0, 16.0)],
+		[Vector3(-14.8, 1.8, -5.4), Vector3(1.6, 1.3, 1.5), Vector3(28.0, 14.0, 22.0)],
+		[Vector3(14.8, 2.1, -5.2), Vector3(1.7, 1.2, 1.6), Vector3(-16.0, 42.0, -18.0)],
+		[Vector3(-7.4, 4.8, -15.8), Vector3(2.1, 1.4, 1.7), Vector3(12.0, -35.0, 24.0)],
+		[Vector3(7.4, 4.6, -15.6), Vector3(2.0, 1.5, 1.8), Vector3(-14.0, 38.0, -20.0)],
+		[Vector3(0.0, 6.2, -17.4), Vector3(2.8, 1.7, 2.0), Vector3(16.0, 22.0, 12.0)],
+	]
+	for spec in shard_specs:
+		var spos: Vector3 = spec[0]
+		var ssz: Vector3 = spec[1]
+		var srot: Vector3 = spec[2]
+		_add_box(_act3_group, ssz, spos, asteroid_mat, srot)
+		_add_box(_act3_group, Vector3(ssz.x * 0.25, ssz.y * 0.92, ssz.z * 0.25), spos, cosmic_violet, srot)
+
+
+func _apply_act_biome(round_num: int) -> void:
+	var act := 1
+	if round_num >= 9:
+		act = 3
+	elif round_num >= 5:
+		act = 2
+	_current_act = act
+
+	if _act1_group:
+		_act1_group.visible = (act == 1)
+	if _act2_group:
+		_act2_group.visible = (act == 2)
+	if _act3_group:
+		_act3_group.visible = (act == 3)
+
+	# Subtle per-act atmospheric fog & warm-sun tinting
+	# CRITICAL: keep ambient_light_color near-white (0.8, 0.84, 0.95) and KeyLight bright (1.2)
+	var fog_col := Color(0.46, 0.56, 0.72)
+	var sun_col := Color(1.0, 0.97, 0.92)
+	var fog_energy := 0.55
+	match act:
+		1:
+			# Helicarrier Outpost: warm daylight sun, crisp blue-grey distant fog
+			fog_col = Color(0.46, 0.56, 0.72)
+			sun_col = Color(1.0, 0.97, 0.92)
+			fog_energy = 0.55
+		2:
+			# Sanctum Citadel: warm amber-twilight sun, subtle violet-slate fog
+			fog_col = Color(0.36, 0.30, 0.48)
+			sun_col = Color(1.0, 0.91, 0.80)
+			fog_energy = 0.55
+		3:
+			# Infinity Throne: dramatic golden sun, deep cosmic-amber fog
+			fog_col = Color(0.42, 0.28, 0.18)
+			sun_col = Color(1.0, 0.90, 0.70)
+			fog_energy = 0.58
+
+	if _world_env and _world_env.environment:
+		var env := _world_env.environment
+		env.ambient_light_color = Color(0.8, 0.84, 0.95)
+		env.ambient_light_energy = 0.8
+		env.fog_enabled = true
+		env.fog_mode = Environment.FOG_MODE_DEPTH
+		env.fog_light_color = fog_col
+		env.fog_light_energy = fog_energy
+		env.fog_density = 0.28
+		env.fog_depth_begin = 28.0
+		env.fog_depth_end = 76.0
+		env.fog_depth_curve = 1.1
+
+	if _key_light:
+		_key_light.light_color = sun_col
+		_key_light.light_energy = 1.2
 
 
 func _apply_pedestal_theme_mats(node: Node) -> void:
@@ -772,6 +1124,8 @@ func _set_bench_visible(show_bench: bool) -> void:
 func _on_phase_changed(new_phase: int) -> void:
 	_cancel_drag()
 	if new_phase == GameManager.Phase.PREP:
+		_ult_focus_timer = 0.0
+		_ult_focus_cooldown = 0.0
 		_clear_combat_visuals()
 		if vfx_manager:
 			vfx_manager.clear_all()
@@ -790,7 +1144,8 @@ func _on_phase_changed(new_phase: int) -> void:
 		_play_sfx("defeat")
 
 
-func _on_round_changed(_round_num: int, _wave_data: Dictionary) -> void:
+func _on_round_changed(round_num: int, _wave_data: Dictionary) -> void:
+	_apply_act_biome(round_num)
 	if GameManager and GameManager.phase == GameManager.Phase.PREP:
 		_refresh_enemy_preview()
 
@@ -973,6 +1328,8 @@ func _on_combat_unit_attacked(attacker: UnitEntity, target: UnitEntity, _damage:
 	var col: Color = _safe_color(attacker.data.get("color_accent", Color(0.3, 0.88, 1.0)))
 	if vfx_manager:
 		vfx_manager.spawn_unit_basic_attack(attacker.id, from_pos, to_pos, is_ranged, col)
+		if is_crit and vfx_manager.has_method("spawn_crit_burst"):
+			vfx_manager.spawn_crit_burst(to_pos)
 	if is_ranged:
 		_play_sfx("hit_energy")
 	else:
@@ -1026,6 +1383,12 @@ func _on_combat_unit_ability_cast(caster: UnitEntity, ability_type: String, targ
 		if t is UnitEntity:
 			tgt_positions.append(grid_f_to_world(t.world_pos))
 
+	# Step 4.5: One slow close-up when a non-minion special power fires
+	if caster.id != "minion_drone" and _ult_focus_cooldown <= 0.0:
+		_ult_focus_pos = caster_pos
+		_ult_focus_timer = 1.05
+		_ult_focus_cooldown = 5.5
+
 	if vfx_manager:
 		vfx_manager.spawn_ability_vfx(ability_type, caster_pos, tgt_positions, epi_pos)
 		vfx_manager.spawn_floating_text(caster_pos + Vector3(0.0, 0.45, 0.0), caster.ability_name.to_upper(), Color(1.0, 0.92, 0.35), true)
@@ -1052,6 +1415,9 @@ func _on_combat_unit_died(entity: UnitEntity, _killer: UnitEntity) -> void:
 	var vis: UnitVisual = _combat_visuals.get(entity.uid, null)
 	if vis and is_instance_valid(vis):
 		vis.play_ko_fade()
+	if vfx_manager and vfx_manager.has_method("spawn_ko_burst"):
+		var ko_col := _safe_color(entity.data.get("color_accent", Color(1.0, 0.56, 0.22)))
+		vfx_manager.spawn_ko_burst(grid_f_to_world(entity.world_pos), ko_col)
 	add_shake(0.2)
 	_play_sfx("unit_ko")
 	var counts := get_combat_counts()

@@ -1,0 +1,224 @@
+# Hero: solar_archer | Archetype: normal | Bob 1.3.1
+clip = "idle_loop"
+rig = skeleton("biped", 1.9600, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.6200),
+  spine=(0.0000, 0.0000, 0.8200),
+  chest=(0.0000, -0.0100, 1.0600),
+  neck=(0.0000, 0.0000, 1.3600),
+  head=(0.0000, 0.0000, 1.4600),
+  shoulder_l=(0.0900, 0.0000, 1.2800),
+  arm_l=(0.3000, 0.0000, 1.2700),
+  forearm_l=(0.4900, -0.0300, 1.0000),
+  hand_l=(0.6400, -0.0700, 0.7800),
+  fingers_l=(0.7000, -0.1000, 0.7000),
+  thigh_l=(0.1450, 0.0000, 0.6000),
+  shin_l=(0.1550, -0.0200, 0.3300),
+  foot_l=(0.1650, 0.0100, 0.0800),
+  toes_l=(0.1650, -0.1600, 0.0350)
+)
+
+_w_idle = sin(2*pi*t/1.6)
+_w_walk = sin(2*pi*t/0.85)
+_c_walk = cos(2*pi*t/0.85)
+_atk_p = keys(t, [(0, 0), (0.238, -0.8), (0.493, 1.25, "spring"), (0.850, 0)])
+_cast_p = keys(t, [(0, 0), (0.402, 1.0), (0.782, -0.8, "spring"), (1.150, 0)])
+_dead_p = keys(t, [(0, 0), (0.660, 1, "in"), (1.200, 1)])
+
+p = (
+  pose(rig,
+    hips=(2*_w_idle, 0, 3*_w_idle),
+    chest=(-4 + 3*_w_idle, 0, -2*_w_idle),
+    head=(2 - 2*_w_idle, 0, 0),
+    arm_l=(12 + 4*_w_idle, 14 + 3*_w_idle, 0),
+    forearm_l=(24 + 4*_w_idle, 0, 0),
+    arm_r=(14 - 4*_w_idle, -14 - 3*_w_idle, 0),
+    forearm_r=(28 - 4*_w_idle, 0, 0),
+    move=(0, 0, 0.0180*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(6, 0, 7*_w_walk),
+    chest=(4, 0, -9*_w_walk),
+    head=(-4, 0, 2*_w_walk),
+    arm_l=(32*_w_walk, 12, 0),
+    forearm_l=(28 + 12*max(0, _w_walk), 0, 0),
+    arm_r=(-32*_w_walk, -12, 0),
+    forearm_r=(28 + 12*max(0, -_w_walk), 0, 0),
+    thigh_l=(-34*_w_walk, 0, 0),
+    shin_l=(12 + 28*max(0, _c_walk), 0, 0),
+    thigh_r=(34*_w_walk, 0, 0),
+    shin_r=(12 + 28*max(0, -_c_walk), 0, 0),
+    move=(0, 0, 0.0320*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(6*_atk_p, 0, -22*_atk_p),
+    chest=(10*_atk_p, 0, -24*_atk_p),
+    head=(-4*_atk_p, 0, 18*_atk_p),
+    arm_r=(74*_atk_p + 12, -16, 0),
+    forearm_r=(14 - 10*_atk_p, 0, 0),
+    arm_l=(-22*_atk_p + 10, 18, 0),
+    forearm_l=(38, 0, 0),
+    move=(0, -0.1400*max(0, _atk_p), 0)
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-14*_cast_p, 0, 0),
+    head=(-8*_cast_p, 0, 0),
+    arm_l=(72*_cast_p + 16, -18*_cast_p, 0),
+    arm_r=(72*_cast_p + 16, 18*_cast_p, 0),
+    forearm_l=(16, 0, 0),
+    forearm_r=(16, 0, 0),
+    move=(0, -0.0800*max(0, -_cast_p), 0.0600*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(-86*_dead_p, 0, 0),
+    arm_l=(-25*_dead_p, 35*_dead_p, 0),
+    arm_r=(-25*_dead_p, -35*_dead_p, 0),
+    move=(0, 0.2600*_dead_p, -0.5400*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: NORMAL (heroic broad-shouldered V-taper, big gauntlets, short sturdy legs) ---
+_torso = join(
+  loft([
+    (0.6000, [(0.1700,0.1100), (0,0.1400), (-0.1700,0.1100), (-0.1700,-0.1100), (0,-0.1400), (0.1700,-0.1100)]),
+    (0.9000, [(0.1800,0.1100), (0,0.1400), (-0.1800,0.1100), (-0.1800,-0.1200), (0,-0.1600), (0.1800,-0.1200)]),
+    (1.2600, [(0.2900,0.1300), (0,0.1700), (-0.2900,0.1300), (-0.2900,-0.1500), (0,-0.2000), (0.2900,-0.1500)]),
+    (1.4400, [(0.1100,0.0700), (0,0.0900), (-0.1100,0.0700), (-0.1100,-0.0800), (0,-0.1000), (0.1100,-0.0800)])
+  ], segs=24),
+  box(0.4600, 0.2800, 0.2800, at=(0, -0.0400, 1.1400)) | bevel(all, 0.0650, segs=2),
+  tube([(0.1450, 0, 0.6000), (0.1550, -0.0200, 0.3300)], [0.1100, 0.0880], segs=16) | mirror(x),
+  tube([(0.3000, 0, 1.2700), (0.4900, -0.0300, 1.0000)], [0.0920, 0.0780], segs=16) | mirror(x)
+) | remesh(0.0320)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.4800, 0.1800, 0.7600), metallic=0.080, roughness=0.620)
+
+# Chunky oversized gauntlets, shoulder pauldrons & boots
+_gaunt_l = join(
+  tube([(0.4800, -0.0300, 1.0200), (0.6400, -0.0700, 0.7800)], [0.0975, 0.1293], segs=16),
+  box(0.2014, 0.2226, 0.2120, at=(0.6700, -0.0800, 0.7300)) | bevel(all, 0.0583, segs=2)
+)
+_pauldron_l = icosphere(0.1426, 2) | scale(1.15, 1.0, 0.88) | move(0.3300, 0, 1.3000)
+_boot_l = join(
+  tube([(0.1550, -0.0200, 0.3500), (0.1650, 0.0100, 0.0800)], [0.1020, 0.1102], segs=16),
+  box(0.1887, 0.3264, 0.1428, at=(0.1650, -0.0800, 0.0714)) | bevel(all, 0.0428, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _pauldron_l, _pauldron_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0300) | bind(p) | smooth(45) | mat("sec_mat", color=(0.2200, 0.2600, 0.4200), metallic=0.080, roughness=0.620)
+
+# Heroic belt + chest emblem frame
+_belt = box(0.4000, 0.3000, 0.1000, at=(0, -0.0100, 0.7200)) | bevel(all, 0.0300)
+_buckle = box(0.1300, 0.0800, 0.1200, at=(0, -0.1500, 0.7200)) | bevel(all, 0.0200)
+body_accent = join(_belt, _buckle) | bind(p, "hips") | smooth(40) | mat("acc_mat", color=(0.9800, 0.7800, 0.2200), metallic=0.120, roughness=0.570)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0987, 0.4300, at=(0, 0.0000, 1.4950), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2350, 0.2250, 0.2600) | move(0, 0.0000, 1.6900)
+_head_jaw = box(0.3102, 0.2745, 0.2392, at=(0, -0.0405, 1.5808)) | bevel(all, 0.0658, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.8600, 0.6800, 0.5600), metallic=0.080, roughness=0.620)
+_eye_l = box(0.0705, 0.0360, 0.0390, at=(0.0850, -0.2150, 1.7000), rot=(0, 0, -8)) | bevel(all, 0.0094)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.9600, 0.9000, 1.0000))
+
+
+# --- HERO SIGNATURE DETAILS ---
+# Iconic pointed Hawkeye purple mask with flaring wing-horns + brow crest + crisp glowing eye slits!
+_sa_mask_band = box(0.47, 0.32, 0.18, at=(0, -0.06, 1.74)) | bevel(all, 0.045, segs=2)
+_sa_mask_nose = box(0.078, 0.09, 0.15, at=(0, -0.215, 1.67)) | bevel(all, 0.020)
+_sa_mask_wing_l = extrude2d([
+  (0.15, 0.00), (0.27, 0.02), (0.44, 0.28), (0.25, 0.17), (0.14, 0.12)
+], -0.038, 0.038) | rot(82, 0, -14) | move(0.02, -0.09, 1.77)
+_sa_mask_horn_c = cone(0.062, 0.012, 0.19, segs=8, at=(0, -0.17, 1.94), rot=(12, 0, 0))
+_sa_mask = join(
+  _sa_mask_band,
+  _sa_mask_nose,
+  _sa_mask_horn_c,
+  _sa_mask_wing_l, _sa_mask_wing_l | mirror(x)
+) | remesh(0.022)
+sa_mask = _sa_mask | bind(p, "head") | smooth(35) | mat("sa_purple", color=(0.4800, 0.1800, 0.7600), metallic=0.060, roughness=0.660)
+
+# Glowing masked marksman eye-lenses set cleanly proud on front of purple mask!
+_sa_eye_l = box(0.095, 0.055, 0.045, at=(0.090, -0.228, 1.735), rot=(0, 0, -12)) | bevel(all, 0.010)
+sa_mask_eyes = join(_sa_eye_l, _sa_eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.9600, 0.9000, 1.0000))
+
+# Swept sandy hair poking cleanly out the open top of the cowl
+_sa_hair = join(
+  icosphere(0.215, 2) | scale(1.02, 1.04, 0.62) | move(0, 0.03, 1.89),
+  box(0.20, 0.22, 0.11, at=(0, -0.04, 1.96), rot=(14, 0, 0)) | bevel(all, 0.035)
+) | remesh(0.024)
+sa_hair = _sa_hair | bind(p, "head") | smooth(45) | mat("sa_hair", color=(0.5200, 0.3600, 0.2200), metallic=0.040, roughness=0.760)
+
+# Clean tactical diagonal quiver strap + bold golden Hawkeye chest V-chevron
+_sa_strap = tube([(-0.26, 0.16, 1.32), (-0.10, -0.195, 1.18), (0.16, -0.17, 0.80), (0.21, 0.13, 0.72)], 0.032, segs=10)
+_sa_chev = extrude2d([
+  ( 0.18,  0.07), ( 0.14,  0.07), ( 0.00, -0.06), (-0.14,  0.07),
+  (-0.18,  0.07), ( 0.00, -0.12)
+], -0.020, 0.020) | rot(90, 0, 0) | move(0, -0.205, 1.16)
+sa_chest_harness = join(_sa_strap, _sa_chev) | bind(p, "chest") | smooth(35) | mat("sa_gold", color=(0.9800, 0.7800, 0.2200), metallic=0.140, roughness=0.540)
+
+# Large angled tactical shoulder quiver on back with 5 tall fanned arrow shafts & vivid fletchings!
+_sa_quiver_body = cyl(0.11, 0.72, segs=16, at=(-0.22, 0.24, 1.24), rot=(-10, 28, 0))
+_sa_quiver_rim = torus(0.118, 0.026, segs=16) | rot(-10, 28, 0) | move(-0.37, 0.21, 1.56)
+sa_quiver = _sa_quiver_body | bind(p, "chest") | smooth(35) | mat("sa_navy", color=(0.2200, 0.2600, 0.4200), metallic=0.100, roughness=0.600)
+sa_quiver_rim = _sa_quiver_rim | bind(p, "chest") | smooth(35) | mat("sa_gold", color=(0.9800, 0.7800, 0.2200), metallic=0.140, roughness=0.540)
+
+_sa_arrow_shafts = join(
+  cyl(0.017, 0.38, segs=8, at=(-0.44, 0.20, 1.72), rot=(-12, 36, 0)),
+  cyl(0.017, 0.40, segs=8, at=(-0.38, 0.24, 1.76), rot=(-8, 26, 0)),
+  cyl(0.017, 0.38, segs=8, at=(-0.32, 0.26, 1.78), rot=(-4, 16, 0)),
+  cyl(0.017, 0.36, segs=8, at=(-0.49, 0.16, 1.65), rot=(-16, 46, 0)),
+  cyl(0.017, 0.34, segs=8, at=(-0.53, 0.14, 1.58), rot=(-18, 54, 0))
+)
+sa_quiver_arrows = _sa_arrow_shafts | bind(p, "chest") | mat("sa_gold", color=(0.9800, 0.7800, 0.2200), metallic=0.140, roughness=0.540)
+
+_sa_fletches = join(
+  box(0.095, 0.032, 0.15, at=(-0.51, 0.18, 1.87), rot=(-12, 36, 0)) | bevel(all, 0.008),
+  box(0.095, 0.032, 0.15, at=(-0.43, 0.24, 1.92), rot=(-8, 26, 0)) | bevel(all, 0.008),
+  box(0.095, 0.032, 0.15, at=(-0.35, 0.27, 1.94), rot=(-4, 16, 0)) | bevel(all, 0.008),
+  box(0.095, 0.032, 0.15, at=(-0.57, 0.14, 1.79), rot=(-16, 46, 0)) | bevel(all, 0.008),
+  box(0.095, 0.032, 0.15, at=(-0.62, 0.12, 1.70), rot=(-18, 54, 0)) | bevel(all, 0.008)
+)
+sa_quiver_fletch = _sa_fletches | bind(p, "chest") | mat("sa_fletch", color=(0.9200, 0.2800, 0.8800), metallic=0.050, roughness=0.600)
+
+# HUGE smooth glowing recurve energy bow held boldly forward in LEFT hand (hand_l)!
+# Rotated outward (+28 deg Z) & pitched (-28 deg X) so in idle pose the bow stands tall & arrow aims forward-outward with ZERO torso clip!
+_bow_riser = join(
+  box(0.088, 0.12, 0.34, at=(0, -0.04, 0)) | bevel(all, 0.022),
+  box(0.115, 0.16, 0.085, at=(0, -0.07, 0.15)) | bevel(all, 0.018),
+  box(0.115, 0.16, 0.085, at=(0, -0.07, -0.15)) | bevel(all, 0.018)
+)
+_bow_limbs = join(
+  tube([
+    (0, -0.06,  0.15),
+    (0, -0.16,  0.28),
+    (0, -0.25,  0.44),
+    (0, -0.26,  0.60),
+    (0, -0.18,  0.74),
+    (0, -0.10,  0.84),
+    (0, -0.17,  0.94)
+  ], [0.052, 0.049, 0.046, 0.042, 0.037, 0.032, 0.024], segs=12),
+  tube([
+    (0, -0.06, -0.15),
+    (0, -0.15, -0.26),
+    (0, -0.23, -0.40),
+    (0, -0.24, -0.52),
+    (0, -0.16, -0.62),
+    (0, -0.09, -0.70),
+    (0, -0.15, -0.78)
+  ], [0.052, 0.049, 0.046, 0.042, 0.037, 0.032, 0.024], segs=12)
+)
+_bow_string = tube([
+  (0, -0.16,  0.92),
+  (0,  0.08,  0.04),
+  (0, -0.14, -0.76)
+], 0.020, segs=8)
+_bow_arrow = join(
+  cyl(0.022, 0.78, segs=10, at=(0, -0.30, 0.04), rot=(90, 0, 0)),
+  cone(0.068, 0.008, 0.22, segs=6, at=(0, -0.74, 0.04), rot=(-90, 0, 0))
+)
+sa_bow_riser = _bow_riser | rot(-28, 0, -18) | move(0.76, -0.18, 0.88) | bind(p, "hand_l") | smooth(35) | mat("sa_navy", color=(0.2200, 0.2600, 0.4200), metallic=0.100, roughness=0.600)
+sa_bow_energy = _bow_limbs | rot(-28, 0, -18) | move(0.76, -0.18, 0.88) | bind(p, "hand_l") | smooth(40) | mat("neon", color=(1.0000, 0.7800, 0.1800))
+sa_bow_arrow = join(_bow_string, _bow_arrow) | rot(-28, 0, -18) | move(0.76, -0.18, 0.88) | bind(p, "hand_l") | mat("neon", color=(1.0000, 0.9500, 0.5600))
+
+# Tactical forearm archer guard on right arm
+sa_bracer_r = box(0.14, 0.16, 0.14, at=(-0.60, -0.09, 0.82), rot=(0, 26, 0)) | bevel(all, 0.028) | bind(p, "forearm_r") | smooth(35) | mat("sa_purple", color=(0.4800, 0.1800, 0.7600), metallic=0.060, roughness=0.660)
+render(size=(512, 512), fast=true, transparent=true)
+camera((2.646, -5.194, 1.666), (0, 0, 0.980), fov=32)
+world(top=(0.75, 0.85, 0.98), horizon=(0.95, 0.94, 0.92), strength=1.1)
+sun(dir=(0.5, 0.9, -1.0), strength=2.4)

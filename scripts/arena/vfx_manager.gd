@@ -225,7 +225,9 @@ func spawn_web_shot(from_pos: Vector3, to_pos: Vector3, heavy: bool = false) -> 
 
 
 ## Spider-Man 3D Radial Spider-Web Net (8 silk spokes + 3 concentric web rings!)
-func spawn_web_net(world_pos: Vector3, radius: float = 1.6, duration: float = 1.1) -> void:
+func spawn_web_net(world_pos: Vector3, radius: float = 1.6, duration: float = 0.46) -> void:
+	var clamped_r := minf(radius, 2.2)
+	var clamped_d := minf(duration, 0.48)
 	var root := Node3D.new()
 	root.position = world_pos + Vector3(0.0, 0.14, 0.0)
 	root.scale = Vector3.ONE * 0.18
@@ -237,7 +239,7 @@ func spawn_web_net(world_pos: Vector3, radius: float = 1.6, duration: float = 1.
 	for i in range(8):
 		var spoke := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		box.size = Vector3(0.055, 0.04, radius * 2.0)
+		box.size = Vector3(0.055, 0.04, clamped_r * 2.0)
 		spoke.mesh = box
 		spoke.rotation_degrees.y = float(i) * 22.5
 		spoke.material_override = mat
@@ -247,8 +249,8 @@ func spawn_web_net(world_pos: Vector3, radius: float = 1.6, duration: float = 1.
 	for r_mult in [0.35, 0.68, 1.0]:
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = radius * r_mult - 0.04
-		torus.outer_radius = radius * r_mult + 0.04
+		torus.inner_radius = clamped_r * r_mult - 0.04
+		torus.outer_radius = clamped_r * r_mult + 0.04
 		torus.rings = 16
 		torus.ring_segments = 6
 		ring.mesh = torus
@@ -258,8 +260,8 @@ func spawn_web_net(world_pos: Vector3, radius: float = 1.6, duration: float = 1.
 
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(root, "scale", Vector3.ONE, 0.16).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
-	tween.tween_property(mat, "albedo_color:a", 0.0, duration * 0.45).set_delay(duration * 0.55)
+	tween.tween_property(root, "scale", Vector3.ONE, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
+	tween.tween_property(mat, "albedo_color:a", 0.0, clamped_d * 0.5).set_delay(clamped_d * 0.5)
 	tween.chain().tween_callback(_cleanup_node.bind(root))
 
 
@@ -594,24 +596,104 @@ func spawn_projectile(from_pos: Vector3, to_pos: Vector3, color: Color = Color(0
 	)
 
 
+## Reusable short CPUParticles3D burst with clean auto-cleanup
+func spawn_particle_burst(world_pos: Vector3, color: Color, count: int = 14, speed: float = 4.5, lifetime: float = 0.35) -> void:
+	var particles := CPUParticles3D.new()
+	particles.position = world_pos
+	particles.amount = maxi(count, 4)
+	particles.lifetime = clampf(lifetime, 0.14, 0.48)
+	particles.one_shot = true
+	particles.explosiveness = 0.92
+	particles.randomness = 0.35
+	particles.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	particles.emission_sphere_radius = 0.20
+	particles.direction = Vector3(0.0, 0.6, 0.0)
+	particles.spread = 180.0
+	particles.gravity = Vector3(0.0, -7.8, 0.0)
+	particles.initial_velocity_min = speed * 0.55
+	particles.initial_velocity_max = speed
+	particles.scale_amount_min = 0.55
+	particles.scale_amount_max = 1.15
+
+	var scale_curve := Curve.new()
+	scale_curve.add_point(Vector2(0.0, 1.0))
+	scale_curve.add_point(Vector2(0.65, 0.72))
+	scale_curve.add_point(Vector2(1.0, 0.0))
+	particles.scale_amount_curve = scale_curve
+
+	var pmesh := SphereMesh.new()
+	pmesh.radius = 0.085
+	pmesh.height = 0.17
+	pmesh.radial_segments = 6
+	pmesh.rings = 3
+	pmesh.material = _make_unshaded_mat(Color(color.r, color.g, color.b, 0.96), 3.4, false)
+	particles.mesh = pmesh
+
+	_register(particles)
+	particles.emitting = true
+
+	var tw := particles.create_tween()
+	tw.tween_interval(particles.lifetime + 0.12)
+	tw.tween_callback(_cleanup_node.bind(particles))
+
+
+## Crisp single bright impact flash spark
+func spawn_hit_flash_spark(world_pos: Vector3, color: Color = Color(1.0, 0.96, 0.85), scale_mult: float = 1.0) -> void:
+	var root := Node3D.new()
+	root.position = world_pos
+	root.scale = Vector3.ONE * 0.28
+	_register(root)
+
+	var core_mat := _make_unshaded_mat(Color(1.0, 1.0, 0.98, 0.98), 4.6, true)
+	var core := MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.18
+	sph.height = 0.36
+	sph.radial_segments = 8
+	sph.rings = 4
+	core.mesh = sph
+	core.material_override = core_mat
+	root.add_child(core)
+
+	var ray_mat := _make_unshaded_mat(Color(color.r, color.g, color.b, 0.95), 4.0, true)
+	for rot_z in [35.0, -35.0]:
+		var ray := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = Vector3(0.95, 0.065, 0.065)
+		ray.mesh = box
+		ray.rotation_degrees = Vector3(0.0, randf_range(-25.0, 25.0), rot_z)
+		ray.material_override = ray_mat
+		root.add_child(ray)
+
+	var target_scale := Vector3.ONE * clampf(scale_mult, 0.55, 1.45)
+	var tw := root.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(root, "scale", target_scale, 0.14).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+	tw.tween_property(core_mat, "albedo_color:a", 0.0, 0.16)
+	tw.tween_property(ray_mat, "albedo_color:a", 0.0, 0.16)
+	tw.chain().tween_callback(_cleanup_node.bind(root))
+
+
+## Golden critical hit spark + particle burst
+func spawn_crit_burst(world_pos: Vector3) -> void:
+	var p := world_pos + Vector3(0.0, 1.12, 0.0)
+	spawn_hit_flash_spark(p, Color(1.0, 0.92, 0.30), 1.35)
+	spawn_particle_burst(p, Color(1.0, 0.88, 0.24), 18, 5.4, 0.38)
+
+
+## Unit KO pop burst + short shockwave
+func spawn_ko_burst(world_pos: Vector3, color: Color = Color(1.0, 0.56, 0.22)) -> void:
+	var p := world_pos + Vector3(0.0, 0.95, 0.0)
+	spawn_hit_flash_spark(p, color, 1.3)
+	spawn_particle_burst(p, color, 20, 5.6, 0.42)
+	spawn_shockwave(world_pos, color, 2.2, 0.38)
+
+
 ## Quick melee/ranged hit spark burst
 func spawn_hit_burst(world_pos: Vector3, color: Color = Color(1.0, 0.85, 0.3), max_scale: float = 0.65) -> void:
-	var burst := MeshInstance3D.new()
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.35
-	sphere.height = 0.7
-	burst.mesh = sphere
-	var mat := _make_unshaded_mat(color, 2.8, true)
-	burst.material_override = mat
-	burst.position = world_pos
-	burst.scale = Vector3.ONE * 0.2
-	_register(burst)
-
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(burst, "scale", Vector3.ONE * max_scale, 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
-	tween.tween_property(mat, "albedo_color:a", 0.0, 0.24)
-	tween.chain().tween_callback(_cleanup_node.bind(burst))
+	spawn_hit_flash_spark(world_pos, color, clampf(max_scale * 1.1, 0.55, 1.35))
+	var pcount := clampi(int(round(max_scale * 13.0)), 8, 16)
+	spawn_particle_burst(world_pos, color, pcount, 4.4, 0.32)
 
 
 ## Energy beam (Doctor Doom beam, Ultron beam, Thanos beam)
@@ -692,7 +774,9 @@ func spawn_shockwave(world_pos: Vector3, color: Color = Color(0.25, 1.0, 0.4), m
 
 
 ## Rotating mystic mandala rings (Doctor Strange portal, Scarlet Witch chaos hex, Loki illusions)
-func spawn_mystic_rings(world_pos: Vector3, color: Color = Color(1.0, 0.58, 0.15), radius: float = 2.0, duration: float = 0.65) -> void:
+func spawn_mystic_rings(world_pos: Vector3, color: Color = Color(1.0, 0.58, 0.15), radius: float = 2.0, duration: float = 0.45) -> void:
+	var clamped_r := minf(radius, 2.4)
+	var clamped_d := minf(duration, 0.48)
 	var root := Node3D.new()
 	root.position = world_pos + Vector3(0.0, 0.35, 0.0)
 	_register(root)
@@ -701,8 +785,8 @@ func spawn_mystic_rings(world_pos: Vector3, color: Color = Color(1.0, 0.58, 0.15
 	for i in range(2):
 		var ring := MeshInstance3D.new()
 		var torus := TorusMesh.new()
-		torus.inner_radius = radius * (0.78 - i * 0.25)
-		torus.outer_radius = radius * (0.88 - i * 0.25)
+		torus.inner_radius = clamped_r * (0.78 - i * 0.25)
+		torus.outer_radius = clamped_r * (0.88 - i * 0.25)
 		torus.rings = 18
 		torus.ring_segments = 8
 		ring.mesh = torus
@@ -714,10 +798,10 @@ func spawn_mystic_rings(world_pos: Vector3, color: Color = Color(1.0, 0.58, 0.15
 
 	var tween := create_tween()
 	tween.set_parallel(true)
-	tween.tween_property(root, "rotation_degrees:y", 240.0, duration).set_ease(Tween.EASE_OUT)
-	tween.tween_property(root, "scale", Vector3.ONE * 1.25, duration).set_ease(Tween.EASE_OUT)
+	tween.tween_property(root, "rotation_degrees:y", 220.0, clamped_d).set_ease(Tween.EASE_OUT)
+	tween.tween_property(root, "scale", Vector3.ONE * 1.15, clamped_d).set_ease(Tween.EASE_OUT)
 	for m in mats:
-		tween.tween_property(m, "albedo_color:a", 0.0, duration * 0.6).set_delay(duration * 0.4)
+		tween.tween_property(m, "albedo_color:a", 0.0, clamped_d * 0.6).set_delay(clamped_d * 0.4)
 	tween.chain().tween_callback(_cleanup_node.bind(root))
 
 
@@ -1212,37 +1296,37 @@ func spawn_solar_nova(_caster_pos: Vector3, target_positions: Array[Vector3], ep
 
 	var outer := MeshInstance3D.new()
 	var ocyl := CylinderMesh.new()
-	ocyl.top_radius = 1.05
-	ocyl.bottom_radius = 1.35
-	ocyl.height = 7.5
+	ocyl.top_radius = 0.50
+	ocyl.bottom_radius = 0.60
+	ocyl.height = 6.2
 	ocyl.radial_segments = 14
 	outer.mesh = ocyl
-	outer.position.y = 3.75
-	var omat := _make_unshaded_mat(Color(1.0, 0.48, 0.08, 0.78), 3.8, true)
+	outer.position.y = 3.1
+	var omat := _make_unshaded_mat(Color(1.0, 0.48, 0.08, 0.42), 2.4, true)
 	outer.material_override = omat
 	pillar.add_child(outer)
 
 	var inner := MeshInstance3D.new()
 	var icyl := CylinderMesh.new()
-	icyl.top_radius = 0.48
-	icyl.bottom_radius = 0.62
-	icyl.height = 7.8
+	icyl.top_radius = 0.22
+	icyl.bottom_radius = 0.28
+	icyl.height = 6.4
 	icyl.radial_segments = 10
 	inner.mesh = icyl
-	inner.position.y = 3.9
-	var imat := _make_unshaded_mat(Color(1.0, 0.96, 0.55, 0.95), 4.8, true)
+	inner.position.y = 3.2
+	var imat := _make_unshaded_mat(Color(1.0, 0.94, 0.52, 0.45), 2.8, true)
 	inner.material_override = imat
 	pillar.add_child(inner)
 
 	for tp in target_positions:
-		spawn_hit_burst(tp + Vector3(0.0, 1.15, 0.0), Color(1.0, 0.74, 0.20), 1.25)
+		spawn_hit_burst(tp + Vector3(0.0, 1.15, 0.0), Color(1.0, 0.74, 0.20), 1.1)
 
 	var tw := pillar.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(pillar, "scale", Vector3(1.2, 1.15, 1.2), 0.22).set_ease(Tween.EASE_OUT)
-	tw.tween_property(outer, "scale", Vector3(0.25, 1.15, 0.25), 0.42).set_delay(0.22).set_ease(Tween.EASE_IN)
-	tw.tween_property(omat, "albedo_color:a", 0.0, 0.44).set_delay(0.22)
-	tw.tween_property(imat, "albedo_color:a", 0.0, 0.36).set_delay(0.20)
+	tw.tween_property(pillar, "scale", Vector3(1.05, 1.05, 1.05), 0.14).set_ease(Tween.EASE_OUT)
+	tw.tween_property(outer, "scale", Vector3(0.25, 1.05, 0.25), 0.30).set_delay(0.14).set_ease(Tween.EASE_IN)
+	tw.tween_property(omat, "albedo_color:a", 0.0, 0.30).set_delay(0.14)
+	tw.tween_property(imat, "albedo_color:a", 0.0, 0.26).set_delay(0.12)
 	tw.chain().tween_callback(_cleanup_node.bind(pillar))
 
 
@@ -1450,8 +1534,29 @@ func spawn_orbital_strike(_caster_pos: Vector3, target_positions: Array[Vector3]
 # DEDICATED ULTIMATE ABILITY VFX DISPATCHER (ALL 23 ABILITIES)
 # ==============================================================================
 
+func _ability_burst_color(ability_type: String) -> Color:
+	match ability_type:
+		"aoe_blast", "chain_lightning", "frost_nova":
+			return Color(0.45, 0.92, 1.0)
+		"stun_slam", "illusion_strike", "doom_beam", "soul_siphon":
+			return Color(0.24, 1.0, 0.52)
+		"shield_taunt", "starfall_aegis":
+			return Color(0.42, 0.80, 1.0)
+		"heal_portal", "infinity_snap", "speed_blitz", "arrow_volley", "solar_nova":
+			return Color(1.0, 0.82, 0.24)
+		"kinetic_burst", "magnetic_pull", "psion_blink":
+			return Color(0.86, 0.34, 1.0)
+		"chaos_hex", "drone_barrage", "symbiote_bite", "orbital_strike":
+			return Color(1.0, 0.22, 0.32)
+		_:
+			return Color(0.92, 0.96, 1.0)
+
+
 func spawn_ability_vfx(ability_type: String, caster_pos: Vector3, target_positions: Array[Vector3], epicenter: Vector3) -> void:
 	var primary := target_positions[0] if not target_positions.is_empty() else epicenter
+	var burst_col := _ability_burst_color(ability_type)
+	spawn_hit_flash_spark(primary + Vector3(0.0, 1.05, 0.0), burst_col, 1.35)
+	spawn_particle_burst(primary + Vector3(0.0, 0.95, 0.0), burst_col, 16, 5.2, 0.38)
 	match ability_type:
 		"aoe_blast": # Iron Man Unibeam Laser Cannon
 			spawn_repulsor_laser(caster_pos, primary, true)
@@ -1464,19 +1569,19 @@ func spawn_ability_vfx(ability_type: String, caster_pos: Vector3, target_positio
 				spawn_lightning_strike(target_positions[i], Color(0.6, 0.94, 1.0))
 				prev = next_p
 		"stun_slam": # Hulk Gamma Quake Slam
-			spawn_shockwave(epicenter, Color(0.22, 1.0, 0.38), 3.9, 0.52)
-			spawn_shockwave(epicenter, Color(0.65, 1.0, 0.32), 2.5, 0.38)
+			spawn_shockwave(epicenter, Color(0.22, 1.0, 0.38), 2.6, 0.44)
+			spawn_shockwave(epicenter, Color(0.65, 1.0, 0.32), 2.1, 0.36)
 			spawn_debris_burst(epicenter, Color(0.28, 0.92, 0.35), 8)
 		"shield_taunt": # Captain America Vibranium Shield Ricochet + Protective Dome
-			spawn_energy_dome(caster_pos, Color(0.25, 0.78, 1.0), 2.4, 0.55)
-			spawn_shockwave(caster_pos, Color(0.95, 0.25, 0.25), 2.8, 0.46)
+			spawn_energy_dome(caster_pos, Color(0.25, 0.78, 1.0), 2.4, 0.44)
+			spawn_shockwave(caster_pos, Color(0.95, 0.25, 0.25), 2.5, 0.42)
 			for tp in target_positions:
 				spawn_vibranium_shield_throw(caster_pos, tp)
 		"heal_portal": # Doctor Strange Golden Sling-Ring Portal
-			spawn_mystic_rings(caster_pos, Color(1.0, 0.62, 0.14), 2.4, 0.85)
-			spawn_energy_dome(epicenter, Color(1.0, 0.72, 0.22), 3.0, 0.65)
+			spawn_mystic_rings(caster_pos, Color(1.0, 0.62, 0.14), 2.2, 0.46)
+			spawn_energy_dome(epicenter, Color(1.0, 0.72, 0.22), 2.5, 0.45)
 			for tp in target_positions:
-				spawn_mystic_rings(tp, Color(0.32, 1.0, 0.58), 1.4, 0.65)
+				spawn_mystic_rings(tp, Color(0.32, 1.0, 0.58), 1.4, 0.44)
 		"infinity_snap": # Thanos 6-Infinity-Stone Orbit + Golden Snap Wave
 			spawn_infinity_snap(caster_pos)
 			for tp in target_positions:
@@ -1490,30 +1595,30 @@ func spawn_ability_vfx(ability_type: String, caster_pos: Vector3, target_positio
 			spawn_claw_slashes(primary, Color(0.92, 0.98, 1.0), 6)
 			spawn_shockwave(primary, Color(1.0, 0.86, 0.22), 2.0, 0.32)
 		"kinetic_burst": # Black Panther Vibranium Kinetic Dome Explosion
-			spawn_energy_dome(caster_pos, Color(0.76, 0.26, 1.0), 3.6, 0.52)
-			spawn_shockwave(caster_pos, Color(0.86, 0.36, 1.0), 3.8, 0.50)
+			spawn_energy_dome(caster_pos, Color(0.76, 0.26, 1.0), 2.6, 0.44)
+			spawn_shockwave(caster_pos, Color(0.86, 0.36, 1.0), 2.5, 0.42)
 			spawn_claw_slashes(primary, Color(0.82, 0.42, 1.0), 3)
 		"chaos_hex": # Scarlet Witch Crimson Reality Hex Dome
-			spawn_energy_dome(epicenter, Color(0.98, 0.12, 0.36), 3.8, 0.65)
-			spawn_mystic_rings(epicenter, Color(1.0, 0.22, 0.46), 3.0, 0.78)
+			spawn_energy_dome(epicenter, Color(0.98, 0.12, 0.36), 2.6, 0.45)
+			spawn_mystic_rings(epicenter, Color(1.0, 0.22, 0.46), 2.4, 0.46)
 			for tp in target_positions:
 				spawn_chaos_orb_projectile(caster_pos, tp)
 		"illusion_strike": # Loki Asgardian Emerald Illusion Strike
-			spawn_mystic_rings(caster_pos, Color(0.18, 0.96, 0.52), 1.8, 0.55)
+			spawn_mystic_rings(caster_pos, Color(0.18, 0.96, 0.52), 1.8, 0.44)
 			for tp in target_positions:
 				spawn_beam(caster_pos, tp, Color(0.22, 1.0, 0.56), 0.16, 0.35)
-				spawn_mystic_rings(tp, Color(1.0, 0.84, 0.24), 1.3, 0.45)
+				spawn_mystic_rings(tp, Color(1.0, 0.84, 0.24), 1.3, 0.42)
 		"magnetic_pull": # Magneto Magnetic Vortex + Orbiting Metal Debris
-			spawn_mystic_rings(epicenter, Color(0.94, 0.24, 0.88), 3.2, 0.75)
-			spawn_shockwave(epicenter, Color(0.72, 0.32, 1.0), 3.8, 0.52)
+			spawn_mystic_rings(epicenter, Color(0.94, 0.24, 0.88), 2.4, 0.46)
+			spawn_shockwave(epicenter, Color(0.72, 0.32, 1.0), 2.6, 0.44)
 			spawn_debris_burst(epicenter, Color(0.82, 0.86, 0.95), 8)
 		"doom_beam": # Doctor Doom Latverian Emerald Doom Ray
-			spawn_mystic_rings(caster_pos, Color(0.2, 1.0, 0.45), 1.6, 0.55)
-			spawn_beam(caster_pos, primary, Color(0.2, 1.0, 0.45), 0.28, 0.52)
-			spawn_shockwave(primary, Color(0.25, 1.0, 0.5), 2.8, 0.46)
+			spawn_mystic_rings(caster_pos, Color(0.2, 1.0, 0.45), 1.6, 0.44)
+			spawn_beam(caster_pos, primary, Color(0.2, 1.0, 0.45), 0.28, 0.44)
+			spawn_shockwave(primary, Color(0.25, 1.0, 0.5), 2.5, 0.42)
 		"drone_barrage": # Ultron Orbital Crimson Sky-Laser Barrage
 			for tp in target_positions:
-				spawn_beam(tp + Vector3(0.0, 7.0, 0.0), tp, Color(1.0, 0.16, 0.22), 0.22, 0.44)
+				spawn_beam(tp + Vector3(0.0, 7.0, 0.0), tp, Color(1.0, 0.16, 0.22), 0.22, 0.42)
 				spawn_shockwave(tp, Color(1.0, 0.22, 0.24), 2.1, 0.38)
 			if target_positions.is_empty():
 				spawn_beam(caster_pos, epicenter, Color(1.0, 0.18, 0.24), 0.22, 0.42)
@@ -1539,4 +1644,4 @@ func spawn_ability_vfx(ability_type: String, caster_pos: Vector3, target_positio
 		"orbital_strike": # Siegebreaker targeting reticle + crimson orbital laser + molten debris
 			spawn_orbital_strike(caster_pos, target_positions, epicenter)
 		_:
-			spawn_shockwave(epicenter, Color(0.4, 0.85, 1.0), 2.8, 0.45)
+			spawn_shockwave(epicenter, Color(0.4, 0.85, 1.0), 2.5, 0.44)

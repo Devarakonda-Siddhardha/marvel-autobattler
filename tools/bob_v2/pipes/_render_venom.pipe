@@ -1,0 +1,220 @@
+# Hero: venom | Archetype: huge | Bob 1.3.1
+clip = "idle_loop"
+rig = skeleton("biped", 2.3600, names="humanoid", root=true,
+  hips=(0.0000, 0.0200, 0.7200),
+  spine=(0.0000, 0.0000, 0.9800),
+  chest=(0.0000, -0.0400, 1.3200),
+  neck=(0.0000, -0.1000, 1.6800),
+  head=(0.0000, -0.1200, 1.7800),
+  shoulder_l=(0.1600, -0.0200, 1.6200),
+  arm_l=(0.5000, -0.0300, 1.5600),
+  forearm_l=(0.7500, -0.0800, 1.1400),
+  hand_l=(0.8600, -0.1400, 0.7600),
+  fingers_l=(0.9000, -0.1800, 0.6200),
+  thigh_l=(0.2400, 0.0100, 0.7000),
+  shin_l=(0.2550, -0.0200, 0.3800),
+  foot_l=(0.2700, 0.0100, 0.1000),
+  toes_l=(0.2700, -0.2200, 0.0450)
+)
+
+_w_idle = sin(2*pi*t/2.0)
+_w_walk = sin(2*pi*t/1.05)
+_c_walk = cos(2*pi*t/1.05)
+_smash = keys(t, [(0, 0), (0.399, -1.0, "out"), (0.651, 1.25, "in"), (0.819, 1.0), (1.050, 0)])
+_roar = keys(t, [(0, 0), (0.438, 1.0, "out"), (0.900, 0.9), (1.250, 0)])
+_dead_p = keys(t, [(0, 0), (0.783, 1, "in"), (1.350, 1)])
+
+p = (
+  pose(rig,
+    hips=(8 + 3*_w_idle, 4*_w_idle, 0),
+    chest=(12 + 4*_w_idle, 0, 4*_w_idle),
+    head=(-14 - 3*_w_idle, 0, -3*_w_idle),
+    arm_l=(14 + 5*_w_idle, 18 + 4*_w_idle, 0),
+    forearm_l=(26 + 5*_w_idle, 0, 0),
+    arm_r=(14 - 5*_w_idle, -18 - 4*_w_idle, 0),
+    forearm_r=(26 - 5*_w_idle, 0, 0),
+    thigh_l=(-10, 0, 0),
+    shin_l=(12, 0, 0),
+    thigh_r=(-10, 0, 0),
+    shin_r=(12, 0, 0),
+    move=(0, 0, -0.0300 + 0.0250*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(10, 6*_w_walk, 6*_w_walk),
+    chest=(10, -5*_w_walk, -8*_w_walk),
+    head=(-12, 0, 0),
+    arm_l=(28*_w_walk + 10, 18, 0),
+    forearm_l=(28, 0, 0),
+    arm_r=(-28*_w_walk + 10, -18, 0),
+    forearm_r=(28, 0, 0),
+    thigh_l=(-26*_w_walk - 6, 0, 0),
+    shin_l=(12 + 22*max(0, _c_walk), 0, 0),
+    thigh_r=(26*_w_walk - 6, 0, 0),
+    shin_r=(12 + 22*max(0, -_c_walk), 0, 0),
+    move=(0, 0, 0.0350*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(22*_smash, 0, 0),
+    chest=(26*_smash + 8, 0, 0),
+    head=(-12*_smash, 0, 0),
+    arm_l=(105*max(0, -_smash) + 42*max(0, _smash), 14, 0),
+    arm_r=(105*max(0, -_smash) + 42*max(0, _smash), -14, 0),
+    forearm_l=(32, 0, 0),
+    forearm_r=(32, 0, 0),
+    move=(0, -0.1400*max(0, _smash), 0.1000*max(0, -_smash) - 0.1200*max(0, _smash))
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-18*_roar, 0, 0),
+    head=(-22*_roar, 0, 0),
+    arm_l=(35*_roar, -35*_roar + 16, 0),
+    arm_r=(35*_roar, 35*_roar - 16, 0),
+    forearm_l=(42*_roar + 20, 0, 0),
+    forearm_r=(42*_roar + 20, 0, 0),
+    move=(0, 0, 0.0500*_roar)
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(88*_dead_p, 0, 0),
+    arm_l=(40*_dead_p, 25*_dead_p, 0),
+    arm_r=(40*_dead_p, -25*_dead_p, 0),
+    move=(0, -0.3000*_dead_p, -0.6200*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: HUGE (massive gorilla-shouldered colossus, giant boulder fists, thick pillar legs) ---
+_torso_upper = join(
+  loft([
+    (0.7800, [(0.2800,0.1800), (0,0.2200), (-0.2800,0.1800), (-0.2800,-0.1800), (0,-0.2200), (0.2800,-0.1800)]),
+    (1.1600, [(0.3800,0.2200), (0,0.2800), (-0.3800,0.2200), (-0.3800,-0.2400), (0,-0.3000), (0.3800,-0.2400)]),
+    (1.5600, [(0.5200,0.2600), (0,0.3300), (-0.5200,0.2600), (-0.5200,-0.2600), (0,-0.3400), (0.5200,-0.2600)]),
+    (1.7800, [(0.3200,0.1800), (0,0.2400), (-0.3200,0.1800), (-0.3200,-0.1600), (0,-0.2000), (0.3200,-0.1600)])
+  ], segs=24),
+  # Huge hunched trapezius & boulder shoulders
+  icosphere(0.3472, 2) | scale(1.20, 1.05, 0.95) | move(0.4600, -0.0200, 1.5800) | mirror(x),
+  icosphere(0.3000, 2) | scale(1.35, 0.95, 0.85) | move(0, 0.0600, 1.6800),
+  # Massive gorilla arms & giant boulder fists
+  tube([(0.5000, -0.0300, 1.5600), (0.7500, -0.0800, 1.1400), (0.8600, -0.1400, 0.7800)], [0.1900, 0.1750, 0.2419], segs=16) | mirror(x),
+  box(0.4012, 0.4248, 0.4012, at=(0.8800, -0.1600, 0.6800)) | bevel(all, 0.1062, segs=2) | mirror(x),
+  # Lower pillar legs & huge stomping feet
+  tube([(0.2550, -0.0200, 0.4200), (0.2700, 0.0100, 0.1000)], [0.1782, 0.1890], segs=16) | mirror(x),
+  box(0.3240, 0.4968, 0.2052, at=(0.2700, -0.1000, 0.1026)) | bevel(all, 0.0594, segs=2) | mirror(x)
+) | remesh(0.0420)
+body_main = _torso_upper | bind(p) | smooth(45) | mat("main_mat", color=(0.1600, 0.1700, 0.2900), metallic=0.140, roughness=0.520)
+
+# Shorts / heavy armored lower waist & upper thighs (secondary color!)
+_shorts = join(
+  box(0.6800, 0.4800, 0.3200, at=(0, 0.0100, 0.7400)) | bevel(all, 0.0750, segs=2),
+  tube([(0.2400, 0.0100, 0.7200), (0.2550, -0.0200, 0.3800)], [0.2050, 0.1850], segs=16) | mirror(x)
+) | remesh(0.0360)
+body_secondary = _shorts | bind(p) | smooth(45) | mat("sec_mat", color=(0.2100, 0.1700, 0.3200), metallic=0.140, roughness=0.520)
+
+# Bold waistband / belt accent
+_belt = box(0.7000, 0.5000, 0.1000, at=(0, 0.0100, 0.8800)) | bevel(all, 0.0300)
+body_accent = _belt | bind(p, "hips") | smooth(40) | mat("acc_mat", color=(0.1600, 0.1700, 0.2900), metallic=0.150, roughness=0.520)
+
+# --- HERO SIGNATURE DETAILS ---
+# --- CUSTOM HEAD: MONSTROUS SYMBIOTE SKULL, HUGE JAGGED WHITE EYES, FANGS & CURVING TONGUE ---
+_vn_skull = join(
+  cyl(0.18, 0.36, at=(0, -0.09, 1.80), rot=(18, 0, 0), segs=16),
+  icosphere(0.31, 3) | scale(1.00, 1.24, 0.90) | move(0, -0.14, 2.10),
+  box(0.46, 0.34, 0.18, at=(0, -0.32, 1.97)) | bevel(all, 0.06, segs=2),
+  box(0.42, 0.34, 0.14, at=(0, -0.31, 1.74), rot=(26, 0, 0)) | bevel(all, 0.048, segs=2),
+  box(0.10, 0.20, 0.26, at=(0.22, -0.22, 1.86)) | bevel(all, 0.03) | mirror(x)
+) | remesh(0.028)
+vn_head = _vn_skull | bind(p, "head") | smooth(45) | mat("vn_sym", color=(0.1600, 0.1700, 0.2900), metallic=0.140, roughness=0.520)
+
+vn_maw = box(0.34, 0.24, 0.16, at=(0, -0.28, 1.86)) | bevel(all, 0.04) | bind(p, "head") | smooth(35) | mat("vn_maw", color=(0.5600, 0.1200, 0.2000), metallic=0.050, roughness=0.620)
+
+# HUGE CONTINUOUS SWEEPING JAGGED WHITE PREDATORY EYES (classic McFarlane Venom!)
+_vn_eye_l = join(
+  # Bold sweeping curved symbiote eye arc from inner brow up & back across temple
+  tube(
+    [
+      (0.055, -0.495, 2.04),
+      (0.140, -0.475, 2.11),
+      (0.235, -0.405, 2.21),
+      (0.290, -0.285, 2.29),
+      (0.285, -0.165, 2.34)
+    ],
+    [0.034, 0.068, 0.074, 0.050, 0.018],
+    segs=14
+  ),
+  # Sharp jagged lower eye flare notch
+  tube(
+    [(0.115, -0.485, 2.07), (0.215, -0.435, 2.12), (0.285, -0.345, 2.18)],
+    [0.042, 0.046, 0.016],
+    segs=10
+  )
+) | remesh(0.018)
+vn_eyes = (_vn_eye_l | mirror(x)) | bind(p, "head") | smooth(40) | mat("neon", color=(0.9500, 0.9600, 1.0000))
+
+# ROWS OF SHARP WHITE FANGS along upper & lower gaping grin!
+_vn_fangs_half = join(
+  cone(0.028, 0.004, 0.105, at=(0.042, -0.465, 1.89), rot=(180, 0, 0), segs=8),
+  cone(0.030, 0.004, 0.115, at=(0.110, -0.445, 1.89), rot=(180, 0, -10), segs=8),
+  cone(0.028, 0.004, 0.100, at=(0.172, -0.395, 1.90), rot=(180, 0, -20), segs=8),
+  cone(0.026, 0.004, 0.090, at=(0.210, -0.325, 1.91), rot=(180, 0, -28), segs=8),
+  cone(0.026, 0.004, 0.095, at=(0.045, -0.445, 1.79), rot=(18, 0, 0), segs=8),
+  cone(0.028, 0.004, 0.105, at=(0.112, -0.420, 1.80), rot=(18, 0, -10), segs=8),
+  cone(0.026, 0.004, 0.090, at=(0.170, -0.365, 1.82), rot=(16, 0, -20), segs=8)
+)
+vn_fangs = (_vn_fangs_half | mirror(x)) | bind(p, "head") | smooth(30) | mat("vn_wht", color=(0.9500, 0.9600, 1.0000), metallic=0.040, roughness=0.560)
+
+# HUGE CURVING CRIMSON SYMBIOTE TONGUE lolling dramatically out of mouth!
+_vn_tongue = tube(
+  [
+    (0.00, -0.25, 1.85),
+    (0.02, -0.44, 1.83),
+    (0.06, -0.58, 1.75),
+    (0.04, -0.66, 1.63),
+    (-0.02, -0.62, 1.54)
+  ],
+  [0.064, 0.056, 0.046, 0.034, 0.018],
+  segs=14
+)
+vn_tongue = _vn_tongue | bind(p, "head") | smooth(45) | mat("vn_tng", color=(0.8800, 0.1400, 0.2400), metallic=0.080, roughness=0.520)
+
+# --- MASSIVE HUNCHED SYMBIOTE SHOULDERS + WHIPPING BACK TENDRILS (WILD SILHOUETTE!) ---
+_vn_hunch_tendrils = join(
+  icosphere(0.32, 2) | scale(1.25, 1.0, 0.92) | move(0.34, 0.04, 1.78) | mirror(x),
+  tube([(0.24, 0.14, 1.78), (0.46, 0.18, 2.08), (0.64, 0.10, 2.34), (0.56, -0.04, 2.48)], [0.072, 0.052, 0.036, 0.014], segs=12) | mirror(x),
+  tube([(0.44, 0.12, 1.62), (0.74, 0.14, 1.84), (0.90, 0.04, 2.04), (0.86, -0.10, 2.16)], [0.064, 0.046, 0.032, 0.014], segs=12) | mirror(x)
+) | remesh(0.030)
+vn_tendrils = _vn_hunch_tendrils | bind(p, "chest") | smooth(45) | mat("vn_plm", color=(0.2100, 0.1700, 0.3200), metallic=0.140, roughness=0.520)
+
+# --- ICONIC WHITE CHEST & BACK SPIDER EMBLEM ---
+_vn_spider = join(
+  icosphere(0.115, 2) | scale(0.95, 0.45, 1.45) | move(0, -0.345, 1.24),
+  icosphere(0.082, 2) | scale(1.0, 0.48, 1.05) | move(0, -0.355, 1.43),
+  tube([(0.04, -0.35, 1.46), (0.24, -0.34, 1.62), (0.40, -0.26, 1.72)], [0.034, 0.030, 0.022], segs=10) | mirror(x),
+  tube([(0.06, -0.35, 1.41), (0.30, -0.32, 1.48), (0.48, -0.22, 1.42)], [0.034, 0.028, 0.020], segs=10) | mirror(x),
+  tube([(0.06, -0.34, 1.33), (0.28, -0.31, 1.28), (0.42, -0.22, 1.12)], [0.032, 0.028, 0.020], segs=10) | mirror(x),
+  tube([(0.05, -0.33, 1.22), (0.22, -0.30, 1.08), (0.32, -0.22, 0.92)], [0.030, 0.026, 0.018], segs=10) | mirror(x),
+  icosphere(0.125, 2) | scale(1.0, 0.42, 1.55) | move(0, 0.31, 1.32),
+  tube([(0.05, 0.31, 1.42), (0.30, 0.28, 1.58)], [0.034, 0.022], segs=8) | mirror(x),
+  tube([(0.06, 0.31, 1.30), (0.34, 0.26, 1.24)], [0.032, 0.020], segs=8) | mirror(x)
+)
+vn_spider = _vn_spider | bind(p, "chest") | smooth(35) | mat("vn_wht", color=(0.9500, 0.9600, 1.0000), metallic=0.040, roughness=0.560)
+
+# --- GIANT CLAWED HANDS (EXPLICIT SEPARATE L & R - NO mirror(x) DUPLICATION!) ---
+_vn_claws_l = join(
+  cone(0.052, 0.008, 0.30, at=(0.98, -0.34, 0.46), rot=(148, -14, 0), segs=8),
+  cone(0.054, 0.008, 0.32, at=(0.88, -0.38, 0.45), rot=(152, -4, 0), segs=8),
+  cone(0.052, 0.008, 0.30, at=(0.78, -0.36, 0.47), rot=(148, 8, 0), segs=8),
+  cone(0.050, 0.008, 0.26, at=(0.72, -0.34, 0.62), rot=(118, 28, 0), segs=8)
+)
+_vn_claws_r = join(
+  cone(0.052, 0.008, 0.30, at=(-0.98, -0.34, 0.46), rot=(148, 14, 0), segs=8),
+  cone(0.054, 0.008, 0.32, at=(-0.88, -0.38, 0.45), rot=(152, 4, 0), segs=8),
+  cone(0.052, 0.008, 0.30, at=(-0.78, -0.36, 0.47), rot=(148, -8, 0), segs=8),
+  cone(0.050, 0.008, 0.26, at=(-0.72, -0.34, 0.62), rot=(118, -28, 0), segs=8)
+)
+vn_claws_l = _vn_claws_l | bind(p, "hand_l") | smooth(35) | mat("vn_plm", color=(0.2100, 0.1700, 0.3200), metallic=0.140, roughness=0.520)
+vn_claws_r = _vn_claws_r | bind(p, "hand_r") | smooth(35) | mat("vn_plm", color=(0.2100, 0.1700, 0.3200), metallic=0.140, roughness=0.520)
+
+# Iconic crisp white rectangular patches on the back of Venom's massive hands
+vn_patch_l = box(0.10, 0.18, 0.18, at=(1.08, -0.17, 0.70)) | bevel(all, 0.025) | bind(p, "hand_l") | mat("vn_wht", color=(0.9500, 0.9600, 1.0000), metallic=0.040, roughness=0.560)
+vn_patch_r = box(0.10, 0.18, 0.18, at=(-1.08, -0.17, 0.70)) | bevel(all, 0.025) | bind(p, "hand_r") | mat("vn_wht", color=(0.9500, 0.9600, 1.0000), metallic=0.040, roughness=0.560)
+render(size=(512, 512), fast=true, transparent=true)
+camera((3.519, -7.012, 2.107), (0, 0, 1.240), fov=34)
+world(top=(0.76, 0.86, 0.98), horizon=(0.95, 0.94, 0.92), strength=1.15)
+sun(dir=(0.5, 0.9, -1.0), strength=2.4)

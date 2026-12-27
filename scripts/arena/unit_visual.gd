@@ -208,6 +208,8 @@ func _tune_loaded_materials() -> void:
 						clampf(c.b + lift * 1.05, 0.0, 1.0),
 						c.a
 					)
+				if mat.emission_enabled:
+					mat.emission_energy_multiplier = minf(mat.emission_energy_multiplier, 1.35)
 				mat.rim_enabled = true
 				mat.rim = 0.42
 				mat.rim_tint = 0.25
@@ -243,8 +245,8 @@ func _normalize_loaded_model(root: Node3D) -> void:
 			root.scale = Vector3.ONE * factor
 			aabb.position *= factor
 			aabb.size *= factor
-		# Align bottom to Y=0 (preserve intentional hover height for minion_drone)
-		if unit_id != "minion_drone" and absf(aabb.position.y) > 0.05:
+		# Align bottom to Y=0 (preserve intentional hover height for floating archetype units)
+		if not (unit_id in ["minion_drone", "storm", "magneto", "pyro_nova", "star_knight"]) and absf(aabb.position.y) > 0.05:
 			root.position.y -= aabb.position.y
 
 

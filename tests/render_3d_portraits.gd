@@ -8,34 +8,34 @@ var _ids: Array[String] = [
 	"psion_blade", "star_knight", "shadow_reaper", "titan_colossus"
 ]
 
-# Tuned [bust_y, dist, yaw_deg] framing per unit model height & headgear/weapons
-# so horns, crowns, halos, scythe/halberd peaks, and broad shoulders stay inside frame.
+# Tuned [bust_y, dist, yaw_deg] framing for all 25 Bob 1.3.1 chibi-heroic models
+# so big chibi heads, crowns, Loki horns, Hela antlers, Torch flames, and Cap shield stay inside frame.
 const FRAMING: Dictionary = {
-	"iron_man": [1.59, 2.52, 20.0],
-	"captain_america": [1.68, 2.74, 20.0],
-	"thor": [1.78, 2.82, 20.0],
-	"hulk": [1.74, 3.36, 18.0],
-	"spider_man": [1.46, 2.30, 22.0],
-	"doctor_strange": [1.74, 2.94, 20.0],
-	"scarlet_witch": [1.55, 2.45, 20.0],
-	"wolverine": [1.50, 2.48, 22.0],
-	"black_panther": [1.58, 2.48, 22.0],
-	"storm": [1.78, 3.16, 20.0],
-	"thanos": [1.84, 3.32, 18.0],
-	"loki": [1.91, 3.48, 20.0],
-	"magneto": [1.72, 2.96, 20.0],
-	"doctor_doom": [1.66, 2.74, 20.0],
-	"ultron": [1.67, 2.70, 20.0],
-	"venom": [1.68, 3.08, 18.0],
-	"minion_drone": [0.81, 2.45, 24.0],
-	"blink_runner": [1.52, 2.40, 22.0],
-	"solar_archer": [1.60, 2.56, 20.0],
-	"frost_sentinel": [1.74, 2.92, 20.0],
-	"pyro_nova": [1.86, 3.55, 20.0],
-	"psion_blade": [1.51, 2.38, 22.0],
-	"star_knight": [1.82, 3.32, 20.0],
-	"shadow_reaper": [1.92, 3.55, 20.0],
-	"titan_colossus": [1.84, 3.66, 18.0],
+	"iron_man": [1.45, 3.05, 18.0],
+	"captain_america": [1.40, 3.35, -22.0],
+	"thor": [1.60, 3.40, 18.0],
+	"hulk": [1.74, 3.85, 16.0],
+	"spider_man": [1.22, 2.60, 20.0],
+	"doctor_strange": [1.53, 3.25, 18.0],
+	"scarlet_witch": [1.62, 3.40, 18.0],
+	"wolverine": [1.34, 2.85, 20.0],
+	"black_panther": [1.30, 2.75, 20.0],
+	"storm": [1.68, 3.20, 18.0],
+	"thanos": [1.85, 4.05, 16.0],
+	"loki": [1.90, 4.00, 18.0],
+	"magneto": [1.63, 3.15, 18.0],
+	"doctor_doom": [1.66, 3.55, 18.0],
+	"ultron": [1.58, 3.35, 18.0],
+	"venom": [1.80, 3.95, 16.0],
+	"minion_drone": [1.10, 3.35, 22.0],
+	"blink_runner": [1.37, 2.90, 20.0],
+	"solar_archer": [1.50, 3.20, 18.0],
+	"frost_sentinel": [1.61, 3.45, 18.0],
+	"pyro_nova": [1.86, 3.70, 18.0],
+	"psion_blade": [1.38, 2.95, 20.0],
+	"star_knight": [1.74, 3.35, 18.0],
+	"shadow_reaper": [1.90, 4.00, 18.0],
+	"titan_colossus": [1.86, 4.05, 16.0],
 }
 
 var _idx := 0

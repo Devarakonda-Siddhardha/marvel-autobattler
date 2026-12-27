@@ -1,0 +1,183 @@
+# Hero: shadow_reaper | Archetype: robed | Bob 1.3.1
+clip = "idle_loop"
+rig = skeleton("biped", 2.0200, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.7200),
+  spine=(0.0000, 0.0000, 0.9200),
+  chest=(0.0000, -0.0100, 1.1500),
+  neck=(0.0000, 0.0000, 1.4200),
+  head=(0.0000, 0.0000, 1.5200),
+  shoulder_l=(0.0800, 0.0000, 1.3500),
+  arm_l=(0.2900, 0.0000, 1.3400),
+  forearm_l=(0.5000, -0.0500, 1.1000),
+  hand_l=(0.6500, -0.1400, 0.9600),
+  fingers_l=(0.7100, -0.2000, 0.9200),
+  thigh_l=(0.1200, 0.0000, 0.6800),
+  shin_l=(0.1250, -0.0100, 0.3600),
+  foot_l=(0.1300, 0.0100, 0.0700),
+  toes_l=(0.1300, -0.1400, 0.0300),
+  add=[("cape_top",(0.0000,0.1600,1.3100),(0.0000,0.2800,0.8200),"chest"), ("cape_mid",0,(0.0000,0.3600,0.4620),"cape_top"), ("cape_tip",0,(0.0000,0.4400,0.1200),"cape_mid")]
+)
+
+_w_idle = sin(2*pi*t/1.8)
+_c_idle = cos(2*pi*t/1.8)
+_w_walk = sin(2*pi*t/0.95)
+_atk_p = keys(t, [(0, 0), (0.270, -0.7), (0.540, 1.2, "spring"), (0.900, 0)])
+_cast_p = keys(t, [(0, 0), (0.480, 1.0, "out"), (0.864, 1.15), (1.200, 0)])
+_dead_p = keys(t, [(0, 0), (0.688, 1, "in"), (1.250, 1)])
+
+p = (
+  pose(rig,
+    chest=(-3 + 2*_w_idle, 0, 3*_c_idle),
+    head=(2 - 2*_w_idle, 0, -2*_c_idle),
+    arm_l=(26 + 6*_w_idle, 10 + 4*_c_idle, 0),
+    forearm_l=(36 + 8*_c_idle, 0, 0),
+    arm_r=(30 - 6*_w_idle, -10 - 4*_c_idle, 0),
+    forearm_r=(38 - 8*_c_idle, 0, 0),
+    move=(0, 0, 0.0220*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(5, 0, 4*_w_walk),
+    chest=(4, 0, -5*_w_walk),
+    arm_l=(28 + 10*_w_walk, 12, 0),
+    forearm_l=(38, 0, 0),
+    arm_r=(28 - 10*_w_walk, -12, 0),
+    forearm_r=(38, 0, 0),
+    thigh_l=(-18*_w_walk, 0, 0),
+    thigh_r=(18*_w_walk, 0, 0),
+    move=(0, 0, 0.0240*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    chest=(10*_atk_p, 0, -16*_atk_p),
+    arm_l=(62*_atk_p + 24, 6, 0),
+    forearm_l=(18 - 10*_atk_p, 0, 0),
+    arm_r=(68*_atk_p + 24, -6, 0),
+    forearm_r=(16 - 10*_atk_p, 0, 0),
+    move=(0, -0.1000*max(0, _atk_p), 0.0300*max(0, _atk_p))
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-12*_cast_p, 0, 0),
+    head=(-8*_cast_p, 0, 0),
+    arm_l=(78*_cast_p + 20, -26*_cast_p, 0),
+    arm_r=(78*_cast_p + 20, 26*_cast_p, 0),
+    forearm_l=(22, 0, 0),
+    forearm_r=(22, 0, 0),
+    move=(0, 0, 0.1200*_cast_p)
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(-84*_dead_p, 0, 0),
+    arm_l=(20*_dead_p, 30*_dead_p, 0),
+    arm_r=(20*_dead_p, -30*_dead_p, 0),
+    move=(0, 0.2200*_dead_p, -0.5800*_dead_p)
+  )))))
+p = jiggle(p, ["cape_top"], stiffness=2.4, damping=0.30, bend=28)
+
+
+# --- ARCHETYPE: ROBED (flared sweeping mystic robe skirt, cinched waist, regal sleeves) ---
+_robe_skirt_and_torso = join(
+  loft([
+    (0.0200, [(0.4600,0.2800), (0,0.4000), (-0.4600,0.2800), (-0.4600,-0.2600), (0,-0.3600), (0.4600,-0.2600)]),
+    (0.3800, [(0.3300,0.2000), (0,0.2800), (-0.3300,0.2000), (-0.3300,-0.1800), (0,-0.2400), (0.3300,-0.1800)]),
+    (0.7800, [(0.2000,0.1200), (0,0.1600), (-0.2000,0.1200), (-0.2000,-0.1200), (0,-0.1500), (0.2000,-0.1200)]),
+    (1.0800, [(0.2300,0.1300), (0,0.1700), (-0.2300,0.1300), (-0.2300,-0.1400), (0,-0.1800), (0.2300,-0.1400)]),
+    (1.3500, [(0.2900,0.1300), (0,0.1600), (-0.2900,0.1300), (-0.2900,-0.1400), (0,-0.1700), (0.2900,-0.1400)]),
+    (1.5000, [(0.1100,0.0700), (0,0.0900), (-0.1100,0.0700), (-0.1100,-0.0700), (0,-0.0900), (0.1100,-0.0700)])
+  ], segs=28),
+  # Wide mystic flared sleeves
+  tube([(0.2900, 0, 1.3400), (0.5000, -0.0500, 1.1000), (0.6200, -0.1200, 0.9800)], [0.1050, 0.1150, 0.1431], segs=16) | mirror(x)
+) | remesh(0.0320)
+body_main = _robe_skirt_and_torso | bind(p) | smooth(45) | mat("main_mat", color=(0.1400, 0.2900, 0.2600), metallic=0.120, roughness=0.560)
+
+# Raised rune-casting oversized hands
+_hand_l = icosphere(0.1145, 2) | scale(1.05, 1.15, 0.95) | move(0.6700, -0.1700, 0.9400)
+body_hands = join(_hand_l, _hand_l | mirror(x)) | bind(p, ["hand_l", "hand_r"]) | smooth(45) | mat("limb_mat", color=(0.8700, 0.8000, 0.7700), metallic=0.120, roughness=0.560)
+
+# Mystic sash & front tabard panel (accent color)
+_sash = box(0.4500, 0.3400, 0.1200, at=(0, -0.0100, 0.8200)) | bevel(all, 0.0300)
+_tabard = box(0.2200, 0.0600, 0.7200, at=(0, -0.2200, 0.4200), rot=(14, 0, 0)) | bevel(all, 0.0200)
+body_accent = join(_sash, _tabard) | bind(p, ["hips", "spine"]) | smooth(40) | mat("acc_mat", color=(0.2000, 0.9400, 0.5600), metallic=0.150, roughness=0.520)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0987, 0.4300, at=(0, 0.0000, 1.5550), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2350, 0.2250, 0.2650) | move(0, 0.0000, 1.7500)
+_head_jaw = box(0.3102, 0.2745, 0.2438, at=(0, -0.0405, 1.6387)) | bevel(all, 0.0658, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.8700, 0.8000, 0.7700), metallic=0.120, roughness=0.560)
+_eye_l = box(0.0705, 0.0360, 0.0398, at=(0.0840, -0.2150, 1.7600), rot=(0, 0, -8)) | bevel(all, 0.0094)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.2000, 0.9400, 0.5600))
+
+
+
+# --- SWEEPING CAPE / CLOAK ---
+_cape_raw = loft([
+  (0.1000, [(0.6728, 0.4200), (0.3480, 0.5000), (0, 0.5400), (-0.3480, 0.5000), (-0.6728, 0.4200), (-0.6032, 0.3600), (0, 0.4700), (0.6032, 0.3600)]),
+  (1.0972, [(0.5336, 0.2600), (0.2784, 0.3400), (0, 0.3700), (-0.2784, 0.3400), (-0.5336, 0.2600), (-0.4640, 0.2000), (0, 0.3000), (0.4640, 0.2000)]),
+  (1.3900, [(0.3828, 0.0600), (0.2320, 0.1800), (0, 0.2200), (-0.2320, 0.1800), (-0.3828, 0.0600), (-0.3016, 0.0300), (0, 0.1500), (0.3016, 0.0300)])
+], segs=24)
+base_cape = _cape_raw | bind(p, ["chest", "cape_top", "cape_mid", "cape_tip"]) | smooth(45) | mat("cape_mat", color=(0.1100, 0.4000, 0.2600), metallic=0.050, roughness=0.720)
+
+
+# --- HERO SIGNATURE DETAILS ---
+# --- HUGE MULTI-BRANCHED ANTLER HEADDRESS CROWN (ICONIC 80px HELA SILHOUETTE!) ---
+_hl_headdress = join(
+  icosphere(0.252, 3) | scale(1.04, 1.06, 0.86) | move(0, 0.02, 1.84),
+  box(0.42, 0.14, 0.10, at=(0, -0.19, 1.88), rot=(12, 0, 0)) | bevel(all, 0.025),
+  box(0.08, 0.09, 0.13, at=(0, -0.235, 1.82)) | bevel(all, 0.018),
+  box(0.08, 0.18, 0.26, at=(0.22, -0.09, 1.72), rot=(0, -8, 12)) | bevel(all, 0.022) | mirror(x),
+
+  # 8 DRAMATIC MULTI-BRANCHED CURVED ANTLER BLADES (4 distinct prongs per side via mirror!)
+  tube([(0.09, 0.02, 1.98), (0.15, 0.08, 2.28), (0.22, 0.14, 2.58)], [0.060, 0.044, 0.018], segs=12) | mirror(x),
+  tube([(0.16, 0.00, 1.94), (0.34, 0.06, 2.22), (0.49, 0.14, 2.50)], [0.058, 0.042, 0.018], segs=12) | mirror(x),
+  tube([(0.20, -0.02, 1.88), (0.45, 0.04, 2.08), (0.66, 0.12, 2.28)], [0.054, 0.038, 0.016], segs=12) | mirror(x),
+  tube([(0.21, 0.02, 1.80), (0.44, 0.08, 1.90), (0.62, 0.16, 2.02)], [0.048, 0.034, 0.015], segs=12) | mirror(x),
+  tube([(0.34, 0.06, 2.22), (0.28, 0.02, 2.44)], [0.034, 0.014], segs=10) | mirror(x)
+) | remesh(0.024)
+hl_crown = _hl_headdress | bind(p, "head") | smooth(40) | mat("hl_crn", color=(0.1400, 0.2400, 0.2400), metallic=0.140, roughness=0.540)
+
+hl_crown_glow = join(
+  box(0.08, 0.06, 0.09, at=(0, -0.235, 1.92), rot=(0, 45, 0)) | bevel(all, 0.012),
+  tube([(-0.22, -0.10, 1.90), (0, -0.22, 1.95), (0.22, -0.10, 1.90)], 0.016, segs=8)
+) | bind(p, "head") | mat("neon", color=(0.2000, 0.9400, 0.5600))
+
+# --- SPIKY EMERALD-SLATE GODDESS ARMOR & GLOWING CHEST VEINS ---
+_hl_shoulders = join(
+  box(0.28, 0.22, 0.12, at=(0.35, -0.01, 1.42), rot=(0, -32, 0)) | bevel(all, 0.025) | mirror(x),
+  cone(0.068, 0.012, 0.24, at=(0.45, 0.02, 1.54), rot=(0, -42, 0), segs=8) | mirror(x)
+)
+hl_shoulder_fins = _hl_shoulders | bind(p, "chest") | smooth(35) | mat("hl_crn", color=(0.1400, 0.2400, 0.2400), metallic=0.140, roughness=0.540)
+
+hl_chest_veins = join(
+  tube([(-0.24, -0.16, 1.36), (0, -0.20, 1.24), (0.24, -0.16, 1.36)], 0.024, segs=10),
+  tube([(-0.18, -0.16, 1.18), (0, -0.19, 1.08), (0.18, -0.16, 1.18)], 0.022, segs=10),
+  box(0.07, 0.05, 0.56, at=(0, -0.24, 0.52), rot=(14, 0, 0)) | bevel(all, 0.012)
+) | bind(p, ["chest", "spine", "hips"]) | mat("hl_jdm", color=(0.1800, 0.7800, 0.4800), metallic=0.120, roughness=0.540)
+
+# --- OVERSIZED GLOWING EMERALD NECROSWORD IN RIGHT HAND (hand_r, -X!) ---
+# Robed idle pitches arm_r+forearm_r ~68 deg forward (+X rot), so apply rot(-54, -22, 0) in rest pose
+# so the massive glowing emerald broadsword towers boldly UP & OUT in idle pose!
+_hl_sword_core_local = join(
+  cyl(0.044, 0.36, at=(0, 0, -0.04), segs=12),
+  icosphere(0.070, 2, at=(0, 0, -0.22)),
+  box(0.44, 0.09, 0.11, at=(0, 0, 0.14)) | bevel(all, 0.025),
+  cone(0.056, 0.012, 0.18, at=(0.22, 0, 0.22), rot=(0, 28, 0), segs=6) | mirror(x),
+  box(0.11, 0.068, 1.02, at=(0, 0, 0.68)) | bevel(all, 0.018)
+)
+hl_necrosword_core = _hl_sword_core_local | rot(-54, -22, 0) | move(-0.67, -0.17, 0.94) | bind(p, "hand_r") | smooth(35) | mat("hl_crn", color=(0.1400, 0.2400, 0.2400), metallic=0.140, roughness=0.540)
+
+_hl_sword_blade_local = join(
+  box(0.28, 0.042, 1.04, at=(0, 0, 0.70)) | bevel(all, 0.016),
+  cone(0.160, 0.012, 0.44, at=(0, 0, 1.38), segs=4) | scale(1.0, 0.32, 1.0),
+  cone(0.074, 0.012, 0.18, at=(0.15, 0, 0.56), rot=(0, 56, 0), segs=4) | scale(1.0, 0.38, 1.0) | mirror(x),
+  cone(0.080, 0.012, 0.20, at=(0.16, 0, 0.92), rot=(0, 52, 0), segs=4) | scale(1.0, 0.38, 1.0) | mirror(x)
+) | remesh(0.020)
+hl_necrosword_glow = _hl_sword_blade_local | rot(-54, -22, 0) | move(-0.67, -0.17, 0.94) | bind(p, "hand_r") | smooth(30) | mat("neon", color=(0.2000, 0.9400, 0.5600))
+
+# Conjured glowing emerald Necro-dagger in left hand (hand_l, +X)
+_hl_dagger_local = join(
+  cyl(0.032, 0.20, at=(0, 0, 0.0), segs=10),
+  cone(0.084, 0.010, 0.56, at=(0, 0, 0.35), segs=4) | scale(1.0, 0.35, 1.0)
+)
+hl_dagger_l = _hl_dagger_local | rot(-44, 24, 0) | move(0.68, -0.17, 0.94) | bind(p, "hand_l") | smooth(30) | mat("neon", color=(0.2000, 0.9400, 0.5600))
+render(size=(512, 512), fast=true, transparent=true)
+camera((3.519, -7.012, 2.107), (0, 0, 1.240), fov=34)
+world(top=(0.76, 0.86, 0.98), horizon=(0.95, 0.94, 0.92), strength=1.15)
+sun(dir=(0.5, 0.9, -1.0), strength=2.4)

@@ -17,6 +17,25 @@ var _codex_roster_scroll: ScrollContainer
 var _codex_synergy_scroll: ScrollContainer
 var _tab_roster_btn: Button
 var _tab_synergy_btn: Button
+var _title_font: Font = null
+
+
+func _get_title_font() -> Font:
+	if _title_font != null:
+		return _title_font
+	if ResourceLoader.exists("res://assets/fonts/title_bold.ttf"):
+		var fv := FontVariation.new()
+		fv.base_font = load("res://assets/fonts/title_bold.ttf") as Font
+		if ResourceLoader.exists("res://assets/fonts/ui_body.ttf"):
+			fv.fallbacks = [load("res://assets/fonts/ui_body.ttf") as Font]
+		_title_font = fv
+	return _title_font
+
+
+func _apply_title_font(ctrl: Control) -> void:
+	var tf := _get_title_font()
+	if tf != null:
+		ctrl.add_theme_font_override("font", tf)
 
 
 func _ready() -> void:
@@ -60,7 +79,7 @@ func _make_style(bg: Color, border: Color, border_w: int = 2, radius: int = 10, 
 
 
 func _style_btn(btn: Button, bg: Color, border: Color, font_size: int = 20, pad_h: int = 14, pad_v: int = 8) -> void:
-	btn.add_theme_font_size_override("font_size", font_size)
+	btn.add_theme_font_size_override("font_size", maxi(16, font_size))
 	btn.add_theme_color_override("font_color", Color.WHITE)
 	btn.add_theme_stylebox_override("normal", _make_style(bg, border, 2, 10, pad_h, pad_v))
 	btn.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.14), border.lightened(0.15), 2, 10, pad_h, pad_v))
@@ -96,12 +115,13 @@ func _build_ui() -> void:
 	# Comic-book header badge
 	var badge_panel := PanelContainer.new()
 	badge_panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	badge_panel.add_theme_stylebox_override("panel", _make_style(Color(0.84, 0.1, 0.14, 0.96), Color(1.0, 0.85, 0.25), 3, 6, 12, 3))
+	badge_panel.add_theme_stylebox_override("panel", _make_style(Color(0.84, 0.1, 0.14, 0.96), Color(1.0, 0.85, 0.25), 3, 6, 12, 4))
 	vbox.add_child(badge_panel)
 
 	var badge_lbl := Label.new()
 	badge_lbl.text = "  MARVEL  3D  TACTICAL  ARENA  "
-	badge_lbl.add_theme_font_size_override("font_size", 13)
+	_apply_title_font(badge_lbl)
+	badge_lbl.add_theme_font_size_override("font_size", 16)
 	badge_lbl.add_theme_color_override("font_color", Color.WHITE)
 	badge_panel.add_child(badge_lbl)
 
@@ -109,7 +129,8 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "MARVEL\nAUTOBATTLER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_constant_override("line_spacing", -12)
+	_apply_title_font(title)
+	title.add_theme_constant_override("line_spacing", -6)
 	title.add_theme_font_size_override("font_size", 42)
 	title.add_theme_color_override("font_color", Color(1.0, 0.94, 0.72))
 	title.add_theme_color_override("font_outline_color", Color(0.12, 0.04, 0.06))
@@ -117,11 +138,11 @@ func _build_ui() -> void:
 	vbox.add_child(title)
 
 	_subtitle_lbl = Label.new()
-	_subtitle_lbl.text = "Draft 24 Marvel Heroes & Villains • Custom Decks • 3D Blender Arena"
+	_subtitle_lbl.text = "Draft 24 Marvel Heroes & Villains • Custom Decks • 3D Tactical Arena"
 	_subtitle_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_subtitle_lbl.custom_minimum_size = Vector2(680, 0)
-	_subtitle_lbl.add_theme_font_size_override("font_size", 14)
+	_subtitle_lbl.add_theme_font_size_override("font_size", 16)
 	_subtitle_lbl.add_theme_color_override("font_color", Color(0.82, 0.92, 1.0))
 	_subtitle_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.09))
 	_subtitle_lbl.add_theme_constant_override("outline_size", 4)
@@ -131,17 +152,18 @@ func _build_ui() -> void:
 	_status_pill_btn = Button.new()
 	_status_pill_btn.text = "Deck: All-Stars (24)  •  Arena: Helicarrier Deck"
 	_status_pill_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_status_pill_btn.custom_minimum_size = Vector2(0, 30)
+	_status_pill_btn.custom_minimum_size = Vector2(0, 38)
 	_status_pill_btn.tooltip_text = "Click to customize your deck, arena theme, and commander profile"
-	_style_btn(_status_pill_btn, Color(0.07, 0.13, 0.24, 0.92), Color(1.0, 0.84, 0.26, 0.9), 12, 14, 3)
+	_style_btn(_status_pill_btn, Color(0.07, 0.13, 0.24, 0.92), Color(1.0, 0.84, 0.26, 0.9), 16, 14, 4)
 	_status_pill_btn.pressed.connect(func(): open_deck_builder(0))
 	vbox.add_child(_status_pill_btn)
 
 	# Primary PLAY button
 	var play_btn := Button.new()
 	play_btn.text = "⚔  PLAY BATTLE"
-	play_btn.custom_minimum_size = Vector2(420, 56)
+	play_btn.custom_minimum_size = Vector2(420, 58)
 	play_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_apply_title_font(play_btn)
 	_style_btn(play_btn, Color(0.8, 0.13, 0.16, 0.96), Color(1.0, 0.84, 0.22), 24, 16, 6)
 	play_btn.pressed.connect(_on_play_pressed)
 	vbox.add_child(play_btn)
@@ -154,17 +176,19 @@ func _build_ui() -> void:
 
 	var decks_btn := Button.new()
 	decks_btn.text = "DECKS & CUSTOMIZE"
-	decks_btn.custom_minimum_size = Vector2(420, 44)
+	decks_btn.custom_minimum_size = Vector2(420, 46)
 	decks_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_btn(decks_btn, Color(0.54, 0.34, 0.06, 0.96), Color(1.0, 0.84, 0.24), 17, 14, 4)
+	_apply_title_font(decks_btn)
+	_style_btn(decks_btn, Color(0.54, 0.34, 0.06, 0.96), Color(1.0, 0.84, 0.24), 18, 14, 4)
 	decks_btn.pressed.connect(func(): open_deck_builder(0))
 	sec_col.add_child(decks_btn)
 
 	var codex_btn := Button.new()
 	codex_btn.text = "HEROES & SYNERGIES"
-	codex_btn.custom_minimum_size = Vector2(420, 42)
+	codex_btn.custom_minimum_size = Vector2(420, 44)
 	codex_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 16, 14, 4)
+	_apply_title_font(codex_btn)
+	_style_btn(codex_btn, Color(0.09, 0.2, 0.36, 0.94), Color(0.3, 0.78, 1.0), 17, 14, 4)
 	codex_btn.pressed.connect(_on_open_codex)
 	sec_col.add_child(codex_btn)
 
@@ -175,22 +199,25 @@ func _build_ui() -> void:
 
 	var how_btn := Button.new()
 	how_btn.text = "HOW TO PLAY"
-	how_btn.custom_minimum_size = Vector2(204, 42)
-	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 15, 12, 4)
+	how_btn.custom_minimum_size = Vector2(204, 44)
+	_apply_title_font(how_btn)
+	_style_btn(how_btn, Color(0.14, 0.16, 0.28, 0.94), Color(0.65, 0.72, 0.95), 16, 12, 4)
 	how_btn.pressed.connect(_on_open_how_to)
 	sub_row.add_child(how_btn)
 
 	_sound_btn = Button.new()
 	_sound_btn.text = "SOUND: ON"
-	_sound_btn.custom_minimum_size = Vector2(204, 42)
-	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 15, 12, 4)
+	_sound_btn.custom_minimum_size = Vector2(204, 44)
+	_apply_title_font(_sound_btn)
+	_style_btn(_sound_btn, Color(0.12, 0.22, 0.24, 0.94), Color(0.3, 0.85, 0.65), 16, 12, 4)
 	_sound_btn.pressed.connect(_on_toggle_sound)
 	sub_row.add_child(_sound_btn)
 
 	if Haptics.is_available():
 		_haptics_btn = Button.new()
-		_haptics_btn.custom_minimum_size = Vector2(180, 42)
-		_style_btn(_haptics_btn, Color(0.2, 0.16, 0.26, 0.94), Color(0.75, 0.55, 1.0), 14, 10, 4)
+		_haptics_btn.custom_minimum_size = Vector2(196, 44)
+		_apply_title_font(_haptics_btn)
+		_style_btn(_haptics_btn, Color(0.2, 0.16, 0.26, 0.94), Color(0.75, 0.55, 1.0), 16, 10, 4)
 		_haptics_btn.pressed.connect(_on_toggle_haptics)
 		sub_row.add_child(_haptics_btn)
 		_sync_haptics_button()
@@ -230,14 +257,16 @@ func _build_codex_modal() -> void:
 	var title := Label.new()
 	title.text = "MARVEL CODEX"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 22)
+	_apply_title_font(title)
+	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
 	header.add_child(title)
 
 	var close_btn := Button.new()
 	close_btn.text = "CLOSE ✕"
-	close_btn.custom_minimum_size = Vector2(105, 40)
-	_style_btn(close_btn, Color(0.65, 0.14, 0.18), Color(1.0, 0.45, 0.4), 15)
+	close_btn.custom_minimum_size = Vector2(124, 42)
+	_apply_title_font(close_btn)
+	_style_btn(close_btn, Color(0.65, 0.14, 0.18), Color(1.0, 0.45, 0.4), 16)
 	close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
 		_codex_overlay.visible = false
@@ -255,14 +284,16 @@ func _build_codex_modal() -> void:
 	_tab_roster_btn = Button.new()
 	_tab_roster_btn.text = "%d HEROES & VILLAINS" % shop_ids.size()
 	_tab_roster_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_roster_btn.custom_minimum_size = Vector2(0, 40)
+	_tab_roster_btn.custom_minimum_size = Vector2(0, 44)
+	_apply_title_font(_tab_roster_btn)
 	_tab_roster_btn.pressed.connect(_show_codex_tab.bind(0))
 	tabs_row.add_child(_tab_roster_btn)
 
 	_tab_synergy_btn = Button.new()
 	_tab_synergy_btn.text = "%d SYNERGIES" % trait_count
 	_tab_synergy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tab_synergy_btn.custom_minimum_size = Vector2(0, 40)
+	_tab_synergy_btn.custom_minimum_size = Vector2(0, 44)
+	_apply_title_font(_tab_synergy_btn)
 	_tab_synergy_btn.pressed.connect(_show_codex_tab.bind(1))
 	tabs_row.add_child(_tab_synergy_btn)
 
@@ -338,7 +369,8 @@ func _make_portrait_box(udata: Dictionary, sz: int) -> Control:
 		lbl.text = init_txt
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", maxi(13, int(sz * 0.34)))
+		_apply_title_font(lbl)
+		lbl.add_theme_font_size_override("font_size", maxi(16, int(sz * 0.34)))
 		lbl.add_theme_color_override("font_color", Color.WHITE)
 		lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.1))
 		lbl.add_theme_constant_override("outline_size", 3)
@@ -357,7 +389,7 @@ func _make_codex_unit_card(udata: Dictionary) -> PanelContainer:
 	hbox.add_theme_constant_override("separation", 12)
 	card.add_child(hbox)
 
-	hbox.add_child(_make_portrait_box(udata, 78))
+	hbox.add_child(_make_portrait_box(udata, 82))
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -368,7 +400,9 @@ func _make_codex_unit_card(udata: Dictionary) -> PanelContainer:
 	var fac := String(udata.get("faction", "hero")).to_upper()
 	top.text = "%s   [%dg • %s]" % [String(udata.get("name", "")), cost, fac]
 	top.clip_text = true
-	top.add_theme_font_size_override("font_size", 15)
+	top.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_apply_title_font(top)
+	top.add_theme_font_size_override("font_size", 17)
 	top.add_theme_color_override("font_color", Color.WHITE)
 	info.add_child(top)
 
@@ -377,14 +411,14 @@ func _make_codex_unit_card(udata: Dictionary) -> PanelContainer:
 		int(udata.get("max_hp", 0)), int(udata.get("atk", 0)), int(udata.get("range", 1))
 	])
 	traits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	traits.add_theme_font_size_override("font_size", 12)
+	traits.add_theme_font_size_override("font_size", 16)
 	traits.add_theme_color_override("font_color", Color(0.55, 0.88, 1.0))
 	info.add_child(traits)
 
 	var ab := Label.new()
 	ab.text = "%s: %s" % [String(udata.get("ability_name", "")), String(udata.get("ability_desc", ""))]
 	ab.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ab.add_theme_font_size_override("font_size", 12)
+	ab.add_theme_font_size_override("font_size", 16)
 	ab.add_theme_color_override("font_color", Color(0.92, 0.9, 0.78))
 	info.add_child(ab)
 
@@ -420,7 +454,8 @@ func _make_codex_trait_card(trait_id: String, tdata: Dictionary) -> PanelContain
 
 	var title := Label.new()
 	title.text = "%s   (%s)" % [tname, " / ".join(th_strs)]
-	title.add_theme_font_size_override("font_size", 18)
+	_apply_title_font(title)
+	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", tcol.lightened(0.2))
 	title_row.add_child(title)
 	vbox.add_child(title_row)
@@ -442,7 +477,7 @@ func _make_codex_trait_card(trait_id: String, tdata: Dictionary) -> PanelContain
 	var desc := Label.new()
 	desc.text = String(tdata.get("desc", ""))
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
+	desc.add_theme_font_size_override("font_size", 16)
 	desc.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
 	vbox.add_child(desc)
 
@@ -453,11 +488,11 @@ func _show_codex_tab(idx: int) -> void:
 	_codex_roster_scroll.visible = (idx == 0)
 	_codex_synergy_scroll.visible = (idx == 1)
 	if idx == 0:
-		_style_btn(_tab_roster_btn, Color(0.16, 0.36, 0.62), Color(0.4, 0.88, 1.0), 14)
-		_style_btn(_tab_synergy_btn, Color(0.1, 0.14, 0.22), Color(0.35, 0.45, 0.6), 14)
+		_style_btn(_tab_roster_btn, Color(0.16, 0.36, 0.62), Color(0.4, 0.88, 1.0), 16)
+		_style_btn(_tab_synergy_btn, Color(0.1, 0.14, 0.22), Color(0.35, 0.45, 0.6), 16)
 	else:
-		_style_btn(_tab_roster_btn, Color(0.1, 0.14, 0.22), Color(0.35, 0.45, 0.6), 14)
-		_style_btn(_tab_synergy_btn, Color(0.16, 0.36, 0.62), Color(0.4, 0.88, 1.0), 14)
+		_style_btn(_tab_roster_btn, Color(0.1, 0.14, 0.22), Color(0.35, 0.45, 0.6), 16)
+		_style_btn(_tab_synergy_btn, Color(0.16, 0.36, 0.62), Color(0.4, 0.88, 1.0), 16)
 
 
 func _build_how_to_modal() -> void:
@@ -472,7 +507,7 @@ func _build_how_to_modal() -> void:
 	_how_to_overlay.add_child(center)
 
 	_how_to_panel = PanelContainer.new()
-	_how_to_panel.custom_minimum_size = Vector2(660, 420)
+	_how_to_panel.custom_minimum_size = Vector2(660, 500)
 	_how_to_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.16, 0.98), Color(0.35, 0.8, 1.0), 3, 14, 18, 14))
 	center.add_child(_how_to_panel)
 
@@ -483,14 +518,22 @@ func _build_how_to_modal() -> void:
 	var title := Label.new()
 	title.text = "HOW TO PLAY MARVEL AUTOBATTLER"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_apply_title_font(title)
 	title.add_theme_font_size_override("font_size", 24)
 	title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.24))
 	vbox.add_child(title)
 
+	var body_scroll := ScrollContainer.new()
+	body_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vbox.add_child(body_scroll)
+
 	var body := Label.new()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	body.add_theme_font_size_override("font_size", 15)
+	body.add_theme_font_size_override("font_size", 16)
 	body.add_theme_color_override("font_color", Color(0.9, 0.94, 1.0))
 	body.text = (
 		"1. DRAFT, CUSTOMIZE & AUTO-MERGE:\n"
@@ -502,12 +545,13 @@ func _build_how_to_modal() -> void:
 		+ "4. ECONOMY, STYLE & VICTORY:\n"
 		+ "   Save gold for +1 Interest per 10g (up to +5g/round), buy XP to expand squad size, customize your 3D Arena Theme & Aura in Decks & Customize, and conquer all 12 waves!"
 	)
-	vbox.add_child(body)
+	body_scroll.add_child(body)
 
 	var close_btn := Button.new()
 	close_btn.text = "GOT IT!"
-	close_btn.custom_minimum_size = Vector2(180, 46)
+	close_btn.custom_minimum_size = Vector2(180, 48)
 	close_btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_apply_title_font(close_btn)
 	_style_btn(close_btn, Color(0.76, 0.14, 0.18), Color(1.0, 0.84, 0.22), 18)
 	close_btn.pressed.connect(func():
 		_play_sfx("ui_click")
@@ -547,14 +591,16 @@ func _sync_status_pill() -> void:
 func _update_responsive_layout() -> void:
 	if get_viewport() == null:
 		return
-	var vp_w := get_viewport().get_visible_rect().size.x
+	var vp_size := get_viewport().get_visible_rect().size
+	var vp_w := vp_size.x
+	var vp_h := vp_size.y
 	var is_wide := vp_w >= 960.0
 	if _subtitle_lbl != null:
 		_subtitle_lbl.custom_minimum_size = Vector2(minf(680.0, maxf(300.0, vp_w - 48.0)), 0)
 	if _codex_roster_grid != null:
 		_codex_roster_grid.columns = 2 if is_wide else 1
 	if _how_to_panel != null:
-		_how_to_panel.custom_minimum_size = Vector2(minf(680.0, maxf(340.0, vp_w - 36.0)), 410)
+		_how_to_panel.custom_minimum_size = Vector2(minf(680.0, maxf(340.0, vp_w - 36.0)), minf(560.0, maxf(380.0, vp_h - 48.0)))
 
 
 # ------------------------------------------------------------------------------

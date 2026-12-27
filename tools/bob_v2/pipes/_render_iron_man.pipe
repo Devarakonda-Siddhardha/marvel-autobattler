@@ -1,0 +1,158 @@
+# Hero: iron_man | Archetype: normal | Bob 1.3.1
+clip = "idle_loop"
+rig = skeleton("biped", 1.9600, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.6200),
+  spine=(0.0000, 0.0000, 0.8200),
+  chest=(0.0000, -0.0100, 1.0600),
+  neck=(0.0000, 0.0000, 1.3600),
+  head=(0.0000, 0.0000, 1.4600),
+  shoulder_l=(0.0900, 0.0000, 1.2800),
+  arm_l=(0.3000, 0.0000, 1.2700),
+  forearm_l=(0.4900, -0.0300, 1.0000),
+  hand_l=(0.6400, -0.0700, 0.7800),
+  fingers_l=(0.7000, -0.1000, 0.7000),
+  thigh_l=(0.1450, 0.0000, 0.6000),
+  shin_l=(0.1550, -0.0200, 0.3300),
+  foot_l=(0.1650, 0.0100, 0.0800),
+  toes_l=(0.1650, -0.1600, 0.0350)
+)
+
+_w_idle = sin(2*pi*t/1.6)
+_w_walk = sin(2*pi*t/0.85)
+_c_walk = cos(2*pi*t/0.85)
+_atk_p = keys(t, [(0, 0), (0.238, -0.8), (0.493, 1.25, "spring"), (0.850, 0)])
+_cast_p = keys(t, [(0, 0), (0.402, 1.0), (0.782, -0.8, "spring"), (1.150, 0)])
+_dead_p = keys(t, [(0, 0), (0.660, 1, "in"), (1.200, 1)])
+
+p = (
+  pose(rig,
+    hips=(2*_w_idle, 0, 3*_w_idle),
+    chest=(-4 + 3*_w_idle, 0, -2*_w_idle),
+    head=(2 - 2*_w_idle, 0, 0),
+    arm_l=(12 + 4*_w_idle, 14 + 3*_w_idle, 0),
+    forearm_l=(24 + 4*_w_idle, 0, 0),
+    arm_r=(14 - 4*_w_idle, -14 - 3*_w_idle, 0),
+    forearm_r=(28 - 4*_w_idle, 0, 0),
+    move=(0, 0, 0.0180*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(6, 0, 7*_w_walk),
+    chest=(4, 0, -9*_w_walk),
+    head=(-4, 0, 2*_w_walk),
+    arm_l=(32*_w_walk, 12, 0),
+    forearm_l=(28 + 12*max(0, _w_walk), 0, 0),
+    arm_r=(-32*_w_walk, -12, 0),
+    forearm_r=(28 + 12*max(0, -_w_walk), 0, 0),
+    thigh_l=(-34*_w_walk, 0, 0),
+    shin_l=(12 + 28*max(0, _c_walk), 0, 0),
+    thigh_r=(34*_w_walk, 0, 0),
+    shin_r=(12 + 28*max(0, -_c_walk), 0, 0),
+    move=(0, 0, 0.0320*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(6*_atk_p, 0, -22*_atk_p),
+    chest=(10*_atk_p, 0, -24*_atk_p),
+    head=(-4*_atk_p, 0, 18*_atk_p),
+    arm_r=(74*_atk_p + 12, -16, 0),
+    forearm_r=(14 - 10*_atk_p, 0, 0),
+    arm_l=(-22*_atk_p + 10, 18, 0),
+    forearm_l=(38, 0, 0),
+    move=(0, -0.1400*max(0, _atk_p), 0)
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-14*_cast_p, 0, 0),
+    head=(-8*_cast_p, 0, 0),
+    arm_l=(72*_cast_p + 16, -18*_cast_p, 0),
+    arm_r=(72*_cast_p + 16, 18*_cast_p, 0),
+    forearm_l=(16, 0, 0),
+    forearm_r=(16, 0, 0),
+    move=(0, -0.0800*max(0, -_cast_p), 0.0600*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(-86*_dead_p, 0, 0),
+    arm_l=(-25*_dead_p, 35*_dead_p, 0),
+    arm_r=(-25*_dead_p, -35*_dead_p, 0),
+    move=(0, 0.2600*_dead_p, -0.5400*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: NORMAL (heroic broad-shouldered V-taper, big gauntlets, short sturdy legs) ---
+_torso = join(
+  loft([
+    (0.6000, [(0.1700,0.1100), (0,0.1400), (-0.1700,0.1100), (-0.1700,-0.1100), (0,-0.1400), (0.1700,-0.1100)]),
+    (0.9000, [(0.1800,0.1100), (0,0.1400), (-0.1800,0.1100), (-0.1800,-0.1200), (0,-0.1600), (0.1800,-0.1200)]),
+    (1.2600, [(0.2900,0.1300), (0,0.1700), (-0.2900,0.1300), (-0.2900,-0.1500), (0,-0.2000), (0.2900,-0.1500)]),
+    (1.4400, [(0.1100,0.0700), (0,0.0900), (-0.1100,0.0700), (-0.1100,-0.0800), (0,-0.1000), (0.1100,-0.0800)])
+  ], segs=24),
+  box(0.4600, 0.2800, 0.2800, at=(0, -0.0400, 1.1400)) | bevel(all, 0.0650, segs=2),
+  tube([(0.1450, 0, 0.6000), (0.1550, -0.0200, 0.3300)], [0.1100, 0.0880], segs=16) | mirror(x),
+  tube([(0.3000, 0, 1.2700), (0.4900, -0.0300, 1.0000)], [0.0920, 0.0780], segs=16) | mirror(x)
+) | remesh(0.0320)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.7800, 0.1400, 0.1400), metallic=0.140, roughness=0.540)
+
+# Chunky oversized gauntlets, shoulder pauldrons & boots
+_gaunt_l = join(
+  tube([(0.4800, -0.0300, 1.0200), (0.6400, -0.0700, 0.7800)], [0.1086, 0.1440], segs=16),
+  box(0.2242, 0.2478, 0.2360, at=(0.6700, -0.0800, 0.7300)) | bevel(all, 0.0649, segs=2)
+)
+_pauldron_l = icosphere(0.1829, 2) | scale(1.15, 1.0, 0.88) | move(0.3300, 0, 1.3000)
+_boot_l = join(
+  tube([(0.1550, -0.0200, 0.3500), (0.1650, 0.0100, 0.0800)], [0.1120, 0.1210], segs=16),
+  box(0.2072, 0.3584, 0.1568, at=(0.1650, -0.0800, 0.0784)) | bevel(all, 0.0470, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _pauldron_l, _pauldron_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0300) | bind(p) | smooth(45) | mat("sec_mat", color=(0.9400, 0.7400, 0.1800), metallic=0.140, roughness=0.540)
+
+# Heroic belt + chest emblem frame
+_belt = box(0.4000, 0.3000, 0.1000, at=(0, -0.0100, 0.7200)) | bevel(all, 0.0300)
+_buckle = box(0.1300, 0.0800, 0.1200, at=(0, -0.1500, 0.7200)) | bevel(all, 0.0200)
+body_accent = join(_belt, _buckle) | bind(p, "hips") | smooth(40) | mat("acc_mat", color=(0.9400, 0.7400, 0.1800), metallic=0.150, roughness=0.520)
+
+
+# --- BIG EXPRESSIVE HEAD (>= 26% of total height) + SEAMLESS NECK ---
+_head_neck = cyl(0.0987, 0.4300, at=(0, 0.0000, 1.4950), segs=16)
+_head_cranium = icosphere(1.0, 3) | scale(0.2350, 0.2250, 0.2600) | move(0, 0.0000, 1.6900)
+_head_jaw = box(0.3102, 0.2745, 0.2392, at=(0, -0.0405, 1.5808)) | bevel(all, 0.0658, segs=3)
+base_head = join(_head_neck, _head_cranium, _head_jaw) | remesh(0.0280) | bind(p, "head") | smooth(45) | mat("head_mat", color=(0.7800, 0.1400, 0.1400), metallic=0.140, roughness=0.540)
+_eye_l = box(0.0705, 0.0360, 0.0390, at=(0.0850, -0.2150, 1.7000), rot=(0, 0, -8)) | bevel(all, 0.0094)
+base_eyes = join(_eye_l, _eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+
+
+# --- HERO SIGNATURE DETAILS ---
+# Big sculpted gold faceplate + brow crest + ear pods on oversized helmet
+_im_faceplate = join(
+  box(0.32, 0.12, 0.36, at=(0, -0.185, 1.67)) | bevel(all, 0.048, segs=3),
+  box(0.24, 0.10, 0.12, at=(0, -0.20, 1.49)) | bevel(all, 0.032, segs=2)
+)
+im_faceplate = _im_faceplate | bind(p, "head") | smooth(40) | mat("im_gold", color=(0.9400, 0.7400, 0.1800), metallic=0.150, roughness=0.520)
+
+_im_crest = join(
+  box(0.14, 0.34, 0.10, at=(0, 0.02, 1.94)) | bevel(all, 0.032, segs=2),
+  cyl(0.085, 0.06, axis=x, at=(0.235, 0, 1.68)) | mirror(x)
+)
+im_helmet_crest = _im_crest | bind(p, "head") | smooth(40) | mat("im_red", color=(0.7800, 0.1400, 0.1400), metallic=0.140, roughness=0.540)
+
+# Glowing cyan eyes cut clearly across the gold faceplate
+_im_eye_l = box(0.088, 0.05, 0.036, at=(0.086, -0.242, 1.71), rot=(0, 0, -10)) | bevel(all, 0.008)
+im_eyes = join(_im_eye_l, _im_eye_l | mirror(x)) | bind(p, "head") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+
+# Iconic glowing cyan Arc Reactor + chest armor collar frame
+im_arc_frame = cyl(0.115, 0.06, at=(0, -0.195, 1.16), rot=(90, 0, 0)) | bind(p, "chest") | mat("im_slate", color=(0.2400, 0.2800, 0.3400), metallic=0.120, roughness=0.600)
+im_arc_core = cyl(0.082, 0.075, at=(0, -0.205, 1.16), rot=(90, 0, 0)) | bind(p, "chest") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+
+# Twin angled back flight stabilizer fins & jetpack thrusters (distinct armored silhouette!)
+_im_jetpack = join(
+  box(0.34, 0.16, 0.34, at=(0, 0.21, 1.16)) | bevel(all, 0.04, segs=2),
+  box(0.18, 0.07, 0.30, at=(0.24, 0.26, 1.32), rot=(14, -22, 18)) | bevel(all, 0.02) | mirror(x)
+)
+im_jetpack = _im_jetpack | bind(p, "chest") | smooth(40) | mat("im_red", color=(0.7800, 0.1400, 0.1400), metallic=0.140, roughness=0.540)
+im_thrusters = join(
+  cyl(0.062, 0.12, at=(0.11, 0.24, 0.97)) | mirror(x)
+) | bind(p, "chest") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+
+# Oversized palm repulsor rings & glowing emitters on both gauntlets
+im_repulsor_l = cyl(0.072, 0.06, at=(0.69, -0.165, 0.72), rot=(90, 0, 0)) | bind(p, "hand_l") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+im_repulsor_r = cyl(0.072, 0.06, at=(-0.69, -0.165, 0.72), rot=(90, 0, 0)) | bind(p, "hand_r") | mat("neon", color=(0.2000, 0.9400, 1.0000))
+render(size=(512, 512), fast=true, transparent=true)
+camera((2.646, -5.194, 1.666), (0, 0, 0.980), fov=32)
+world(top=(0.75, 0.85, 0.98), horizon=(0.95, 0.94, 0.92), strength=1.1)
+sun(dir=(0.5, 0.9, -1.0), strength=2.4)

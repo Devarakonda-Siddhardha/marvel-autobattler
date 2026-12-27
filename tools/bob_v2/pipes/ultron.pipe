@@ -1,0 +1,194 @@
+# Hero: ultron | Archetype: normal | Bob 1.3.1
+clips(idle_loop=1.6, walk_loop=0.85, attack=0.85, cast=1.15, death=1.2, once=["attack", "cast", "death"])
+rig = skeleton("biped", 1.9992, names="humanoid", root=true,
+  hips=(0.0000, 0.0000, 0.6324),
+  spine=(0.0000, 0.0000, 0.8364),
+  chest=(0.0000, -0.0102, 1.0812),
+  neck=(0.0000, 0.0000, 1.3872),
+  head=(0.0000, 0.0000, 1.4892),
+  shoulder_l=(0.0918, 0.0000, 1.3056),
+  arm_l=(0.3060, 0.0000, 1.2954),
+  forearm_l=(0.4998, -0.0306, 1.0200),
+  hand_l=(0.6528, -0.0714, 0.7956),
+  fingers_l=(0.7140, -0.1020, 0.7140),
+  thigh_l=(0.1479, 0.0000, 0.6120),
+  shin_l=(0.1581, -0.0204, 0.3366),
+  foot_l=(0.1683, 0.0102, 0.0816),
+  toes_l=(0.1683, -0.1632, 0.0357)
+)
+
+_w_idle = sin(2*pi*t/1.6)
+_w_walk = sin(2*pi*t/0.85)
+_c_walk = cos(2*pi*t/0.85)
+_atk_p = keys(t, [(0, 0), (0.238, -0.8), (0.493, 1.25, "spring"), (0.850, 0)])
+_cast_p = keys(t, [(0, 0), (0.402, 1.0), (0.782, -0.8, "spring"), (1.150, 0)])
+_dead_p = keys(t, [(0, 0), (0.660, 1, "in"), (1.200, 1)])
+
+p = (
+  pose(rig,
+    hips=(2*_w_idle, 0, 3*_w_idle),
+    chest=(-4 + 3*_w_idle, 0, -2*_w_idle),
+    head=(2 - 2*_w_idle, 0, 0),
+    arm_l=(12 + 4*_w_idle, 14 + 3*_w_idle, 0),
+    forearm_l=(24 + 4*_w_idle, 0, 0),
+    arm_r=(14 - 4*_w_idle, -14 - 3*_w_idle, 0),
+    forearm_r=(28 - 4*_w_idle, 0, 0),
+    move=(0, 0, 0.0184*_w_idle)
+  ) if clip == "idle_loop" else (
+  pose(rig,
+    hips=(6, 0, 7*_w_walk),
+    chest=(4, 0, -9*_w_walk),
+    head=(-4, 0, 2*_w_walk),
+    arm_l=(32*_w_walk, 12, 0),
+    forearm_l=(28 + 12*max(0, _w_walk), 0, 0),
+    arm_r=(-32*_w_walk, -12, 0),
+    forearm_r=(28 + 12*max(0, -_w_walk), 0, 0),
+    thigh_l=(-34*_w_walk, 0, 0),
+    shin_l=(12 + 28*max(0, _c_walk), 0, 0),
+    thigh_r=(34*_w_walk, 0, 0),
+    shin_r=(12 + 28*max(0, -_c_walk), 0, 0),
+    move=(0, 0, 0.0326*abs(_w_walk))
+  ) if clip == "walk_loop" else (
+  pose(rig,
+    hips=(6*_atk_p, 0, -22*_atk_p),
+    chest=(10*_atk_p, 0, -24*_atk_p),
+    head=(-4*_atk_p, 0, 18*_atk_p),
+    arm_r=(74*_atk_p + 12, -16, 0),
+    forearm_r=(14 - 10*_atk_p, 0, 0),
+    arm_l=(-22*_atk_p + 10, 18, 0),
+    forearm_l=(38, 0, 0),
+    move=(0, -0.1428*max(0, _atk_p), 0)
+  ) if clip == "attack" else (
+  pose(rig,
+    chest=(-14*_cast_p, 0, 0),
+    head=(-8*_cast_p, 0, 0),
+    arm_l=(72*_cast_p + 16, -18*_cast_p, 0),
+    arm_r=(72*_cast_p + 16, 18*_cast_p, 0),
+    forearm_l=(16, 0, 0),
+    forearm_r=(16, 0, 0),
+    move=(0, -0.0816*max(0, -_cast_p), 0.0612*max(0, _cast_p))
+  ) if clip == "cast" else
+  pose(rig,
+    hips=(-86*_dead_p, 0, 0),
+    arm_l=(-25*_dead_p, 35*_dead_p, 0),
+    arm_r=(-25*_dead_p, -35*_dead_p, 0),
+    move=(0, 0.2652*_dead_p, -0.5508*_dead_p)
+  )))))
+
+
+# --- ARCHETYPE: NORMAL (heroic broad-shouldered V-taper, big gauntlets, short sturdy legs) ---
+_torso = join(
+  loft([
+    (0.6120, [(0.1734,0.1122), (0,0.1428), (-0.1734,0.1122), (-0.1734,-0.1122), (0,-0.1428), (0.1734,-0.1122)]),
+    (0.9180, [(0.1836,0.1122), (0,0.1428), (-0.1836,0.1122), (-0.1836,-0.1224), (0,-0.1632), (0.1836,-0.1224)]),
+    (1.2852, [(0.2958,0.1326), (0,0.1734), (-0.2958,0.1326), (-0.2958,-0.1530), (0,-0.2040), (0.2958,-0.1530)]),
+    (1.4688, [(0.1122,0.0714), (0,0.0918), (-0.1122,0.0714), (-0.1122,-0.0816), (0,-0.1020), (0.1122,-0.0816)])
+  ], segs=24),
+  box(0.4692, 0.2856, 0.2856, at=(0, -0.0408, 1.1628)) | bevel(all, 0.0663, segs=2),
+  tube([(0.1479, 0, 0.6120), (0.1581, -0.0204, 0.3366)], [0.1122, 0.0898], segs=16) | mirror(x),
+  tube([(0.3060, 0, 1.2954), (0.4998, -0.0306, 1.0200)], [0.0938, 0.0796], segs=16) | mirror(x)
+) | remesh(0.0326)
+body_main = _torso | bind(p) | smooth(45) | mat("main_mat", color=(0.5800, 0.6200, 0.6800), metallic=0.150, roughness=0.520)
+
+# Chunky oversized gauntlets, shoulder pauldrons & boots
+_gaunt_l = join(
+  tube([(0.4896, -0.0306, 1.0404), (0.6528, -0.0714, 0.7956)], [0.1032, 0.1369], segs=16),
+  box(0.2132, 0.2356, 0.2244, at=(0.6834, -0.0816, 0.7446)) | bevel(all, 0.0617, segs=2)
+)
+_pauldron_l = icosphere(0.1707, 2) | scale(1.15, 1.0, 0.88) | move(0.3366, 0, 1.3260)
+_boot_l = join(
+  tube([(0.1581, -0.0204, 0.3570), (0.1683, 0.0102, 0.0816)], [0.1163, 0.1256], segs=16),
+  box(0.2151, 0.3721, 0.1628, at=(0.1683, -0.0816, 0.0814)) | bevel(all, 0.0488, segs=2)
+)
+body_secondary = join(_gaunt_l, _gaunt_l | mirror(x), _pauldron_l, _pauldron_l | mirror(x), _boot_l, _boot_l | mirror(x)) | remesh(0.0306) | bind(p) | smooth(45) | mat("sec_mat", color=(0.3000, 0.3400, 0.4200), metallic=0.150, roughness=0.520)
+
+# Heroic belt + chest emblem frame
+_belt = box(0.4080, 0.3060, 0.1020, at=(0, -0.0102, 0.7344)) | bevel(all, 0.0306)
+_buckle = box(0.1326, 0.0816, 0.1224, at=(0, -0.1530, 0.7344)) | bevel(all, 0.0204)
+body_accent = join(_belt, _buckle) | bind(p, "hips") | smooth(40) | mat("acc_mat", color=(0.7400, 0.1400, 0.1800), metallic=0.150, roughness=0.520)
+
+# --- HERO SIGNATURE DETAILS ---
+# --- CUSTOM HEAD: HORNED OPEN-JAW CRIMSON-GLOWING ULTRON ANDROID HEAD ---
+_ul_neck = join(
+  cyl(0.105, 0.30, at=(0, 0, 1.50), segs=16),
+  torus(0.115, 0.024, segs=16) | move(0, 0, 1.46),
+  torus(0.112, 0.022, segs=16) | move(0, 0, 1.52)
+)
+ul_neck = _ul_neck | bind(p, "head") | smooth(35) | mat("ul_slt", color=(0.3000, 0.3400, 0.4200), metallic=0.140, roughness=0.580)
+
+_ul_skull = join(
+  icosphere(0.245, 3) | scale(1.02, 1.08, 0.90) | move(0, 0.02, 1.80),
+  box(0.095, 0.38, 0.13, at=(0, 0.04, 2.02), rot=(-12, 0, 0)) | bevel(all, 0.024, segs=2),
+  box(0.42, 0.15, 0.10, at=(0, -0.175, 1.855), rot=(10, 0, 0)) | bevel(all, 0.026, segs=2),
+  box(0.12, 0.18, 0.24, at=(0.175, -0.15, 1.68), rot=(0, -8, 14)) | bevel(all, 0.026, segs=2) | mirror(x),
+  box(0.32, 0.20, 0.095, at=(0, -0.16, 1.52)) | bevel(all, 0.026, segs=2),
+  # Iconic vertical android mouth-grille teeth struts across open crimson jaw!
+  box(0.028, 0.05, 0.15, at=(-0.085, -0.245, 1.62)) | bevel(all, 0.006),
+  box(0.028, 0.05, 0.15, at=(-0.028, -0.252, 1.62)) | bevel(all, 0.006),
+  box(0.028, 0.05, 0.15, at=( 0.028, -0.252, 1.62)) | bevel(all, 0.006),
+  box(0.028, 0.05, 0.15, at=( 0.085, -0.245, 1.62)) | bevel(all, 0.006),
+  # ICONIC ULTRON HORNED EAR-ANTENNAE!
+  cyl(0.085, 0.075, axis=x, at=(0.245, -0.02, 1.74), segs=16) | mirror(x),
+  tube(
+    [(0.25, -0.02, 1.76), (0.37, -0.04, 1.86), (0.44, -0.02, 2.04), (0.40, 0.04, 2.16)],
+    [0.056, 0.048, 0.038, 0.018],
+    segs=12
+  ) | mirror(x)
+) | remesh(0.022)
+ul_head = _ul_skull | bind(p, "head") | smooth(35) | mat("ul_slv", color=(0.7600, 0.8000, 0.8600), metallic=0.150, roughness=0.520)
+
+# Blazing crimson open-jaw inner mouth core, sharp prominent slanted eyes & ear energy cores!
+_ul_face_glow = join(
+  box(0.24, 0.13, 0.15, at=(0, -0.185, 1.62)) | bevel(all, 0.02),
+  # Prominent forward-set slanted V-eyes clearly visible from top-down camera!
+  box(0.115, 0.065, 0.046, at=(0.088, -0.254, 1.77), rot=(0, 0, -18)) | bevel(all, 0.010) | mirror(x),
+  cyl(0.050, 0.092, axis=x, at=(0.26, -0.02, 1.74), segs=14) | mirror(x)
+)
+ul_head_glow = _ul_face_glow | bind(p, "head") | mat("neon", color=(1.0000, 0.1600, 0.1800))
+
+# --- ANGULAR ROBOTIC CHEST PLATES, SPINE VENTS & GLOWING CRIMSON CHEST REACTOR ---
+_ul_chest_armor = join(
+  box(0.56, 0.34, 0.24, at=(0, -0.04, 1.24)) | bevel(all, 0.045, segs=2),
+  box(0.44, 0.30, 0.18, at=(0, -0.03, 1.02)) | bevel(all, 0.04, segs=2),
+  box(0.26, 0.24, 0.14, at=(0.38, 0.0, 1.44), rot=(0, -28, 0)) | bevel(all, 0.032) | mirror(x),
+  box(0.18, 0.20, 0.24, at=(0.43, 0.02, 1.52), rot=(0, -18, 0)) | bevel(all, 0.028) | mirror(x),
+  box(0.32, 0.18, 0.42, at=(0, 0.21, 1.18)) | bevel(all, 0.04, segs=2)
+)
+ul_chest_plates = _ul_chest_armor | bind(p, "chest") | smooth(35) | mat("ul_slt", color=(0.3000, 0.3400, 0.4200), metallic=0.140, roughness=0.580)
+
+_ul_reactor = join(
+  box(0.22, 0.08, 0.16, at=(0, -0.218, 1.22)) | bevel(all, 0.022),
+  box(0.14, 0.08, 0.14, at=(0, -0.222, 1.12), rot=(0, 45, 0)) | bevel(all, 0.018),
+  box(0.08, 0.06, 0.04, at=(0.17, -0.205, 1.32), rot=(0, -22, 0)) | mirror(x),
+  box(0.09, 0.07, 0.28, at=(0, 0.295, 1.20)) | bevel(all, 0.018)
+)
+ul_chest_glow = _ul_reactor | bind(p, "chest") | mat("neon", color=(1.0000, 0.1600, 0.1800))
+
+# Mechanical knee armor caps & crimson knee nodes
+ul_knee_l = box(0.12, 0.09, 0.12, at=(0.16, -0.11, 0.36)) | bevel(all, 0.02) | bind(p, "shin_l") | mat("ul_slt", color=(0.3000, 0.3400, 0.4200), metallic=0.140, roughness=0.580)
+ul_knee_r = box(0.12, 0.09, 0.12, at=(-0.16, -0.11, 0.36)) | bevel(all, 0.02) | bind(p, "shin_r") | mat("ul_slt", color=(0.3000, 0.3400, 0.4200), metallic=0.140, roughness=0.580)
+
+# --- CHUNKY ARM BLASTERS ON BOTH HANDS (explicit L/R bindings) ---
+_ul_blaster_l = join(
+  box(0.26, 0.34, 0.26, at=(0.71, -0.12, 0.78)) | bevel(all, 0.042, segs=2),
+  cyl(0.062, 0.26, at=(0.76, -0.32, 0.84), rot=(90, 0, 0), segs=14),
+  cyl(0.062, 0.26, at=(0.76, -0.32, 0.71), rot=(90, 0, 0), segs=14)
+)
+ul_blaster_l = _ul_blaster_l | bind(p, "hand_l") | smooth(35) | mat("ul_gun", color=(0.5800, 0.6200, 0.6800), metallic=0.150, roughness=0.540)
+ul_blaster_l_glow = join(
+  cyl(0.044, 0.06, at=(0.76, -0.45, 0.84), rot=(90, 0, 0), segs=12),
+  cyl(0.044, 0.06, at=(0.76, -0.45, 0.71), rot=(90, 0, 0), segs=12),
+  box(0.06, 0.18, 0.06, at=(0.84, -0.14, 0.78))
+) | bind(p, "hand_l") | mat("neon", color=(1.0000, 0.1600, 0.1800))
+
+_ul_blaster_r = join(
+  box(0.26, 0.34, 0.26, at=(-0.71, -0.12, 0.78)) | bevel(all, 0.042, segs=2),
+  cyl(0.062, 0.26, at=(-0.76, -0.32, 0.84), rot=(90, 0, 0), segs=14),
+  cyl(0.062, 0.26, at=(-0.76, -0.32, 0.71), rot=(90, 0, 0), segs=14)
+)
+ul_blaster_r = _ul_blaster_r | bind(p, "hand_r") | smooth(35) | mat("ul_gun", color=(0.5800, 0.6200, 0.6800), metallic=0.150, roughness=0.540)
+ul_blaster_r_glow = join(
+  cyl(0.044, 0.06, at=(-0.76, -0.45, 0.84), rot=(90, 0, 0), segs=12),
+  cyl(0.044, 0.06, at=(-0.76, -0.45, 0.71), rot=(90, 0, 0), segs=12),
+  box(0.06, 0.18, 0.06, at=(-0.84, -0.14, 0.78))
+) | bind(p, "hand_r") | mat("neon", color=(1.0000, 0.1600, 0.1800))
